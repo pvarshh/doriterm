@@ -29,8 +29,14 @@ for (const phone of [true, false])
         await expect(page.getByText("forward-hidden")).toHaveCount(0);
         await expect(page.locator(".inbox")).not.toContainText("build-box");
         const mark = page.locator(".workspace-logo");
-        await expect(mark).toHaveCSS("overflow", "hidden");
-        await expect(mark).toHaveCSS("background-color", "rgb(16, 17, 20)");
+        if (phone) {
+          await expect(mark).toHaveCSS("overflow", "hidden");
+          await expect(mark).toHaveCSS("background-color", "rgb(16, 17, 20)");
+        } else {
+          await expect(mark).toHaveCount(0);
+        }
+        await expect(page.getByRole("button", { name: "Sidebar options" })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "New chat", exact: true })).toBeVisible();
         await expect(page.locator(".inbox-top h1")).toHaveCSS("white-space", "nowrap");
         if (!phone) {
           const find = page.getByLabel("Find a conversation", { exact: true });

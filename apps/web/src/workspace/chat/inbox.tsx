@@ -9,9 +9,7 @@ import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
   House,
-  Settings,
   SearchCode,
-  ListFilter,
   SunMoon,
   PanelsTopLeft,
   Columns3,
@@ -19,12 +17,10 @@ import {
   PanelLeft,
   Info,
   Star,
-  CircleHelp,
   Bell,
   MessagesSquare,
   Bookmark,
   ChevronDown,
-  Clock,
   ArrowLeft,
   ChevronRight,
   Ellipsis,
@@ -261,16 +257,6 @@ function ChatHome(props: Props) {
   const replies = chats.filter((c) => activity(c.t) === "Replied").length;
   const rail = (
     <div className="workspace-rail" role="navigation" aria-label="Workspace">
-      {!narrow && (
-        <button
-          className="workspace-logo"
-          type="button"
-          onClick={() => visit("Home")}
-          aria-label="Nodus Factory workspace"
-        >
-          <img alt="" src="/icon.svg" />
-        </button>
-      )}
       {(
         [
           ["Home", House],
@@ -295,21 +281,16 @@ function ChatHome(props: Props) {
           {narrow && label === "Search" ? <span className="sr-only">Search</span> : label === "Later" ? "Saved" : label}
         </button>
       ))}
-      {!narrow && (
-        <>
-          <button
-            type="button"
-            className="rail-new"
-            title="Create"
-            onClick={() => setNewChat(true)}
-            disabled={props.disabled}
-          >
-            <Plus size={21} />
-          </button>
-          <button className="rail-you" type="button" aria-label="Account and devices" onClick={() => menu(true)}>
-            Y
-          </button>
-        </>
+      {!narrow && split && (
+        <button
+          type="button"
+          className="rail-new"
+          aria-label="New chat"
+          onClick={() => setNewChat(true)}
+          disabled={props.disabled}
+        >
+          <Plus size={21} />
+        </button>
       )}
     </div>
   );
@@ -349,9 +330,6 @@ function ChatHome(props: Props) {
               onClick={() => visit(recent[cursor + 1] ?? "Home", cursor + 1)}
             >
               <ArrowRight size={19} />
-            </button>
-            <button type="button" aria-label="Workspace options" onClick={() => menu(true)}>
-              <CircleHelp size={20} />
             </button>
           </div>
         )}
@@ -487,7 +465,6 @@ function ChatHome(props: Props) {
                       </span>
                     )}
                     Nodus Factory
-                    <ChevronDown size={15} />
                   </>
                 ) : page === "DMs" ? (
                   "Direct messages"
@@ -495,17 +472,6 @@ function ChatHome(props: Props) {
                   page
                 )}
               </h1>
-              {!narrow && (
-                <button type="button" aria-label="Sidebar options" onClick={() => menu(true)}>
-                  <Settings size={16} />
-                </button>
-              )}
-              {narrow && (
-                <button type="button" className="you-menu" aria-label="Workspace options" onClick={() => menu(true)}>
-                  <Clock size={20} />
-                  <span>Y</span>
-                </button>
-              )}
               <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
                 {narrow ? <Plus size={22} /> : <SquarePen size={19} />}
               </button>
@@ -516,17 +482,6 @@ function ChatHome(props: Props) {
                 <Search size={15} />
                 <input value={dmQuery} onChange={(e) => findDM(e.target.value)} placeholder="Find a DM…" />
               </label>
-            )}
-            {!narrow && (
-              <button
-                type="button"
-                className="history-link"
-                title="Recent activity"
-                aria-label="Recent activity"
-                onClick={() => visit("Activity")}
-              >
-                <Clock size={19} />
-              </button>
             )}
             <div className="query-row">
               <label className="inbox-search">
@@ -548,15 +503,6 @@ function ChatHome(props: Props) {
                   </button>
                 )}
               </label>
-              {narrow && page !== "DMs" && (
-                <button
-                  type="button"
-                  aria-label="Filter conversations"
-                  onClick={() => visit(page === "Activity" ? "Home" : "Activity")}
-                >
-                  <ListFilter size={20} />
-                </button>
-              )}
             </div>
             {!narrow && (page === "Home" || board) && (
               <label className="sidebar-find">

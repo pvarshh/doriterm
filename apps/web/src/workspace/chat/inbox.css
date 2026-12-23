@@ -2083,10 +2083,6 @@ button.save-message[aria-pressed="true"] {
 .workspace-history button:nth-child(3) {
   left: calc(27% - 64px);
 }
-.workspace-history button:last-child {
-  left: auto;
-  right: 14px;
-}
 .workspace-history button:disabled {
   opacity: 0.4;
 }
