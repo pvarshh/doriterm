@@ -3320,8 +3320,11 @@ body:has(.workspace-shell[data-scheme="dark"]) .team-strip button span span {
 }
 .workspace-shell[data-small="true"] .inbox-top {
   background: linear-gradient(102deg, #47164b, #220023);
-  height: calc(55px + var(--safe-top, 0px));
-  padding: var(--safe-top, 0px) 16px 0;
+  height: 55px;
+  padding: 0 16px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
 }
 .workspace-shell[data-small="true"] .inbox-top .workspace-logo {
   border-radius: 50%;
@@ -3365,13 +3368,15 @@ body:has(.workspace-shell[data-scheme="dark"]) .team-strip button span span {
 }
 .workspace-shell[data-small="true"] .workspace-rail {
   height: 62px;
-  margin: 0 84px max(18px, var(--safe-bottom)) 20px;
+  margin: 0;
+  left: 20px;
+  bottom: max(18px, var(--safe-bottom));
   width: calc(100% - 104px);
   padding: 4px;
   border: 1px solid var(--edge);
   border-radius: 36px;
   align-items: center;
-  position: relative;
+  position: fixed;
   overflow: visible;
 }
 .workspace-shell[data-small="true"][data-scheme="dark"] .workspace-rail {
@@ -3413,4 +3418,85 @@ body:has(.workspace-shell[data-scheme="dark"]) .team-strip button span span {
 }
 .workspace-shell[data-small="true"][data-scheme="dark"] .resume-team :is(b, button:first-child span) {
   color: #bcebdc;
+}
+.workspace-shell[data-small="true"] aside {
+  scroll-padding: 58px 0 116px;
+  overflow-anchor: none;
+}
+.workspace-shell[data-small="true"] nav {
+  padding-bottom: calc(112px + var(--safe-bottom));
+}
+.workspace-shell[data-small="true"] .workspace-rail {
+  backdrop-filter: blur(18px);
+  z-index: 7;
+}
+.workspace-shell[data-small="true"] .workspace-rail button:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.workspace-shell[data-small="true"] .workspace-rail button:last-child svg {
+  width: 24px;
+  height: 24px;
+}
+.workspace-shell[data-small="true"] .workspace-rail button:last-child span:first-child {
+  display: grid;
+  place-items: center;
+}
+.profile-dialog.tab-browser {
+  width: min(490px, 100%);
+  max-height: min(78dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px max(16px, var(--safe-bottom));
+  background: #1d1e22;
+  color: white;
+  border-radius: 16px;
+  gap: 12px;
+}
+.tab-browser label,
+.tab-results button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.tab-browser label {
+  background: #ffffff10;
+}
+.tab-browser input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  font-size: 16px;
+  color: inherit;
+}
+.tab-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.tab-results button {
+  width: 100%;
+  text-align: left;
+  min-height: 46px;
+  font-size: 16px;
+}
+.tab-results button:hover {
+  background: #ffffff10;
+}
+.tab-results button span:not(.bot-face) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-results button small {
+  color: #b4b4ba;
+  margin-left: auto;
+  font-size: 13px;
+}
+.tab-results button :is(svg, small, .bot-face) {
+  flex: none;
 }

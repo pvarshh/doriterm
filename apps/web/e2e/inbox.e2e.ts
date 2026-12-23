@@ -28,6 +28,20 @@ for (const phone of [true, false])
         await expect(threads.locator(".thread-link")).toHaveCount(1, { timeout: 12000 });
         await expect(page.getByText("forward-hidden")).toHaveCount(0);
         await expect(page.locator(".inbox")).not.toContainText("build-box");
+        const allTabs = page.getByRole("button", { name: "All tabs", exact: true });
+        await allTabs.click();
+        const list = page.getByRole("dialog", { name: "All tabs" });
+        await expect(list.locator(".tab-results button")).toHaveCount(2);
+        await list.getByLabel("Find a tab").fill("forward-hidden");
+        await list.getByRole("button", { name: /forward-hidden/ }).click();
+        await expect(page.locator(".inbox-return")).toBeVisible();
+        await expect(page.getByRole("group", { name: /forward-hidden.*output/i }).first()).toBeVisible();
+        await page.locator(".inbox-return").click();
+        await expect(allTabs).toBeVisible();
+        if (phone) {
+          await expect(page.locator(".workspace-rail")).toBeInViewport();
+          await expect(page.locator(".inbox-top")).toBeInViewport();
+        }
         await page.getByRole("button", { name: "Teams", exact: true }).click();
         await page.getByRole("button", { name: "New team" }).click();
         await page.getByLabel("Team name").fill("Orbit lab");

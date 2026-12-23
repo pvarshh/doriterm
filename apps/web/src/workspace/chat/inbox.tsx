@@ -13,7 +13,6 @@ import {
   ArrowRight,
   PanelLeft,
   Info,
-  Bot,
   Star,
   CircleHelp,
   Bell,
@@ -137,6 +136,8 @@ function ChatHome(props: Props) {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
+  const [tabsOpen, showTabs] = useState(false);
+  const [tabQuery, searchTabs] = useState("");
   const [tools, setTools] = useState(false);
   const [newChat, setNewChat] = useState(false);
   const [filter, setFilter] = useState("");
@@ -150,6 +151,10 @@ function ChatHome(props: Props) {
       if (name) for (const addr of panes) names.set(addr, name);
     });
   const live = useShown(sessions);
+  const tabs = live.filter((t) => t.state === "live" || t.offline);
+  const matches = tabs.filter((t) =>
+    [names.get(t.address), subject(t), t.name].join(" ").toLowerCase().includes(tabQuery.trim().toLowerCase()),
+  );
   const chats = live
     .filter((s) => s.state === "live" && agentKind(s) === "codex")
     .map((t) => ({
@@ -190,7 +195,14 @@ function ChatHome(props: Props) {
     return (
       <>
         {children}
-        <button type="button" className="inbox-return" onClick={() => setTools(false)}>
+        <button
+          type="button"
+          className="inbox-return"
+          onClick={() => {
+            if (narrow && !selected) props.back();
+            setTools(false);
+          }}
+        >
           <MessageCircle size={17} /> Chats
         </button>
       </>
@@ -214,6 +226,7 @@ function ChatHome(props: Props) {
       ).map(([label, Icon]) => (
         <button
           key={label}
+          aria-label={label}
           type="button"
           aria-current={page === label ? "page" : undefined}
           onClick={() => visit(label)}
@@ -285,6 +298,44 @@ function ChatHome(props: Props) {
             </button>
           </div>
         )}
+        <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
+          <button className="profile-close" aria-label="Close tabs list" type="button" onClick={() => showTabs(false)}>
+            <X size={18} />
+          </button>
+          <label>
+            <Search size={17} />
+            <input
+              type="search"
+              placeholder="Find a tab"
+              aria-label="Find a tab"
+              value={tabQuery}
+              onChange={(e) => searchTabs(e.target.value)}
+            />
+          </label>
+          <div className="tab-results">
+            {matches.map((t) => {
+              const chat = chats.find((c) => c.t.address === t.address);
+              return (
+                <button
+                  type="button"
+                  key={t.address}
+                  disabled={t.offline}
+                  onClick={() => {
+                    showTabs(false);
+                    closeChannel((v) => v + 1);
+                    open(t.address);
+                    if (!chat) setTools(true);
+                  }}
+                >
+                  {chat ? <Avatar face={chat.face} size={24} /> : <SquareTerminal size={21} />}
+                  <span>{names.get(t.address) || subject(t)}</span>
+                  <small>{t.offline ? "Reconnecting" : chat ? activity(t) : "Terminal"}</small>
+                </button>
+              );
+            })}
+            {!matches.length && <p>{tabQuery ? "No matching tabs" : "No open tabs"}</p>}
+          </div>
+        </Dialog>
         <Dialog title="More" className="profile-dialog workspace-more" open={more} onOpenChange={menu}>
           <button
             type="button"
@@ -438,10 +489,17 @@ function ChatHome(props: Props) {
                     Later<small>{saved.length} saved</small>
                   </span>
                 </button>
-                <button type="button" onClick={() => menu(true)}>
-                  <Bot size={18} />
+                <button
+                  type="button"
+                  aria-label="All tabs"
+                  onClick={() => {
+                    searchTabs("");
+                    showTabs(true);
+                  }}
+                >
+                  <PanelsTopLeft size={18} />
                   <span>
-                    Tools<small>Devices</small>
+                    All tabs<small>{tabs.length} open</small>
                   </span>
                 </button>
               </div>
