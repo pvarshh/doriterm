@@ -1708,6 +1708,7 @@
   background: var(--base);
 }
 .workspace-shell .chat-stack {
+  --message-start: 70px;
   padding: 14px 0;
   max-width: none;
   gap: 0;
@@ -1716,11 +1717,26 @@
   align-self: stretch;
   max-width: none;
   margin: 0;
-  padding: 7px 22px 7px 70px;
+  padding: 7px 22px 7px var(--message-start);
   position: relative;
   color: #d6d6d7;
   font-size: 15px;
   line-height: 1.47;
+}
+.workspace-shell .chat-stack .chat-progress {
+  position: relative;
+  padding: 2px 14px 2px var(--message-start);
+  min-height: 22px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.workspace-shell .chat-progress > span {
+  position: absolute;
+  inset-inline-start: calc(var(--message-start) - 15px);
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
 }
 .workspace-shell .chat-by {
   height: 21px;
@@ -1912,11 +1928,12 @@ button.save-message[aria-pressed="true"] {
   border-radius: 20px;
 }
 .workspace-shell[data-small="true"] .chat-stack {
+  --message-start: 59px;
   padding: 8px 0;
   gap: 2px;
 }
 .workspace-shell[data-small="true"] .chat-stack article {
-  padding: 7px 14px 7px 59px;
+  padding: 7px 14px 7px var(--message-start);
 }
 .workspace-shell[data-small="true"] .chat-by :is(.bot-face, .self-face) {
   left: 12px;
@@ -3768,4 +3785,14 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   .thread-state:is([data-tone="Replied"], [data-tone="Ready"]) {
     display: none;
   }
+}
+
+.workspace-shell[data-scheme="light"] .compose-fields .format-bar button,
+body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format-bar button {
+  color: #575b63;
+}
+.workspace-shell[data-scheme="light"] .compose-fields .format-bar button:is(:hover, :focus-visible),
+body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format-bar button:is(:hover, :focus-visible) {
+  color: #22252c;
+  background: #eceef1;
 }
