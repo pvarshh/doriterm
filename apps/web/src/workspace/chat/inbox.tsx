@@ -1,3 +1,4 @@
+import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
 import { TITLE_LABEL } from "../session-actions.ts";
 import { TaskBoard } from "./task-board.tsx";
@@ -86,6 +87,7 @@ export function Inbox(props: Props) {
   return chatApp ? <ChatHome {...props} /> : props.children;
 }
 function ChatHome(props: Props) {
+  const ask = useAskSession();
   const { sessions, narrow, active, open, children } = props;
   const [dark, setDark] = useState(() => {
     try {
@@ -612,37 +614,47 @@ function ChatHome(props: Props) {
             )}
             <nav aria-label="Conversations" hidden={collapsed || page === "Later"}>
               {shown.map(({ t, face, title, time }) => (
-                <button
+                <RowActions
                   key={t.address}
-                  type="button"
-                  className="thread-link"
-                  title={title + " · " + activity(t)}
-                  aria-current={!board && selected?.t.address === t.address ? "page" : undefined}
-                  onClick={() => {
-                    enter(t);
-                  }}
+                  title={title}
+                  kind="agent"
+                  disabled={t.offline}
+                  rename={() => ask({ kind: "rename", address: t.address })}
+                  remove={() => ask({ kind: "end", address: t.address })}
                 >
-                  <span className="portrait">
-                    <Avatar face={face} size={page === "DMs" ? 30 : narrow ? 24 : 17} />
-                    <i data-tone={activity(t)} />
-                  </span>
-                  <span className="thread-detail">
-                    <span>
-                      <strong>{title}</strong>
-                      <small>{formatAge(time, now)}</small>
+                  <button
+                    type="button"
+                    className="thread-link"
+                    title={title + " · " + activity(t)}
+                    aria-current={!board && selected?.t.address === t.address ? "page" : undefined}
+                    onClick={() => {
+                      enter(t);
+                    }}
+                  >
+                    <span className="portrait">
+                      <Avatar face={face} size={page === "DMs" ? 30 : narrow ? 24 : 17} />
+                      <i data-tone={activity(t)} />
                     </span>
-                    <span>
-                      {page === "DMs" && (
-                        <span>{t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}</span>
-                      )}
-                      {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
-                      <span className="thread-state" data-tone={activity(t)}>
-                        {activity(t)}
+                    <span className="thread-detail">
+                      <span>
+                        <strong>{title}</strong>
+                        <small>{formatAge(time, now)}</small>
+                      </span>
+                      <span>
+                        {page === "DMs" && (
+                          <span>
+                            {t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}
+                          </span>
+                        )}
+                        {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
+                        <span className="thread-state" data-tone={activity(t)}>
+                          {activity(t)}
+                        </span>
                       </span>
                     </span>
-                  </span>
-                  {starred.includes(t.address) && <Star aria-label="Starred" className="pinned-agent" size={12} />}
-                </button>
+                    {starred.includes(t.address) && <Star aria-label="Starred" className="pinned-agent" size={12} />}
+                  </button>
+                </RowActions>
               ))}
               {shown.length === 0 && (
                 <p>

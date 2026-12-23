@@ -1,3 +1,4 @@
+import { RowActions } from "./row-actions.tsx";
 import { readDirectory, updateDirectory } from "./team-directory.ts";
 import { Markdown } from "./messages.tsx";
 import { ChatLinks } from "./chat-links.tsx";
@@ -7,7 +8,7 @@ import { FormatBar, SaveMessage } from "./workspace.tsx";
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Dialog } from "@doriface/ui";
+import { Button, Dialog, Input } from "@doriface/ui";
 import {
   Box,
   Cloud,
@@ -114,6 +115,7 @@ export function Teams({
   const [focus, highlight] = useState(-1);
   const [archive, setArchive] = useState<[string, string][]>([]);
   const [directory, setDirectory] = useState<Record<string, string | null>>({});
+  const [quick, setQuick] = useState<{ id: string; title: string; remove: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const groups = memberships(agents).filter(([id]) => directory[id] !== null);
   const membershipKey = JSON.stringify(groups.map(([id]) => id).toSorted());
@@ -281,19 +283,41 @@ export function Teams({
     report("");
     edit(true);
   }
+  function actions(id: string, title: string, remove: boolean) {
+    rename(title);
+    report("");
+    setQuick({ id, title, remove });
+  }
   async function save(remove = false) {
+    const targetKey = quick?.id ?? key;
     const label = name.trim();
-    if (!remove && groups.some(([id, n]) => id !== key && n.toLowerCase() === label.toLowerCase())) {
+    if (!remove && groups.some(([id, n]) => id !== targetKey && n.toLowerCase() === label.toLowerCase())) {
       report("That team name is already in use.");
       return;
     }
     saving(true);
     report("");
+    if (quick) {
+      try {
+        const streams = await Promise.all(
+          [false, true].map((captain) =>
+            runnerHost
+              ? teamRPC(connection, targetKey, captain ? "read-captain" : "read", [])
+              : readThread(connection, targetKey, captain),
+          ),
+        );
+        if (streams.some((stream) => stream.data.active)) throw Error("Wait for the active team run to finish.");
+      } catch (cause) {
+        saving(false);
+        report(cause instanceof Error ? cause.message : "Could not check team activity.");
+        return;
+      }
+    }
     const result = await Promise.allSettled(
       agents.map(async ({ t }) => {
-        const next = !remove && chosen.includes(t.address) ? label : "";
-        if ((t.labels[key] ?? "") !== next)
-          await connection.call("terminal.label", { terminal: t.address, labels: { [key]: next } });
+        const next = !remove && (quick ? t.labels[targetKey] : chosen.includes(t.address)) ? label : "";
+        if ((t.labels[targetKey] ?? "") !== next)
+          await connection.call("terminal.label", { terminal: t.address, labels: { [targetKey]: next } });
       }),
     );
     if (result.some((r) => r.status === "rejected")) {
@@ -302,13 +326,21 @@ export function Teams({
       return;
     }
     try {
-      setDirectory(await updateDirectory(connection, key, remove ? null : label));
+      setDirectory(await updateDirectory(connection, targetKey, remove ? null : label));
     } catch {
       saving(false);
       report("The team directory could not be updated. Retry to finish.");
       return;
     }
     saving(false);
+    if (quick) {
+      setQuick(null);
+      if (remove && key === targetKey) {
+        select("");
+        show(false);
+      }
+      return;
+    }
     setConfirmDelete(false);
     if (remove) select("");
     highlight(-1);
@@ -321,20 +353,72 @@ export function Teams({
           .filter(([id]) => sidebarIds.has(id) || !!filter.trim() || (visible && key === id))
           .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")))
           .map(([id, title]) => (
-            <button
+            <RowActions
               key={id}
-              aria-current={visible && key === id ? "page" : undefined}
-              type="button"
-              onClick={() => {
-                if (key !== id) switchTo(id);
-                show(true);
-              }}
+              kind="team"
+              title={title}
+              rename={() => actions(id, title, false)}
+              remove={() => actions(id, title, true)}
             >
-              <Hash size={17} />
-              {title}
-            </button>
+              <button
+                aria-current={visible && key === id ? "page" : undefined}
+                type="button"
+                onClick={() => {
+                  if (key !== id) switchTo(id);
+                  show(true);
+                }}
+              >
+                <Hash size={17} />
+                {title}
+              </button>
+            </RowActions>
           ))}
       </div>
+      {quick && (
+        <Dialog
+          open
+          title={quick.remove ? "Delete #" + quick.title + "?" : "Rename team"}
+          onOpenChange={(shown) => {
+            if (!shown && !busy) setQuick(null);
+          }}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save(quick.remove);
+            }}
+          >
+            {quick.remove ? (
+              <p>The channel will be removed. Its agents will stay available.</p>
+            ) : (
+              <label>
+                Team name
+                <Input
+                  autoFocus
+                  maxLength={40}
+                  value={name}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onValueChange={rename}
+                />
+              </label>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" disabled={busy} onClick={() => setQuick(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant={quick.remove ? "destructive" : "primary"}
+                disabled={busy || (!quick.remove && !name.trim())}
+              >
+                {quick.remove ? "Delete team" : "Rename"}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
       <ChannelSurface
         target={team && !editing ? target : null}
         title={
@@ -502,18 +586,20 @@ export function Teams({
                 {groups.map(([id, n]) => {
                   const people = agents.filter((a) => a.t.labels[id]);
                   return (
-                    <button
-                      type="button"
-                      className="directory-row"
+                    <RowActions
                       key={id}
-                      aria-label={n}
-                      onClick={() => switchTo(id)}
+                      title={n}
+                      kind="team"
+                      rename={() => actions(id, n, false)}
+                      remove={() => actions(id, n, true)}
                     >
-                      <Hash size={18} strokeWidth={1.65} />
-                      <strong>{n}</strong>
-                      <small>{people.length || "History"}</small>
-                      <ChevronRight size={15} />
-                    </button>
+                      <button type="button" className="directory-row" aria-label={n} onClick={() => switchTo(id)}>
+                        <Hash size={18} strokeWidth={1.65} />
+                        <strong>{n}</strong>
+                        <small>{people.length || "History"}</small>
+                        <ChevronRight size={15} />
+                      </button>
+                    </RowActions>
                   );
                 })}
               </div>

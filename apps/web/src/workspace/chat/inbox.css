@@ -3823,3 +3823,32 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .agent-name-menu > svg {
   flex: none;
 }
+
+.factory-action-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.factory-action-row > button:first-child {
+  min-width: 0;
+  flex: 1;
+}
+.workspace-shell .factory-action-row > .factory-row-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  opacity: 0.7;
+  border-radius: 5px;
+}
+.workspace-shell .factory-row-more:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+}
+.workspace-shell[data-small="true"] .factory-action-row > .factory-row-more {
+  width: 44px;
+  min-height: 44px;
+}

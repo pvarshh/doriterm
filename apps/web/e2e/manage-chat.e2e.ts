@@ -12,11 +12,14 @@ for (const phone of [false, true])
       let ended = false;
       try {
         await page.goto("/");
-        await page.locator(".thread-link").first().click();
-        await page.getByRole("button", { name: /Manage agent/ }).click();
-        await page.getByRole("button", { name: "Rename agent", exact: true }).click();
+        await page
+          .getByRole("button", { name: /Actions for agent/ })
+          .first()
+          .click();
+        await page.getByRole("menuitem", { name: "Rename agent" }).click();
         await page.getByLabel("Name", { exact: true }).fill("Atlas");
         await page.getByRole("button", { name: "Rename", exact: true }).click();
+        await page.locator(".thread-link").filter({ hasText: "Atlas" }).click();
         await expect(page.getByRole("button", { name: "Manage agent Atlas", exact: true })).toBeVisible();
         const title = page.locator(".agent-name-menu > span");
         expect(await title.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
@@ -33,19 +36,18 @@ for (const phone of [false, true])
         await page.getByLabel("Team name").fill("Delivery");
         await page.locator(".team-list input").first().check();
         await page.getByRole("button", { name: "Save team" }).click();
-        await page.getByRole("button", { name: "Manage team" }).click();
+        if (phone) await page.getByRole("button", { name: "Close teams" }).click();
+        await page.getByRole("button", { name: "Actions for team Delivery" }).click();
+        await page.getByRole("menuitem", { name: "Rename team" }).click();
         await page.getByLabel("Team name").fill("Review");
-        await page.getByRole("button", { name: "Save team" }).click();
-        await expect(page.getByRole("heading", { name: /Review/ })).toBeVisible();
-        await page.getByRole("button", { name: "Manage team" }).click();
-        await page.getByRole("button", { name: /Delete team/ }).click();
-        await page.getByRole("button", { name: "Confirm deletion" }).click();
-        await page.getByRole("button", { name: "Close teams" }).click();
-        await page.locator(".thread-link").filter({ hasText: "Atlas" }).click();
-        await page.getByRole("button", { name: "Manage agent Atlas" }).click();
-        await page.getByRole("button", { name: /Delete agent/ }).click();
+        await page.getByRole("button", { name: "Rename", exact: true }).click();
+        await page.getByRole("button", { name: "Actions for team Review" }).click();
+        await page.getByRole("menuitem", { name: /Delete team/ }).click();
+        await page.getByRole("button", { name: "Delete team", exact: true }).click();
+        await page.getByRole("button", { name: "Actions for agent Atlas" }).click();
+        await page.getByRole("menuitem", { name: /Delete agent/ }).click();
         await page.getByRole("button", { name: "End session" }).click();
-        await expect(page.getByRole("button", { name: "Manage agent Atlas" })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Actions for agent Atlas" })).toHaveCount(0);
         ended = true;
       } finally {
         if (!ended) endAgent("machine", address);
