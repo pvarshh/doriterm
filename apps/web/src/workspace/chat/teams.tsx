@@ -306,7 +306,7 @@ export function Teams({
               : readThread(connection, targetKey, captain),
           ),
         );
-        if (streams.some((stream) => stream.data.active)) throw Error("Wait for the active team run to finish.");
+        if (streams.some((result) => result.data.active)) throw Error("Wait for the active team run to finish.");
       } catch (cause) {
         saving(false);
         report(cause instanceof Error ? cause.message : "Could not check team activity.");
