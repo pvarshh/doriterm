@@ -1,6 +1,16 @@
 import type { HcConnection } from "@doriface/client";
-import { Dialog } from "@doriface/ui";
-import { Circle, CircleCheck, CircleDot, CirclePause, X } from "lucide-react";
+import {
+  Circle,
+  CircleCheck,
+  CircleDot,
+  CirclePause,
+  ArrowLeft,
+  Columns3,
+  List,
+  Search,
+  SlidersHorizontal,
+  ChevronDown,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "../model.ts";
 import { readThread, type Thread } from "./collaboration.ts";
@@ -20,15 +30,19 @@ type Card = { key: string; lane: Lane; body: ReactNode };
 export function TaskBoard({
   agents,
   connection,
-  close,
+  back,
   open,
 }: {
   agents: Agent[];
   connection: HcConnection;
-  close: () => void;
+  back: (() => void) | undefined;
   open: (session: Session) => void;
 }) {
   const [scope, filter] = useState("All");
+  const [layout, setLayout] = useState<"board" | "list">("board");
+  const [query, setQuery] = useState("");
+  const [owner, setOwner] = useState("");
+  const matches = (...parts: string[]) => parts.join(" ").toLowerCase().includes(query.trim().toLowerCase());
   const groups = new Map<string, string>();
   for (const { t } of agents)
     for (const [id, name] of Object.entries(t.labels)) {
@@ -68,6 +82,7 @@ export function TaskBoard({
   const cards: Card[] = [];
   if (scope !== "Teams")
     for (const { t, title, task, face, status } of agents) {
+      if ((owner && owner !== t.address) || !matches(task, title, face.name)) continue;
       const lane =
         status === "Working"
           ? "In progress"
@@ -100,6 +115,17 @@ export function TaskBoard({
       const from = entries.findLastIndex((entry) => entry.kind === "request");
       const request = entries[from];
       const split = entries.slice(from + 1).filter((entry) => entry.kind === "assignment");
+      const members = agents.filter(({ t }) => t.labels[id]);
+      if (
+        (owner && !members.some(({ t }) => t.address === owner)) ||
+        !matches(
+          name,
+          request?.body || "",
+          ...members.map((m) => m.face.name),
+          ...split.map((e) => e.to + " " + e.body),
+        )
+      )
+        continue;
       const lane = !run
         ? "Needs attention"
         : run.active
@@ -115,7 +141,10 @@ export function TaskBoard({
         body: (
           <details className="board-team">
             <summary>
-              <small>#{name}</small>
+              <small>
+                #{name}
+                <ChevronDown size={13} />
+              </small>
               <strong>{request?.body || (run ? "No current request" : "Team status unavailable")}</strong>
               <span className="board-owner">
                 {run?.phase || "Team"} · {split.length ? `${split.length} assignments` : "Members"}
@@ -141,23 +170,63 @@ export function TaskBoard({
       });
     }
   return (
-    <Dialog
-      title="Task board"
-      className="profile-dialog task-board"
-      open
-      onOpenChange={(value) => {
-        if (!value) close();
-      }}
-    >
-      <button className="profile-close" type="button" aria-label="Close board" onClick={close}>
-        <X size={18} />
-      </button>
-      <div className="board-scope" role="group" aria-label="Show tasks">
-        {["All", "Agents", "Teams"].map((s) => (
-          <button key={s} type="button" aria-pressed={scope === s} onClick={() => filter(s)}>
-            {s}
+    <main className="task-board" aria-label="Task board" data-layout={layout}>
+      <div className="board-top">
+        {back && (
+          <button type="button" aria-label="Back to workspace" onClick={back}>
+            <ArrowLeft size={18} />
           </button>
-        ))}
+        )}
+        <Columns3 size={19} />
+        <h1>Task board</h1>
+        <div className="board-layout" role="group" aria-label="Layout">
+          <button
+            type="button"
+            aria-label="Board view"
+            aria-pressed={layout === "board"}
+            onClick={() => setLayout("board")}
+          >
+            <Columns3 size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="List view"
+            aria-pressed={layout === "list"}
+            onClick={() => setLayout("list")}
+          >
+            <List size={16} />
+          </button>
+        </div>
+      </div>
+      <div className="board-tools">
+        <div className="board-scope" role="group" aria-label="Show tasks">
+          {["All", "Agents", "Teams"].map((s) => (
+            <button key={s} type="button" aria-pressed={scope === s} onClick={() => filter(s)}>
+              {s}
+            </button>
+          ))}
+        </div>
+        <label className="board-filter">
+          <SlidersHorizontal size={14} />
+          <select aria-label="Filter by assignee" value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">All assignees</option>
+            {agents.map((a) => (
+              <option key={a.t.address} value={a.t.address}>
+                {a.face.name} · {a.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="board-search">
+          <Search size={14} />
+          <input
+            type="search"
+            placeholder="Find task…"
+            aria-label="Find task"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
       </div>
       {scope !== "Agents" && [...groups.keys()].some((id) => teams[id] === undefined) && (
         <p role="status">Loading team activity…</p>
@@ -166,7 +235,7 @@ export function TaskBoard({
         {lanes.map(([lane, Icon]) => {
           const rows = cards.filter((card) => card.lane === lane);
           return (
-            <section key={lane}>
+            <section key={lane} aria-label={lane}>
               <h3>
                 <Icon size={15} />
                 {lane}
@@ -182,6 +251,6 @@ export function TaskBoard({
           );
         })}
       </div>
-    </Dialog>
+    </main>
   );
 }

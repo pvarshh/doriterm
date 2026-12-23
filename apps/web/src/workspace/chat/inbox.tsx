@@ -97,7 +97,6 @@ function ChatHome(props: Props) {
     }
   });
 
-  const [board, showBoard] = useState(false);
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(false);
   const [recent, record] = useState(["Home"]);
@@ -107,6 +106,7 @@ function ChatHome(props: Props) {
   const [saved, save] = useState<Saved[]>([]);
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
+  const board = page === "Board";
   const [closeSignal, closeChannel] = useState(0);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -192,6 +192,7 @@ function ChatHome(props: Props) {
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
   function enter(t: Session) {
+    if (board) visit("Home");
     if (t.address !== selectedId)
       beginOpen(props.connection, t.address + "#" + t.created_ms, names.get(t.address) || subject(t));
     closeChannel((v) => v + 1);
@@ -351,26 +352,6 @@ function ChatHome(props: Props) {
             </button>
           </div>
         )}
-        {board && (
-          <TaskBoard
-            agents={chats.map((c) => ({
-              ...c,
-              task: c.t.title?.startsWith("[Team ")
-                ? "Team conversation"
-                : c.t.title
-                    ?.split(" | ")[0]
-                    ?.replace(/^[⠀-⣿]+\s*/u, "")
-                    .trim() || subject(c.t),
-              status: activity(c.t),
-            }))}
-            connection={props.connection}
-            close={() => showBoard(false)}
-            open={(session) => {
-              showBoard(false);
-              enter(session);
-            }}
-          />
-        )}
         <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
           <button className="profile-close" aria-label="Close tabs list" type="button" onClick={() => showTabs(false)}>
             <X size={18} />
@@ -438,7 +419,7 @@ function ChatHome(props: Props) {
             type="button"
             onClick={() => {
               menu(false);
-              showBoard(true);
+              visit("Board");
             }}
           >
             <Columns3 size={18} />
@@ -491,11 +472,11 @@ function ChatHome(props: Props) {
             </details>
           )}
         </Dialog>
-        {(!narrow || !selected) && (
+        {(!narrow || (!board && !selected)) && (
           <aside aria-label="Chats">
             <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
               <h1 aria-label="Chats">
-                {page === "Home" ? (
+                {page === "Home" || board ? (
                   <>
                     {narrow && (
                       <span className="workspace-logo">
@@ -574,7 +555,7 @@ function ChatHome(props: Props) {
                 </button>
               )}
             </div>
-            {!narrow && page === "Home" && (
+            {!narrow && (page === "Home" || board) && (
               <label className="sidebar-find">
                 <SearchCode size={17} />
                 <input
@@ -588,7 +569,7 @@ function ChatHome(props: Props) {
                 />
               </label>
             )}
-            {page === "Home" && (
+            {(page === "Home" || board) && (
               <div className="jump-list">
                 <button type="button" onClick={() => visit("Activity")}>
                   <MessagesSquare size={18} />
@@ -608,7 +589,7 @@ function ChatHome(props: Props) {
                     </small>
                   </span>
                 </button>
-                <button type="button" onClick={() => showBoard(true)}>
+                <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
                   <Columns3 size={18} />
                   <span>Task board</span>
                 </button>
@@ -681,7 +662,7 @@ function ChatHome(props: Props) {
                   type="button"
                   className="thread-link"
                   title={title + " · " + activity(t)}
-                  aria-current={selected?.t.address === t.address ? "page" : undefined}
+                  aria-current={!board && selected?.t.address === t.address ? "page" : undefined}
                   onClick={() => {
                     enter(t);
                   }}
@@ -741,7 +722,25 @@ function ChatHome(props: Props) {
           </aside>
         )}
         {!narrow && <div className="channel-slot" ref={setTarget} />}
-        {selected ? (
+        {board ? (
+          <TaskBoard
+            agents={chats.map((c) => ({
+              ...c,
+              task: c.t.title?.startsWith("[Team ")
+                ? "Team conversation"
+                : c.t.title
+                    ?.split(" | ")[0]
+                    ?.replace(/^[⠀-⣿]+\s*/u, "")
+                    .trim() || subject(c.t),
+              status: activity(c.t),
+            }))}
+            connection={props.connection}
+            back={narrow ? () => visit("Home") : undefined}
+            open={(session) => {
+              enter(session);
+            }}
+          />
+        ) : selected ? (
           <OpenChat
             key={selected.t.address + ":" + selected.t.created_ms}
             {...selected}
