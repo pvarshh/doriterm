@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { PhoneLiveTabs } from "./phone-live-tabs.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import type { HcConnection } from "@doriface/client";
 import { Button, IconButton, ScrollArea, StatusBar, StatusBarItem } from "@doriface/ui";
@@ -149,6 +151,7 @@ type PhoneAgentsProps = Pick<
 
 function PhoneAgents({ terminals, host, empty, onNew, onOpen, query, onQuery, onPalette }: PhoneAgentsProps) {
   const machines = useMachinesContext();
+  const [allTabs, setAllTabs] = useState(false);
   if (!machines.terminalsLoaded) {
     return machines.terminalsError !== null ? (
       <TerminalsLoadError cause={machines.terminalsError} onRetry={machines.retryTerminals} />
@@ -159,8 +162,20 @@ function PhoneAgents({ terminals, host, empty, onNew, onOpen, query, onQuery, on
   return (
     <>
       <PhoneJumpField query={query} onQuery={onQuery} onPalette={onPalette} />
+      {!empty ? (
+        <div className="phone-modes" role="group" aria-label="Workspace view">
+          <button type="button" aria-pressed={!allTabs} onClick={() => setAllTabs(false)}>
+            Activity
+          </button>
+          <button type="button" aria-pressed={allTabs} onClick={() => setAllTabs(true)}>
+            All terminals <span data-numeric>{terminals.filter((t) => t.state === "live").length}</span>
+          </button>
+        </div>
+      ) : null}
       {empty ? <PhoneEmpty host={host} onNew={onNew} onConnect={() => machines.openConnect()} /> : null}
-      {empty && onlyThisMachine(machines.entries) ? null : (
+      {allTabs && !empty ? (
+        <PhoneLiveTabs terminals={terminals} host={host} query={query} onOpen={onOpen} />
+      ) : empty && onlyThisMachine(machines.entries) ? null : (
         <RovingLists>
           <AgentLists terminals={terminals} active={null} onOpen={onOpen} heading={false} query={query} />
         </RovingLists>

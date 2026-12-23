@@ -1,3 +1,4 @@
+import { PhoneTabRail } from "./phone-live-tabs.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import { useConnectionSettings } from "../connection/store.ts";
 import type { HcConnection } from "@doriface/client";
@@ -68,6 +69,7 @@ export interface PhoneTerminalProps {
 /** One session full screen on a phone, its terminal kept clear of the soft keyboard and the keys bar riding on it. */
 export function PhoneTerminal(props: PhoneTerminalProps) {
   const { connection, terminal, panes, onOpen, onEnded, arrive } = props;
+  const host = useMachineName(connection);
   const split = usePhoneSplit(props);
   const { pair, back, expand } = split;
   const [scope, setScope] = useState<HTMLDivElement | null>(null);
@@ -100,6 +102,9 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
       >
         {/* With no room for both, the terminal takes the header's place until the keyboard closes (#4745). */}
         {cramped ? null : <SessionHeader {...controls} split={split} />}
+        {!cramped && panes.length <= 1 ? (
+          <PhoneTabRail terminals={props.terminals} host={host} active={terminal.address} onOpen={onOpen} />
+        ) : null}
         {!cramped && (pair === null || panes.length > 2) ? (
           <PaneSwitcher panes={panes} open={terminal.address} onOpen={onOpen} />
         ) : null}

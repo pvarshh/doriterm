@@ -37,10 +37,17 @@ export function JoinEntry({ onOffer }: { readonly onOffer: (offer: PairingOffer)
   const marked = mark.kind !== "new" && connection.phase === "unconfigured";
   const restoreFirst = marked && mark.kind === "cleared";
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[calc(var(--container-measure)+3rem)] flex-col justify-center gap-5 px-4 py-10 text-base md:px-6">
+    <main
+      data-phone-join
+      className="mx-auto flex min-h-dvh w-full max-w-[calc(var(--container-measure)+3rem)] flex-col justify-center gap-5 px-4 py-10 text-base md:px-6"
+    >
+      <div className="flex items-center gap-3 text-lg font-semibold md:hidden">
+        <img alt="" src="/icon.svg" width="40" height="40" /> Doriterm
+      </div>
       <h1 className="text-2xl font-semibold text-balance">Join a mesh</h1>
       <p className="max-w-measure text-base text-muted-foreground">
-        Open an invite from a machine you can see, or ask a member for one by a call or in person.
+        On a paired computer, open <strong>Connect a device</strong> and choose <strong>Phone or browser</strong>. Enter
+        the code here to reach your existing tabs.
       </p>
       {marked ? (
         <StorageMarkNotice mark={mark} />
@@ -63,7 +70,17 @@ export function JoinEntry({ onOffer }: { readonly onOffer: (offer: PairingOffer)
         </>
       ) : null}
       {restoreFirst ? <RestoreEntry primary /> : null}
-      <InviteField onOffer={onOffer} />
+      <div className="rounded-2xl border border-border bg-surface p-4 md:contents">
+        <InviteField onOffer={onOffer} />
+      </div>
+      <a
+        href="https://github.com/pvarshh/doriterm/tree/mobile-experience"
+        className="text-center text-sm text-muted-foreground underline underline-offset-4"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Mobile client source
+      </a>
       {/* A restore installs into this app's own default slot: offered only to an app with no connection yet. */}
       {restoreFirst || connection.phase !== "unconfigured" ? null : <RestoreEntry primary={false} />}
       {connection.phase === "open" ? null : (

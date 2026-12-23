@@ -335,3 +335,209 @@ html[data-status-bar-rest] body::after {
   text-align: center;
   letter-spacing: 0;
 }
+
+/* Phone workspace. Keep theme contrast and system safe areas, including in standalone mode. */
+.phone-modes,
+.phone-rail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  position: relative;
+}
+.phone-modes {
+  margin: 0 16px 10px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--selected) 65%, var(--sidebar));
+  border-radius: 15px;
+}
+.phone-modes button,
+.phone-rail button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted-foreground);
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+.phone-modes button {
+  flex: 1 1 auto;
+}
+.phone-modes button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow:
+    0 1px 4px #0002,
+    inset 0 0 0 1px var(--border);
+}
+.phone-modes [data-numeric],
+.phone-rail [data-numeric] {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+.phone-rail {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 12px;
+  scroll-padding: 12px;
+  scroll-snap-type: x proximity;
+}
+.phone-rail button {
+  flex: none;
+  white-space: nowrap;
+  scroll-snap-align: center;
+  border: 1px solid transparent;
+}
+.phone-rail button:is([aria-pressed="true"], [aria-current="page"]) {
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--brand) 38%, transparent);
+  color: var(--foreground);
+}
+.phone-directory {
+  padding-bottom: 16px;
+}
+.phone-directory h2 {
+  margin: 20px 18px 9px;
+  color: var(--muted-foreground);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.phone-tab-list {
+  margin: 0 12px;
+  background: var(--surface);
+  border-radius: 17px;
+  border: 1px solid var(--border);
+}
+.phone-tab-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 13px 14px;
+  min-height: 62px;
+  border-radius: inherit;
+}
+.phone-tab-list button + button {
+  border-top: 1px solid var(--border);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.phone-tab-list button:active,
+.phone-rail button:active {
+  background: var(--selected);
+}
+.phone-tab-list strong {
+  font-weight: 600;
+  font-size: 16px;
+}
+.phone-terminal-tabs {
+  background: var(--chrome);
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.phone-terminal-tabs button {
+  justify-content: flex-start;
+  max-width: min(46vw, 200px);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.phone-terminal-tabs strong {
+  font-weight: 600;
+}
+.phone-terminal-tabs .text-xs {
+  font-size: 11px;
+  font-weight: 450;
+  opacity: 0.85;
+}
+@media (max-height: 540px) {
+  .phone-terminal-tabs {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  [data-phone-top] h1 {
+    letter-spacing: -0.035em;
+  }
+  [data-phone-top] :is(button, a):active,
+  [data-agent-card]:active {
+    background: var(--selected);
+  }
+  [data-phone-top] button[aria-label="New tab"] {
+    background: var(--brand);
+    color: var(--brand-foreground);
+  }
+  [data-jump-field] input {
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  [data-jump-field] input:focus {
+    border-color: var(--brand);
+  }
+  [data-agent-group-card] {
+    margin-inline: 12px;
+    border-radius: 16px;
+  }
+  [data-card-name] {
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  [data-card-said] {
+    line-height: 1.4;
+  }
+  [data-agent-card][data-status="blocked"] {
+    background: color-mix(in srgb, var(--status-blocked) 6%, transparent);
+  }
+  nav[data-feel] [aria-current="page"] {
+    color: var(--brand);
+  }
+  nav[data-feel] [data-slot="tab-pill"] {
+    background: color-mix(in srgb, var(--brand) 15%, transparent);
+  }
+  [role="toolbar"][aria-label="Terminal keys"] {
+    border-top: 1px solid var(--border);
+  }
+  [role="toolbar"][aria-label="Terminal keys"] button {
+    border-radius: 10px;
+  }
+  [role="toolbar"][aria-label="Terminal keys"] button:active {
+    background: var(--brand);
+    color: var(--brand-foreground);
+  }
+  [data-slot="sheet-content"] {
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+  }
+}
+@media (max-width: 767px) {
+  [data-phone-join] {
+    padding: max(24px, var(--safe-top)) 20px max(24px, var(--safe-bottom));
+    gap: 16px;
+    background: linear-gradient(165deg, color-mix(in srgb, var(--brand) 9%, var(--background)), var(--background) 40%);
+  }
+  [data-phone-join] h1 {
+    font-size: 30px;
+    letter-spacing: -0.035em;
+  }
+  [data-phone-join] strong {
+    font-weight: 550;
+    color: var(--foreground);
+  }
+  [data-phone-join] :is(input, button) {
+    font-size: 16px;
+    min-height: 46px;
+    border-radius: 13px;
+  }
+}
