@@ -6,6 +6,7 @@
 @import "./viewer/markdown.css";
 @import "./code/code-theme.css";
 @import "./devices/devices-map.css";
+@import "./chat/chat.css";
 @source "../../../packages/ui/src";
 
 :root {

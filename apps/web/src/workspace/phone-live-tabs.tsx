@@ -166,7 +166,7 @@ export function PhoneLiveTabs(props: Props & { readonly query: string }) {
   );
 }
 
-export function PhoneTabRail(props: Props & { readonly active: string }) {
+export function PhoneTabRail(props: Props & { readonly active: string; readonly compact?: boolean }) {
   const tabs = useLiveTabs(props);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -179,7 +179,7 @@ export function PhoneTabRail(props: Props & { readonly active: string }) {
   }, [props.active, count]);
   if (count < 2) return null;
   return (
-    <div className="phone-switcher">
+    <div className={props.compact ? "phone-switcher chat-find" : "phone-switcher"}>
       <Sheet
         title="Switch terminal"
         side="bottom"
@@ -221,26 +221,28 @@ export function PhoneTabRail(props: Props & { readonly active: string }) {
           </div>
         ) : null}
       </Sheet>
-      <nav aria-label="Live terminals" className="phone-rail phone-terminal-tabs">
-        {tabs.map((t) => (
-          <button
-            type="button"
-            key={t.address}
-            ref={t.address === props.active ? selected : null}
-            aria-current={t.address === props.active ? "page" : undefined}
-            aria-label={`${t.name}, ${t.machine}, ${t.space || t.address}`}
-            onClick={() => {
-              if (t.address !== props.active) props.onOpen(t.address);
-            }}
-          >
-            <StatusIndicator status={t.status} />
-            <span className="min-w-0 text-left">
-              <strong className="block truncate">{t.name}</strong>
-              <span className="block truncate text-xs">{t.machine}</span>
-            </span>
-          </button>
-        ))}
-      </nav>
+      {props.compact ? null : (
+        <nav aria-label="Live terminals" className="phone-rail phone-terminal-tabs">
+          {tabs.map((t) => (
+            <button
+              type="button"
+              key={t.address}
+              ref={t.address === props.active ? selected : null}
+              aria-current={t.address === props.active ? "page" : undefined}
+              aria-label={`${t.name}, ${t.machine}, ${t.space || t.address}`}
+              onClick={() => {
+                if (t.address !== props.active) props.onOpen(t.address);
+              }}
+            >
+              <StatusIndicator status={t.status} />
+              <span className="min-w-0 text-left">
+                <strong className="block truncate">{t.name}</strong>
+                <span className="block truncate text-xs">{t.machine}</span>
+              </span>
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

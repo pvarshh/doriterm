@@ -1,9 +1,11 @@
+import { ChevronLeft, MessageCircle, SquareTerminal } from "lucide-react";
+import { agentKind } from "./agent-kind.ts";
 import { PhoneReader } from "./phone-reader.tsx";
 import { PhoneTabRail } from "./phone-live-tabs.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import { useConnectionSettings } from "../connection/store.ts";
 import type { HcConnection } from "@doriface/client";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApprovalOverlay } from "../approval/approval-overlay.tsx";
 import { RegionBoundary } from "../crash/region-boundary.tsx";
 import { useKeyBarSettings } from "../keybar/store.ts";
@@ -35,6 +37,8 @@ import { useQuietKeyboard } from "./use-quiet-keyboard.ts";
 import { useStickyKeys } from "./use-sticky-keys.ts";
 import { useEdgeSwipeBack } from "./edge-swipe-back.ts";
 import { takeTyping } from "./pending-typing.ts";
+
+const PhoneChat = lazy(() => import("../chat/phone-chat.tsx"));
 
 export interface PhoneTerminalProps {
   readonly connection: HcConnection;
@@ -79,6 +83,9 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
   const { browsing, ended, offline } = sessionState;
   const speech = usePhoneVoice(props.dictate, offline || ended || browsing);
   const keyboard = usePhoneKeyboard(scope, sessionState, speech.dictating);
+  const canChat = agentKind(terminal) === "codex" && panes.length <= 1;
+  const [raw, setRaw] = useState(false);
+  const chat = canChat && !raw && !browsing;
   const controls = { screen: props, session: sessionState, speech, keyboard };
   const { keysAt, barHeight, placed, cramped } = keyboard;
   const view = (session: Session, focused: boolean) => (
@@ -102,58 +109,120 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
         className="phone-terminal-screen motion-arrive relative isolate flex h-dvh min-h-0 flex-col bg-card pr-(--safe-right) pl-(--safe-left) motion-push"
       >
         {/* With no room for both, the terminal takes the header's place until the keyboard closes (#4745). */}
-        {cramped ? null : <SessionHeader {...controls} split={split} />}
-        {!cramped ? (
-          <div className="phone-tools">
-            <PhoneReader key={terminal.address} connection={connection} address={terminal.address} />
-            {panes.length <= 1 ? (
-              <PhoneTabRail terminals={props.terminals} host={host} active={terminal.address} onOpen={onOpen} />
-            ) : null}
-          </div>
-        ) : null}
-        {!cramped && (pair === null || panes.length > 2) ? (
-          <PaneSwitcher panes={panes} open={terminal.address} onOpen={onOpen} />
-        ) : null}
-        {/* The page's one main landmark: the terminal, under its header (#1378). */}
-        <main
-          className="relative flex min-h-0 flex-1 flex-col"
-          style={
-            placed.keysOpen
-              ? {
-                  paddingBottom: `calc(${keysAt} + ${barHeight > 0 ? `${barHeight}px` : KEYS_BAR_HEIGHT})`,
-                }
-              : undefined
-          }
-        >
-          {/* The pane gutter (DESIGN.md: 8 px) between the header and the first row and at both edges, in the terminal's
-              own colour, so the text never sits on the header or the screen's edge (Q's photo, IMG_2292). */}
-          <div
-            data-terminal-gutter
-            className={`flex min-h-0 flex-1 flex-col bg-term-bg px-2 ${cramped ? "pt-[max(0.5rem,var(--safe-top))]" : "pt-2"}`}
-          >
-            {pair === null ? (
-              view(terminal, true)
-            ) : (
-              <SplitFocusView
-                pair={pair}
-                focused={terminal.address}
-                ratioKey={panes.join(" ")}
-                terminal={view}
-                onFocus={onOpen}
-                onExpand={expand}
-              />
-            )}
-          </div>
-          {browsing ? (
-            <p
-              role="status"
-              className="pointer-events-none absolute top-2 right-4 z-10 rounded-full border border-border bg-chrome/90 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-lg backdrop-blur-md"
+        {chat ? (
+          <>
+            <header data-phone-top className="chat-header">
+              <button type="button" aria-label="Back to sessions" onClick={back}>
+                <ChevronLeft size={23} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate">{(props.tabTitle || sessionState.title).replace(/ \| [^|]+$/, "")}</h1>
+                <p className="truncate">
+                  {machineOf(terminal.address) ?? host} · {terminal.cwd.split("/").at(-1)}
+                </p>
+              </div>
+              <PhoneTabRail compact terminals={props.terminals} host={host} active={terminal.address} onOpen={onOpen} />
+              <button
+                type="button"
+                className="chat-raw"
+                aria-label="Open raw terminal"
+                onClick={() => {
+                  speech.voice.dictation.close();
+                  setRaw(true);
+                }}
+              >
+                <SquareTerminal size={19} />
+                Terminal
+              </button>
+            </header>
+            <RegionBoundary
+              region={"chat:" + terminal.address}
+              title="Chat unavailable"
+              detail="Open Terminal to continue."
             >
-              Read-only
-            </p>
-          ) : null}
-        </main>
-        <PhoneInputDock {...controls} />
+              <Suspense fallback={<p className="chat-note">Opening chat…</p>}>
+                <PhoneChat
+                  key={sessionKeyOf(terminal)}
+                  terminal={terminal}
+                  connection={connection}
+                  title={sessionState.title}
+                  inset={keyboard.inset}
+                  disabled={offline || ended || terminal.state !== "live"}
+                  voice={speech.voice}
+                />
+              </Suspense>
+            </RegionBoundary>
+          </>
+        ) : (
+          <>
+            {cramped ? null : <SessionHeader {...controls} split={split} />}
+            {!cramped ? (
+              <div className="phone-tools">
+                {canChat ? (
+                  <button
+                    type="button"
+                    className="phone-read"
+                    disabled={browsing}
+                    onClick={() => {
+                      speech.voice.dictation.close();
+                      setRaw(false);
+                    }}
+                  >
+                    <MessageCircle size={18} />
+                    Chat
+                  </button>
+                ) : null}
+                <PhoneReader key={terminal.address} connection={connection} address={terminal.address} />
+                {panes.length <= 1 ? (
+                  <PhoneTabRail terminals={props.terminals} host={host} active={terminal.address} onOpen={onOpen} />
+                ) : null}
+              </div>
+            ) : null}
+            {!cramped && (pair === null || panes.length > 2) ? (
+              <PaneSwitcher panes={panes} open={terminal.address} onOpen={onOpen} />
+            ) : null}
+            {/* The page's one main landmark: the terminal, under its header (#1378). */}
+            <main
+              className="relative flex min-h-0 flex-1 flex-col"
+              style={
+                placed.keysOpen
+                  ? {
+                      paddingBottom: `calc(${keysAt} + ${barHeight > 0 ? `${barHeight}px` : KEYS_BAR_HEIGHT})`,
+                    }
+                  : undefined
+              }
+            >
+              {/* The pane gutter (DESIGN.md: 8 px) between the header and the first row and at both edges, in the terminal's
+              own colour, so the text never sits on the header or the screen's edge (Q's photo, IMG_2292). */}
+              <div
+                data-terminal-gutter
+                className={`flex min-h-0 flex-1 flex-col bg-term-bg px-2 ${cramped ? "pt-[max(0.5rem,var(--safe-top))]" : "pt-2"}`}
+              >
+                {pair === null ? (
+                  view(terminal, true)
+                ) : (
+                  <SplitFocusView
+                    pair={pair}
+                    focused={terminal.address}
+                    ratioKey={panes.join(" ")}
+                    terminal={view}
+                    onFocus={onOpen}
+                    onExpand={expand}
+                  />
+                )}
+              </div>
+              {browsing ? (
+                <p
+                  role="status"
+                  className="pointer-events-none absolute top-2 right-4 z-10 rounded-full border border-border bg-chrome/90 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-lg backdrop-blur-md"
+                >
+                  Read-only
+                </p>
+              ) : null}
+            </main>
+            <PhoneInputDock {...controls} />
+          </>
+        )}
       </div>
     </div>
   );

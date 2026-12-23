@@ -107,6 +107,8 @@ export async function openThenAsk(
   const socket = await routeHcSocket(page);
   await page.goto("/");
   await agentRow(page, name, false).click({ timeout: 20_000 });
+  if (scenario === "codex" && (page.viewportSize()?.width ?? 0) < 768)
+    await page.getByRole("button", { name: "Open raw terminal" }).click();
   const view = page.locator(`[data-terminal="${asking.address}"]`);
   await expect(view).toContainText("working", { timeout: 15_000 });
   const deskSize = desk === undefined ? undefined : await deskLeads(desk, name, asking.address, view);

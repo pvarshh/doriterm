@@ -1,0 +1,99 @@
+import { Check, ChevronDown, Copy, FileDiff, Sparkles } from "lucide-react";
+import { lazy, memo, Suspense, useEffect, useState } from "react";
+import type { ReadImage } from "../viewer/markdown-links.ts";
+import { segments, type Message } from "./conversation.ts";
+const Markdown = lazy(() => import("../viewer/markdown-view.tsx"));
+
+function Patch({ text }: { readonly text: string }) {
+  const lines = text.split("\n");
+  const added = lines.filter((line) => /^\+(?!\+\+)/.test(line)).length;
+  const removed = lines.filter((line) => /^-(?!--)/.test(line)).length;
+  const title = lines.find((line) => line.startsWith("+++ "))?.replace(/^\+\+\+ (?:b\/)?/, "") ?? "Changes";
+  return (
+    <details className="chat-patch">
+      <summary>
+        <FileDiff size={17} aria-hidden />
+        <strong className="truncate">{title}</strong>
+        <span className="chat-add">+{added}</span>
+        <span className="chat-del">−{removed}</span>
+        <ChevronDown size={15} aria-hidden />
+      </summary>
+      <pre>
+        {lines.map((line, i) => (
+          <span key={i} data-sign={line[0]}>
+            {line + "\n"}
+          </span>
+        ))}
+      </pre>
+    </details>
+  );
+}
+
+export function Thumbnail({ file }: { readonly file: File }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  return url ? <img src={url} alt={file.name} /> : null;
+}
+
+export const Bubble = memo(function Bubble({
+  message,
+  path,
+  readImage,
+  files,
+}: {
+  readonly message: Message;
+  readonly path: string;
+  readonly readImage: ReadImage;
+  readonly files?: readonly File[] | undefined;
+}) {
+  const [copied, setCopied] = useState(false);
+  const mine = message.role === "user";
+  const stamp = Date.parse(message.time);
+  const clock = Number.isFinite(stamp)
+    ? new Date(stamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    : "";
+  return (
+    <article className={mine ? "chat-mine" : "chat-other"} aria-label={mine ? "You" : "Codex"}>
+      {!mine ? (
+        <div className="chat-by">
+          <Sparkles size={16} aria-hidden />
+          Codex <time>{clock}</time>
+          <button
+            type="button"
+            aria-label={copied ? "Copied" : "Copy reply"}
+            onClick={() => {
+              void navigator.clipboard.writeText(message.text).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              );
+            }}
+          >
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+          </button>
+        </div>
+      ) : null}
+      {mine ? (
+        <div className="chat-bubble">
+          {files?.map((file, i) => (
+            <Thumbnail key={i} file={file} />
+          ))}
+          {message.text}
+        </div>
+      ) : (
+        <Suspense fallback={<div className="whitespace-pre-wrap">{message.text}</div>}>
+          {segments(message.text).map((part, i) =>
+            part.diff ? (
+              <Patch key={i} text={part.text} />
+            ) : (
+              <Markdown key={i} text={part.text} path={path} readImage={readImage} fullWidth />
+            ),
+          )}
+        </Suspense>
+      )}
+    </article>
+  );
+});

@@ -1,0 +1,110 @@
+"""Read only visible messages for the selected Codex terminal on its own machine."""
+import json
+import os
+import re
+import subprocess
+from datetime import datetime
+import sqlite3
+import sys
+from pathlib import Path
+
+title, cwd, started, known, pid = sys.argv[1:]
+title = re.sub(r'^[⠀-⣿]+\s*', '', title).rsplit(' | ', 1)[0].strip()
+started = int(started) / 1000
+home = Path.home()
+roots = [home / '.codex']
+
+matches = set()
+for root in roots:
+    db = root / 'state_5.sqlite'
+    if not db.is_file() or not title:
+        continue
+    try:
+        con = sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=0.15)
+        rows = con.execute("""select id,rollout_path from threads where name=? and cwd=?
+          and created_at between ? and ? and archived=0 and source in ('cli','vscode')""",
+          (title, cwd, started - 2, started + 45))
+        for ident, path in rows:
+            f = Path(path).resolve()
+            if (root.resolve() / 'sessions' in f.parents and f.name.endswith(ident + '.jsonl') and f.is_file()):
+                matches.add(f)
+        con.close()
+    except sqlite3.Error:
+        continue
+
+# Independent CLI homes can have no usable index. Accept only the root rollout
+# held open by the foreground process or its direct launcher chain.
+if not matches and pid.isdigit() and int(pid)>1 and sys.platform == 'darwin':
+    table = subprocess.check_output(['/bin/ps','-axo','pid=,ppid=,comm='],text=True)
+    family = {pid}
+    processes = [r.split(None,2) for r in table.splitlines()]
+    for _ in range(2):
+        family.update({r[0] for r in processes if len(r)==3 and r[1] in family})
+    codex = [r[0] for r in processes if len(r)==3 and r[0] in family and Path(r[2]).name=='codex']
+    if len(codex)==1:
+        files = subprocess.run(['/usr/sbin/lsof','-Fn','-p',codex[0]],capture_output=True,text=True)
+        for name in files.stdout.splitlines():
+            if not name.startswith('n/') or not name.endswith('.jsonl'):
+                continue
+            f = Path(name[1:]).resolve()
+            if not f.match('*/sessions/*/*/*/rollout-*.jsonl') or home not in f.parents:
+                continue
+            with f.open('rb') as stream:
+                meta = json.loads(stream.readline())['payload']
+            if meta.get('source')!='cli' or meta.get('parent_thread_id') or meta.get('cwd')!=cwd:
+                continue
+            stamp = datetime.fromisoformat(meta['timestamp'].replace('Z','+00:00')).timestamp()
+            if started-2 <= stamp <= started+45:
+                matches.add(f)
+
+if len(matches) != 1:
+    print('null')
+    sys.exit()
+path = matches.pop()
+stat = path.stat()
+version = str(stat.st_ino) + '-' + str(stat.st_size)
+if version == known:
+    print('{"unchanged":true}')
+    sys.exit()
+messages = []
+with path.open('rb') as stream:
+    if stat.st_size > 12 * 1024 * 1024:
+        stream.seek(-12 * 1024 * 1024, 2)
+        stream.readline()
+    for line in stream:
+        if b'"response_item"' not in line[:128] or b'"message"' not in line[:256]:
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        p = row.get('payload', {})
+        role = p.get('role')
+        if row.get('type') != 'response_item' or p.get('type') != 'message' or role not in ('user','assistant'):
+            continue
+        if p.get('channel') in ('analysis','summary') or p.get('recipient') not in (None,'all'):
+            continue
+        meta = p.get('internal_chat_message_metadata_passthrough') or {}
+        kinds = meta.get('content_item_kinds') or []
+        parts = []
+        for i, part in enumerate(p.get('content', [])):
+            if role == 'user' and part.get('type') == 'input_text':
+                if i < len(kinds) and kinds[i] != 'user.text':
+                    continue
+                value = part.get('text','')
+                if value.lstrip().startswith(('<environment_context>', '# AGENTS.md instructions','<permissions instructions>', '<turn_aborted>')):
+                    continue
+                parts.append(value)
+            if role == 'assistant' and part.get('type') == 'output_text':
+                parts.append(part.get('text',''))
+        text = '\n'.join(parts).strip()
+        if text:
+            messages.append({'role':role, 'text':text[:48000], 'time':row.get('timestamp','')})
+recent = []
+total = 0
+for item in reversed(messages[-60:]):
+    total += len(item['text'])
+    if total > 180000:
+        break
+    recent.append(item)
+print(json.dumps({'version':version,'messages':recent[::-1]},ensure_ascii=False))

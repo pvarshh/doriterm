@@ -1,0 +1,382 @@
+import type { HcConnection } from "@doriface/client";
+import { ArrowDown, ArrowUp, ImagePlus, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ApprovalOverlay } from "../approval/approval-overlay.tsx";
+import { sendFiles } from "../terminal/file-send.ts";
+import { quotePaths } from "../terminal/paste-files.ts";
+import { readContainedFile } from "../viewer/read-file.ts";
+import { imageType } from "../viewer/viewer-kind.ts";
+import { DictateButton } from "../voice/dictate-button.tsx";
+import type { Voice } from "../voice/use-dictation.ts";
+import { VoiceDock } from "../voice/voice-dock.tsx";
+import { machineOf, type Session } from "../workspace/model.ts";
+import { currentCodex, transcript, type Message } from "./conversation.ts";
+import { Bubble, Thumbnail } from "./messages.tsx";
+
+interface Props {
+  readonly terminal: Session;
+  readonly connection: HcConnection;
+  readonly voice: Voice;
+  readonly inset: number;
+  readonly title: string;
+  readonly disabled: boolean;
+}
+
+function useHistory({ terminal, connection }: Props, revision: number) {
+  const [messages, setMessages] = useState<readonly Message[]>([]);
+  const [screen, setScreen] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const { address, turn, status, created_ms: created, cwd, pid: shell } = terminal;
+  const pid = terminal.foreground?.pid;
+  const active = status?.state === "working";
+  useEffect(() => {
+    let stopped = false;
+    let timer = 0;
+    let version = "";
+    let busy = false;
+    let attempts = 0;
+    async function refresh() {
+      if (stopped || document.hidden || busy) return;
+      busy = true;
+      try {
+        const current = await connection.call("terminal.get", { terminal: address });
+        if (current.created_ms !== created || current.pid !== shell || current.foreground?.pid !== pid)
+          throw Error("Session changed");
+        const data = await transcript(connection, { ...current, address }, version).catch(() => null);
+        if (stopped) return;
+        if (data && "unchanged" in data) {
+          setError(false);
+          return;
+        }
+        if (data && data.messages.length) {
+          version = data.version;
+          setMessages(data.messages);
+          setScreen(null);
+        } else {
+          const read = await connection.call("terminal.read", { terminal: address, lines: 180 });
+          if (stopped) return;
+          setScreen(read.text.trimEnd());
+        }
+        setError(false);
+      } catch {
+        if (!stopped) setError(true);
+      } finally {
+        busy = false;
+        if (!stopped)
+          timer = window.setTimeout(() => void refresh(), !version && attempts++ < 3 ? 1000 : active ? 2600 : 12000);
+      }
+    }
+    const wake = () => {
+      window.clearTimeout(timer);
+      void refresh();
+    };
+    document.addEventListener("visibilitychange", wake);
+    void refresh();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [address, connection, active, turn, created, cwd, pid, shell, revision]);
+  return { messages, screen, error };
+}
+
+interface Pending {
+  readonly text: string;
+  readonly sent: string;
+  readonly files: readonly File[];
+  readonly after: string;
+}
+const drafts = new WeakMap<HcConnection, Map<string, string>>();
+function draftMap(connection: HcConnection) {
+  let map = drafts.get(connection);
+  if (!map) {
+    map = new Map();
+    drafts.set(connection, map);
+  }
+  return map;
+}
+
+export default function PhoneChat(props: Props) {
+  const { connection, terminal, voice, inset, title, disabled } = props;
+  const { address, cwd } = terminal;
+  const id = address + "#" + terminal.created_ms;
+  const [draft, setDraft] = useState(() => draftMap(connection).get(id) ?? "");
+  const [files, setFiles] = useState<readonly File[]>([]);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [revision, refresh] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [away, setAway] = useState(false);
+  const [limit, setLimit] = useState(16);
+  const { messages, screen, error } = useHistory(props, revision);
+  const input = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const feed = useRef<HTMLDivElement>(null);
+  const stack = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const update = (value: string) => {
+    setDraft(value);
+    if (value) draftMap(connection).set(id, value);
+    else draftMap(connection).delete(id);
+  };
+  useLayoutEffect(() => {
+    const node = field.current;
+    if (node) {
+      node.style.height = "auto";
+      node.style.height = Math.min(node.scrollHeight, 132) + "px";
+    }
+  }, [draft, voice.state.kind]);
+  useLayoutEffect(() => {
+    const box = feed.current;
+    const body = stack.current;
+    if (!box || !body) return undefined;
+    const down = () => {
+      if (follow.current) box.scrollTop = box.scrollHeight;
+    };
+    const observer = new ResizeObserver(down);
+    observer.observe(box);
+    observer.observe(body);
+    down();
+    return () => observer.disconnect();
+  }, []);
+  const bottom = () => {
+    follow.current = true;
+    setAway(false);
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  };
+  const on = machineOf(address) ?? null;
+  const readImage = useCallback(
+    async (path: string) => {
+      if (!cwd || cwd === "/" || !path.startsWith(cwd + "/") || !/\.(png|jpe?g|webp|gif)$/i.test(path)) return null;
+      const read = await readContainedFile(connection, path, on, { kind: "folder", folder: cwd });
+      return read.kind === "read" ? new Blob([new Uint8Array(read.data)], { type: imageType(path) }) : null;
+    },
+    [connection, cwd, on],
+  );
+  const waiting = terminal.status?.state === "blocked" || terminal.status?.state === "error";
+  const locked = disabled || waiting || sending;
+  function attach(selected: readonly File[]) {
+    const images = selected.filter((file) => /^image\/(png|jpeg|webp|gif)$/i.test(file.type) && file.size <= 8388608);
+    setProblem(
+      images.length !== selected.length || files.length + images.length > 4
+        ? "Choose up to four PNG, JPEG, GIF or WebP images, each under 8 MB."
+        : "",
+    );
+    setFiles([...files, ...images].slice(0, 4));
+  }
+  async function submit() {
+    if (locked || (!draft.trim() && !files.length)) return;
+    setSending(true);
+    setProblem("");
+    try {
+      const uploaded = files.length ? await sendFiles(connection, address, files) : null;
+      if (uploaded?.refused.length) {
+        setProblem(uploaded.refused.join(" "));
+        return;
+      }
+      const sent = [draft.trim(), uploaded ? quotePaths(uploaded.texts).trim() : ""].filter(Boolean).join("\n");
+      const current = await connection.call("terminal.get", { terminal: address });
+      if (!alive.current) return;
+      if (!currentCodex(terminal, current)) {
+        setProblem("The active session changed or needs approval. Check Terminal before sending.");
+        return;
+      }
+      await connection.call("terminal.send", { terminal: address, text: sent, force: false });
+      setPending({ text: draft.trim(), sent, files, after: messages.at(-1)?.time ?? "" });
+      update("");
+      setFiles([]);
+      refresh((n) => n + 1);
+      bottom();
+    } catch {
+      setProblem("Delivery unconfirmed. Check Terminal before retrying.");
+    } finally {
+      setSending(false);
+    }
+  }
+  const echo = pending
+    ? messages.findLast((m) => m.role === "user" && m.text.trim() === pending.sent && m.time > pending.after)
+    : undefined;
+  const busy = terminal.status?.state === "working";
+  return (
+    <div className="chat-phone" style={{ marginBottom: inset }}>
+      <ApprovalOverlay
+        connection={connection}
+        terminal={terminal}
+        output={(below) => (
+          <>
+            <div className="chat-scroll-wrap">
+              <div
+                className="chat-scroll"
+                ref={feed}
+                onScroll={(e) => {
+                  const box = e.currentTarget;
+                  follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 68;
+                  setAway(!follow.current);
+                }}
+              >
+                <div ref={stack} className="chat-stack">
+                  {messages.length > limit ? (
+                    <button
+                      type="button"
+                      className="chat-earlier"
+                      onClick={() => {
+                        const box = feed.current;
+                        const height = box?.scrollHeight ?? 0;
+                        setLimit((n) => n + 16);
+                        requestAnimationFrame(() => {
+                          if (box) box.scrollTop += box.scrollHeight - height;
+                        });
+                      }}
+                    >
+                      Earlier messages
+                    </button>
+                  ) : null}
+                  {messages.slice(-limit).map((m, i) => (
+                    <Bubble
+                      key={m.time + "-" + i}
+                      message={echo === m && pending ? { ...m, text: pending.text } : m}
+                      files={echo === m ? pending?.files : undefined}
+                      path={cwd + "/chat.md"}
+                      readImage={readImage}
+                    />
+                  ))}
+                  {!messages.length && screen === null && !error ? (
+                    <p role="status" className="chat-note">
+                      Opening conversation…
+                    </p>
+                  ) : null}
+                  {screen !== null ? (
+                    <details className="chat-output" open={!waiting}>
+                      <summary>Live terminal output</summary>
+                      <pre>{screen || "Waiting for output…"}</pre>
+                    </details>
+                  ) : null}
+                  {pending && !echo ? (
+                    <Bubble
+                      message={{ role: "user", text: pending.text, time: "" }}
+                      files={pending.files}
+                      path=""
+                      readImage={readImage}
+                    />
+                  ) : null}
+                  {busy ? (
+                    <div role="status" className="chat-progress">
+                      <span />
+                      {terminal.status?.msg || "Working…"}
+                    </div>
+                  ) : null}
+                  {error ? (
+                    <button type="button" className="chat-earlier" onClick={() => refresh((n) => n + 1)}>
+                      Couldn’t refresh · Retry
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              {away ? (
+                <button className="chat-down" aria-label="Latest message" type="button" onClick={bottom}>
+                  <ArrowDown size={19} />
+                </button>
+              ) : null}
+            </div>
+            {below}
+          </>
+        )}
+      />
+      {problem ? (
+        <p className="chat-note" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      {voice.state.kind !== "idle" ? (
+        <VoiceDock
+          voice={voice}
+          target={title}
+          onType={(text) => update([draft, text].filter(Boolean).join(" "))}
+          onClose={() => field.current?.focus()}
+        />
+      ) : null}
+      <form
+        className="chat-compose"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        {files.length ? (
+          <div className="chat-attachments">
+            {files.map((file, i) => (
+              <button
+                type="button"
+                disabled={sending}
+                key={i}
+                aria-label={"Remove " + file.name}
+                onClick={() => setFiles(files.filter((_, index) => index !== i))}
+              >
+                <Thumbnail file={file} />
+                <X size={16} />
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <textarea
+          ref={field}
+          rows={1}
+          aria-label="Message Codex"
+          placeholder={waiting ? "Respond to the request first" : disabled ? "Session unavailable" : "Message Codex…"}
+          value={draft}
+          disabled={disabled || sending}
+          onChange={(e) => update(e.target.value)}
+          onPaste={(e) => {
+            const pasted = [...e.clipboardData.files];
+            if (pasted.length) {
+              e.preventDefault();
+              attach(pasted);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+        />
+        <div className="chat-actions">
+          <input
+            hidden
+            type="file"
+            multiple
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            ref={input}
+            onChange={(e) => {
+              attach([...(e.target.files ?? [])]);
+              e.target.value = "";
+            }}
+          />
+          <button type="button" aria-label="Attach images" disabled={locked} onClick={() => input.current?.click()}>
+            <ImagePlus size={21} />
+          </button>
+          <span className="chat-status">
+            {sending ? "Sending…" : waiting ? "Needs you" : busy ? "Working" : disabled ? "Unavailable" : "Codex"}
+          </span>
+          {voice.state.kind === "idle" && !locked ? <DictateButton voice={voice} target={title} /> : null}
+          <button
+            type="submit"
+            className="chat-send"
+            aria-label="Send message"
+            disabled={locked || (!draft.trim() && !files.length)}
+          >
+            <ArrowUp size={21} strokeWidth={2.4} />
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
