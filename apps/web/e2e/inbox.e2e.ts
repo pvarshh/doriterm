@@ -81,7 +81,7 @@ for (const phone of [true, false])
         await expect(box).toBeVisible();
         await expect.poll(async () => (await box.boundingBox())?.width ?? 0).toBeGreaterThan(110);
         if (!phone) {
-          await page.getByRole("button", { name: "Format text" }).click();
+          await expect(page.getByRole("button", { name: "Format text" })).toHaveAttribute("aria-pressed", "true");
           await page.getByRole("button", { name: "Bold", exact: true }).click();
           await expect(box).toHaveValue("****");
           await box.fill("");
@@ -101,8 +101,7 @@ for (const phone of [true, false])
         await expect(page.getByRole("group", { name: /Mobile layout .* output/i }).first()).toBeVisible();
         await page.evaluate(() => {
           const observer = new MutationObserver(() => {
-            if (document.body.textContent?.includes("Opening conversation…"))
-              document.body.dataset["coldOpen"] = "true";
+            if (document.querySelector(".chat-loading")) document.body.dataset["coldOpen"] = "true";
           });
           observer.observe(document.body, { subtree: true, childList: true });
         });

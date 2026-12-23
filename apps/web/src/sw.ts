@@ -68,6 +68,9 @@ registerRoute(
     return fetched;
   },
 );
+// Standalone chat has no updater prompt. Activate for the next navigation
+// without forcing a reload over an active draft.
+if (import.meta.env["VITE_DORI_CHAT"] === "1") void self.skipWaiting();
 clientsClaim();
 self.addEventListener("activate", (event) => {
   event.waitUntil(

@@ -1,3 +1,4 @@
+import { beginOpen, recentOpens } from "./open-timing.ts";
 import { browserStorage } from "../../storage/guarded.ts";
 import { Later, same, type Saved } from "./workspace.tsx";
 import { Teams } from "./teams.tsx";
@@ -187,6 +188,46 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+  function enter(t: Session) {
+    if (t.address !== selectedId)
+      beginOpen(props.connection, t.address + "#" + t.created_ms, names.get(t.address) || subject(t));
+    closeChannel((v) => v + 1);
+    open(t.address);
+  }
+  useEffect(() => {
+    if (tools || more) return;
+    function shortcut(e: KeyboardEvent) {
+      if (
+        !e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.isComposing ||
+        e.defaultPrevented ||
+        document.querySelector('[role="dialog"]')
+      )
+        return;
+      if (e.target instanceof HTMLElement && e.target.closest("textarea,input,[contenteditable=true]")) return;
+      if (e.key === "m" || e.code === "KeyM") {
+        e.preventDefault();
+        menu(true);
+        return;
+      }
+      if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !shown.length) return;
+      const index = shown.findIndex((c) => c.t.address === selectedId);
+      const next =
+        shown[
+          ((index < 0 ? (e.key === "ArrowDown" ? -1 : 0) : index) + (e.key === "ArrowDown" ? 1 : -1) + shown.length) %
+            shown.length
+        ];
+      if (next) {
+        e.preventDefault();
+        enter(next.t);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
   const projects = new Map<string, Session>();
   for (const { t } of chats) if (!t.offline && !projects.has(t.cwd)) projects.set(t.cwd, t);
   const choose = (near?: Session) => {
@@ -331,8 +372,7 @@ function ChatHome(props: Props) {
                   disabled={t.offline}
                   onClick={() => {
                     showTabs(false);
-                    closeChannel((v) => v + 1);
-                    open(t.address);
+                    enter(t);
                     if (!chat) setTools(true);
                   }}
                 >
@@ -404,6 +444,19 @@ function ChatHome(props: Props) {
             <SquareTerminal size={19} />
             Advanced workspace
           </button>
+          {more && recentOpens(props.connection).length > 0 && (
+            <details className="chat-timing">
+              <summary>Chat open times</summary>
+              {recentOpens(props.connection).map(({ title, ms, cached }, i) => (
+                <div key={i}>
+                  <span>{title}</span>
+                  <small>
+                    {cached ? "Cached" : "Fetched"} · {ms} ms
+                  </small>
+                </div>
+              ))}
+            </details>
+          )}
         </Dialog>
         {(!narrow || !selected) && (
           <aside aria-label="Chats">
@@ -555,7 +608,7 @@ function ChatHome(props: Props) {
                   .filter((c) => activity(c.t) === "Working")
                   .slice(0, 2)
                   .map((c) => (
-                    <button key={c.t.address} type="button" onClick={() => open(c.t.address)}>
+                    <button key={c.t.address} type="button" onClick={() => enter(c.t)}>
                       <Avatar face={c.face} size={24} />
                       {c.title}
                     </button>
@@ -611,8 +664,7 @@ function ChatHome(props: Props) {
                   title={title + " · " + activity(t)}
                   aria-current={selected?.t.address === t.address ? "page" : undefined}
                   onClick={() => {
-                    closeChannel((v) => v + 1);
-                    open(t.address);
+                    enter(t);
                   }}
                 >
                   <span className="portrait">
@@ -801,7 +853,7 @@ function OpenChat({
           </button>
         </section>
       )}
-      <Suspense fallback={<p>Opening chat…</p>}>
+      <Suspense fallback={<div role="status" aria-label="Opening chat" className="chat-loading" />}>
         <Chat
           connection={connection}
           terminal={t}

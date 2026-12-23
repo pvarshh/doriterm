@@ -3684,3 +3684,62 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
     padding-inline: clamp(10px, 4vw, 20px);
   }
 }
+.chat-timing {
+  margin: 8px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chat-timing summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.chat-timing div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 6px 0;
+}
+.chat-timing span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-timing small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chat-loading {
+  padding: 12px 16px;
+  opacity: 0.1;
+  animation: chat-appear 0.2s 0.12s backwards;
+}
+.chat-loading i {
+  display: block;
+  height: 9px;
+  border-radius: 4px;
+  margin: 8px 0 8px 46px;
+  background: currentColor;
+  width: 55%;
+}
+.chat-loading i:first-child {
+  width: 92px;
+  height: 12px;
+  position: relative;
+}
+.chat-loading i:first-child::before {
+  content: "";
+  position: absolute;
+  left: -46px;
+  width: 36px;
+  height: 36px;
+  background: currentColor;
+  border-radius: 6px;
+}
+.chat-loading i:last-child {
+  width: 36%;
+}
+@keyframes chat-appear {
+  from {
+    opacity: 0;
+  }
+}

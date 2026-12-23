@@ -1,3 +1,4 @@
+import { afterMessages } from "./open-timing.ts";
 import { FormatBar } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
@@ -163,6 +164,9 @@ export default function PhoneChat(props: Props) {
   const [away, setAway] = useState(false);
   const [limit, setLimit] = useState(16);
   const { messages, screen, error } = useHistory(props, revision);
+  const ready = messages.length > 0;
+  const cached = useRef(ready);
+  useLayoutEffect(() => (ready ? afterMessages(connection, id, cached.current) : undefined), [connection, id, ready]);
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -304,9 +308,11 @@ export default function PhoneChat(props: Props) {
                     />
                   ))}
                   {!messages.length && screen === null && !error ? (
-                    <p role="status" className="chat-note">
-                      Opening conversation…
-                    </p>
+                    <div role="status" aria-label="Opening conversation" className="chat-loading">
+                      <i />
+                      <i />
+                      <i />
+                    </div>
                   ) : null}
                   {screen !== null && chatApp && !messages.length ? (
                     <div className="chat-preview">
@@ -401,7 +407,9 @@ export default function PhoneChat(props: Props) {
             ) : null}
             <div hidden={recording} className="compose-fields">
               {" "}
-              {chatApp && <FormatBar field={field} change={update} />}
+              {chatApp && (
+                <FormatBar expanded={window.matchMedia("(min-width: 800px)").matches} field={field} change={update} />
+              )}
               <textarea
                 ref={field}
                 rows={1}
