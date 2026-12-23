@@ -1,12 +1,11 @@
-import { lazy, Suspense, useContext, createContext, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
+import { LinkedFile } from "../../viewer/viewer-context.ts";
 import { Button, Dialog } from "@doriface/ui";
 import type { HcConnection } from "@doriface/client";
 import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { ViewerPatch } from "../../viewer/viewer-control.ts";
 
 const Viewer = lazy(() => import("../../viewer/viewer-pane.tsx").then((m) => ({ default: m.ViewerPane })));
-const FileLink = createContext<((path: string) => void) | null>(null);
-export const useChatFileLink = () => useContext(FileLink);
 
 export function ChatLinks({
   connection,
@@ -21,12 +20,12 @@ export function ChatLinks({
 }) {
   const [path, setPath] = useState("");
   const [patch, setPatch] = useState<ViewerPatch>({});
-  function open(file: string) {
+  const open = useCallback((file: string) => {
     setPatch({});
     setPath(file);
-  }
+  }, []);
   return (
-    <FileLink.Provider value={open}>
+    <LinkedFile.Provider value={open}>
       {children}
       {path && (
         <Dialog
@@ -60,6 +59,6 @@ export function ChatLinks({
           </div>
         </Dialog>
       )}
-    </FileLink.Provider>
+    </LinkedFile.Provider>
   );
 }

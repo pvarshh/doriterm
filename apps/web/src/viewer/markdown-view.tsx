@@ -1,7 +1,7 @@
-import { useChatFileLink } from "../workspace/chat/chat-links.tsx";
+import { LinkedFile } from "./viewer-context.ts";
 import { openTerminalLink } from "../desktop/bridge.ts";
 import { File as PierreFile } from "@pierre/diffs";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CODE_CLASS, CODE_OPTIONS } from "../code/code-theme.ts";
 import { besideFile, isExternal, type ReadImage } from "./markdown-links.ts";
 import { fenceLanguage, renderMarkdown } from "./markdown-render.ts";
@@ -103,7 +103,7 @@ export default function MarkdownView({
       current = false;
     };
   }, [text]);
-  const openFile = useChatFileLink();
+  const openFile = useContext(LinkedFile);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (html === null) return;

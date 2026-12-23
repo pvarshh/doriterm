@@ -10,3 +10,6 @@ export const ViewerMachine = createContext<string | null>(null);
  * Only PhoneViewerScreen provides it; a pane beside others (the desktop inspector, a tab) keeps the buttons.
  */
 export const ViewerModesInMenu = createContext(false);
+
+/** Opens a linked file on the machine hosting this conversation. */
+export const LinkedFile = createContext<((path: string) => void) | null>(null);
