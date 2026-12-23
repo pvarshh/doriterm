@@ -128,6 +128,7 @@ export default function MarkdownView({
       release();
     };
   }, [html, path, readImage]);
+  if (html === null && fullWidth) return <div className="whitespace-pre-wrap">{text}</div>;
   if (html === null)
     return (
       <p role="status" className="flex items-center gap-2 p-4 text-sm text-muted-foreground">

@@ -82,6 +82,9 @@ for (const phone of [true, false])
         await expect.poll(async () => (await box.boundingBox())?.width ?? 0).toBeGreaterThan(110);
         if (!phone) {
           await expect(page.getByRole("button", { name: "Format text" })).toHaveAttribute("aria-pressed", "true");
+          const toolbar = await page.getByRole("group", { name: "Formatting" }).boundingBox();
+          const input = await box.boundingBox();
+          expect(toolbar && input && toolbar.y + toolbar.height <= input.y).toBe(true);
           await page.getByRole("button", { name: "Bold", exact: true }).click();
           await expect(box).toHaveValue("****");
           await box.fill("");
