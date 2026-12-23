@@ -1,3 +1,5 @@
+import { SaveMessage } from "./workspace.tsx";
+import { chatApp } from "./mode.ts";
 import { z } from "zod";
 function teamText(text: string) {
   const match = /^\[Team [a-f0-9-]{36} (Planning|Working|Review|Reply|Summarizing) \d+\] (.+)$/.exec(text);
@@ -6,6 +8,9 @@ function teamText(text: string) {
     const { request, instruction } = z
       .object({ request: z.string(), instruction: z.string() })
       .parse(JSON.parse(match[2]));
+    if (match[1] === "Review" && instruction.includes("Report: "))
+      return instruction.split(" No edits. Report: ").join("\n");
+    if (match[1] === "Reply" && instruction.includes("Feedback: ")) return instruction.split(" Feedback: ").join("\n");
     return (
       "Team · " +
       match[1] +
@@ -78,11 +83,28 @@ export const Bubble = memo(function Bubble({
   const clock = Number.isFinite(stamp)
     ? new Date(stamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
     : "";
+  const handoff = mine && message.text.startsWith("[Team ") && teamText(message.text) !== message.text;
+  const bookmark = (
+    <SaveMessage
+      message={{ time: message.time, from: handoff ? "Team" : mine ? "You" : face.name, body: teamText(message.text) }}
+    />
+  );
   return (
     <article className={mine ? "chat-mine" : "chat-other"} aria-label={mine ? "You" : "Codex"}>
+      {mine && chatApp && (
+        <div className="chat-by">
+          <span className="self-face" aria-hidden>
+            {handoff ? "#" : "Y"}
+          </span>
+          <span className="face-name">{handoff ? "Team" : "You"}</span>
+          <time>{clock}</time>
+          {bookmark}
+        </div>
+      )}
       {!mine ? (
         <div className="chat-by">
           <Avatar face={face} size={30} /> <span className="face-name">{face.name}</span> <time>{clock}</time>
+          {bookmark}
           <button
             type="button"
             aria-label={copied ? "Copied" : "Copy reply"}

@@ -1,3 +1,6 @@
+import { FormatBar, SaveMessage } from "./workspace.tsx";
+import { createPortal } from "react-dom";
+import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
@@ -10,11 +13,6 @@ import {
   Terminal,
   Braces,
   ChevronRight,
-  Aperture,
-  Asterisk,
-  AudioLines,
-  Orbit,
-  Flower,
   Hash,
   MessageSquare,
   SendHorizontal,
@@ -56,27 +54,50 @@ function Mark({ agent }: { agent: Agent }) {
             : ([Layers, Braces, Terminal, Box, Command, Cloud][agent.face.index % 6] ?? Terminal);
   return <Icon aria-hidden size={19} strokeWidth={1.65} />;
 }
-function ink(i: number) {
-  return i < 0 ? "#dddde6" : (["#bca5ff", "#67dbc1", "#ffb477", "#8bc5ff", "#ff9aba"][i % 5] ?? "#dddde6");
-}
-function Badge({ name, index }: { name: string; index: number }) {
-  const Glyph = [Asterisk, Aperture, Flower, Orbit, AudioLines][index % 5];
-  return (
-    <span className="channel-face" aria-hidden style={{ background: ink(index) }}>
-      {Glyph ? <Glyph size={24} strokeWidth={index % 5 === 0 ? 3 : 2} /> : name.slice(0, 1).toUpperCase()}
+function Sender({ face, name }: { face: Persona | undefined; name: string }) {
+  return face ? (
+    <Avatar face={face} size={35} />
+  ) : (
+    <span className="channel-face" aria-hidden>
+      {name.slice(0, 1)}
     </span>
   );
 }
+function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { target: HTMLElement | null }) {
+  if (!target) return <Dialog {...props} />;
+  return (
+    <>
+      {props.trigger}
+      {props.open &&
+        createPortal(
+          <section className={props.className} aria-label="Channel">
+            <h2>{props.title}</h2>
+            <div>{props.children}</div>
+          </section>,
+          target,
+        )}
+    </>
+  );
+}
 export function Teams({
+  target,
+  filter,
+  closeSignal,
   agents,
   connection,
   open,
 }: {
+  target: HTMLElement | null;
+  filter: string;
+  closeSignal: number;
   agents: Agent[];
   connection: HcConnection;
   open: (address: string) => void;
 }) {
   const [visible, show] = useState(false);
+  useEffect(() => {
+    show(false);
+  }, [closeSignal]);
   const [key, select] = useState("");
   const [editing, edit] = useState(false);
   const [name, rename] = useState("");
@@ -114,6 +135,7 @@ export function Teams({
   const drafts = useRef(new Map<string, string>());
   const [posting, post] = useState(false);
   const [issue, warn] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
   const feed = useRef<HTMLDivElement>(null);
   const selected = team?.[0];
   const [expanded, expand] = useState(false);
@@ -127,6 +149,7 @@ export function Teams({
   const run = view?.key === selected ? view?.data : undefined;
   const active = posting || run?.active;
   const count = run?.entries.length;
+  const faces = new Map(names.map((n, i) => [n, members[i]?.face]));
   const latestRequest = run?.entries.findLastIndex((line) => line.kind === "request") ?? -1;
   useEffect(() => {
     if (!visible || !selected) return;
@@ -230,21 +253,25 @@ export function Teams({
   return (
     <>
       <div className="channel-links">
-        {groups.map(([id, title]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              if (key !== id) switchTo(id);
-              show(true);
-            }}
-          >
-            <Hash size={17} />
-            {title}
-          </button>
-        ))}
+        {groups
+          .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")))
+          .map(([id, title]) => (
+            <button
+              key={id}
+              aria-current={visible && key === id ? "page" : undefined}
+              type="button"
+              onClick={() => {
+                if (key !== id) switchTo(id);
+                show(true);
+              }}
+            >
+              <Hash size={17} />
+              {title}
+            </button>
+          ))}
       </div>
-      <Dialog
+      <ChannelSurface
+        target={team && !editing ? target : null}
         title={
           <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
             {team && !editing && <Hash aria-hidden size={20} />}
@@ -266,6 +293,7 @@ export function Teams({
             aria-label="Teams"
             onClick={() => {
               if (team) switchTo("");
+              show(true);
             }}
           >
             Channels <Plus size={16} />
@@ -465,7 +493,7 @@ export function Teams({
                           open(t.address);
                         }}
                       >
-                        <Badge name={names[i] ?? title} index={i} />
+                        {members[i] && <Avatar face={members[i].face} size={35} />}
                         <strong>{title}</strong>
                         {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
                       </button>
@@ -486,7 +514,7 @@ export function Teams({
                         data-back={a > b}
                         aria-pressed={focus === i}
                         aria-label={label + " from " + line.from + " to " + line.to}
-                        style={{ marginLeft: left + "%", width: width + "%", color: ink(a) }}
+                        style={{ marginLeft: left + "%", width: width + "%", color: members[a]?.face.color }}
                         onClick={() => jump(i)}
                       >
                         <span>{label}</span>
@@ -513,9 +541,20 @@ export function Teams({
                         Earlier request
                       </button>
                     )}
+                    {run?.entries[0]?.at && (
+                      <div className="day-rule">
+                        <span>
+                          {new Date(run.entries[0].at).toLocaleDateString(undefined, {
+                            weekday: "long",
+                            month: "long",
+                            day: "numeric",
+                          })}
+                        </span>
+                      </div>
+                    )}
                     {run?.entries.map((line, i) => (
                       <div key={i} data-kind={line.kind} data-index={i} data-focused={focus === i}>
-                        <Badge name={line.from} index={names.indexOf(line.from)} />
+                        <Sender face={faces.get(line.from)} name={line.from} />
                         <section>
                           <strong>
                             {line.from}
@@ -528,6 +567,7 @@ export function Teams({
                                 })}
                               </time>
                             )}
+                            <SaveMessage message={{ from: line.from, body: line.body, time: String(line.at ?? i) }} />
                           </strong>
                           {line.kind === "review" ? (
                             <details>
@@ -560,7 +600,21 @@ export function Teams({
                       void send();
                     }}
                   >
-                    <input
+                    <FormatBar field={field} change={setDraft} />
+                    <textarea
+                      ref={field}
+                      rows={1}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === "Enter" &&
+                          !e.shiftKey &&
+                          !e.nativeEvent.isComposing &&
+                          (e.metaKey || e.ctrlKey || window.matchMedia("(pointer:fine)").matches)
+                        ) {
+                          e.preventDefault();
+                          void send();
+                        }
+                      }}
                       aria-label="Message team"
                       placeholder={active ? "Team · " + (run?.phase || "Starting…") : "Message #" + team[1]}
                       maxLength={4000}
@@ -596,7 +650,7 @@ export function Teams({
             )}
           </>
         )}
-      </Dialog>
+      </ChannelSurface>
     </>
   );
 }

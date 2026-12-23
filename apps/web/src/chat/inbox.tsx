@@ -1,9 +1,16 @@
+import { Later, same, type Saved } from "./workspace.tsx";
 import { Teams } from "./teams.tsx";
 import { ConnectionLine } from "../workspace/reconnect-status.tsx";
 import { chatApp } from "./mode.ts";
 import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
+  House,
+  Bell,
+  MessagesSquare,
+  Bookmark,
+  ChevronDown,
+  Clock,
   ArrowLeft,
   ChevronRight,
   Ellipsis,
@@ -15,7 +22,7 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSoftKeyboard } from "../terminal/keyboard-inset.ts";
 import { useDictation } from "../voice/use-dictation.ts";
 import { agentKind } from "../workspace/agent-kind.ts";
@@ -68,6 +75,29 @@ export function Inbox(props: Props) {
 }
 function ChatHome(props: Props) {
   const { sessions, narrow, active, open, children } = props;
+  const [saved, save] = useState<Saved[]>([]);
+  const [collapsed, collapse] = useState(false);
+  const [page, navigate] = useState("Home");
+  const [closeSignal, closeChannel] = useState(0);
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  function visit(next: string) {
+    navigate(next);
+    collapse(false);
+    setFilter("");
+    closeChannel((v) => v + 1);
+    if (next === "Search") search.current?.focus();
+  }
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key === "k" && search.current) {
+        event.preventDefault();
+        visit("Search");
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const [tools, setTools] = useState(false);
   const [newChat, setNewChat] = useState(false);
   const [filter, setFilter] = useState("");
@@ -85,7 +115,12 @@ function ChatHome(props: Props) {
     .filter((s) => s.state === "live" && agentKind(s) === "codex")
     .map((t) => ({
       t,
-      face: overrides[t.address] ?? faceFor(t.address),
+      face:
+        overrides[t.address] ??
+        faceFor(
+          t.address,
+          Object.keys(t.labels).some((k) => k.startsWith("dori.team.")) ? t.labels["herdr.name"] : undefined,
+        ),
       title: names.get(t.address) || subject(t),
       time: t.status_ms ?? t.created_ms,
     }))
@@ -98,8 +133,10 @@ function ChatHome(props: Props) {
   useEffect(() => {
     if (selectedId) remember(selectedId);
   }, [selectedId]);
-  const shown = chats.filter(({ title, face, t }) =>
-    [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
+  const shown = chats.filter(
+    ({ title, face, t }) =>
+      (page !== "Activity" || !["Ready"].includes(activity(t))) &&
+      [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
   );
   const projects = new Map<string, Session>();
   for (const { t } of chats) if (!t.offline && !projects.has(t.cwd)) projects.set(t.cwd, t);
@@ -117,125 +154,242 @@ function ChatHome(props: Props) {
       </>
     );
   const working = chats.filter(({ t }) => t.status?.state === "working").length;
+  const rail = (
+    <div className="workspace-rail" role="navigation" aria-label="Workspace">
+      {!narrow && (
+        <button className="workspace-logo" type="button" onClick={() => visit("Home")} aria-label="Dori workspace">
+          D
+        </button>
+      )}
+      {(
+        [
+          ["Home", House],
+          ["DMs", MessagesSquare],
+          ["Activity", Bell],
+          ["Later", Bookmark],
+          ["Search", Search],
+        ] as const
+      ).map(([label, Icon]) => (
+        <button
+          key={label}
+          type="button"
+          aria-current={page === label ? "page" : undefined}
+          onClick={() => visit(label)}
+        >
+          <span>
+            <Icon size={21} strokeWidth={1.9} />
+            {label === "Activity" && working > 0 && <i />}
+          </span>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   return (
-    <div className="inbox" data-small={narrow}>
-      {(!narrow || !selected) && (
-        <aside aria-label="Chats">
-          <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
-            <h1>Chats</h1>
-            <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
-              <SquarePen size={19} />
-            </button>
-          </div>
-          <ConnectionLine />
-          <label className="inbox-search">
-            <Search size={17} />
-            <input
-              placeholder="Search chats"
-              aria-label="Search chats"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-            {filter && (
-              <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
-                <X size={15} />
+    <Later.Provider
+      value={{
+        items: saved,
+        toggle: (item) =>
+          save((list) => (list.some((x) => same(x, item)) ? list.filter((x) => !same(x, item)) : [item, ...list])),
+      }}
+    >
+      <div className="inbox workspace-shell" data-section={page} data-small={narrow}>
+        {!narrow && rail}
+        {(!narrow || !selected) && (
+          <aside aria-label="Chats">
+            <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
+              <h1 aria-label="Chats">
+                {page === "Home" ? (
+                  <>{narrow && <span className="workspace-logo">D</span>}Dori</>
+                ) : page === "DMs" ? (
+                  "Direct messages"
+                ) : (
+                  page
+                )}
+              </h1>
+              <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
+                <SquarePen size={19} />
+              </button>
+            </div>
+            <ConnectionLine />
+            {!narrow && (
+              <button
+                type="button"
+                className="history-link"
+                title="Recent activity"
+                aria-label="Recent activity"
+                onClick={() => visit("Activity")}
+              >
+                <Clock size={19} />
               </button>
             )}
-          </label>
-          <div className="inbox-count">
-            <Teams
-              agents={chats.map((c) => ({ t: c.t, title: c.title, face: c.face, status: activity(c.t) }))}
-              connection={props.connection}
-              open={open}
-            />
-            <div className="dm-title">Direct messages {working > 0 && <span>{working} working</span>}</div>
-          </div>
-          <nav aria-label="Conversations">
-            {shown.map(({ t, face, title, time }) => (
+            <label className="inbox-search">
+              <Search size={17} />
+              <input
+                ref={search}
+                placeholder="Search channels and DMs"
+                aria-label="Search chats"
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  if (page !== "Search") navigate("Search");
+                  collapse(false);
+                }}
+              />
+              {filter && (
+                <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
+                  <X size={15} />
+                </button>
+              )}
+            </label>
+            <div className="inbox-count">
+              <Teams
+                target={narrow ? null : target}
+                filter={filter}
+                closeSignal={closeSignal}
+                agents={chats.map((c) => ({ t: c.t, title: c.title, face: c.face, status: activity(c.t) }))}
+                connection={props.connection}
+                open={open}
+              />
               <button
-                key={t.address}
+                className="dm-title"
                 type="button"
-                className="thread-link"
-                aria-current={selected?.t.address === t.address ? "page" : undefined}
-                onClick={() => open(t.address)}
+                aria-expanded={!collapsed}
+                onClick={() => collapse(!collapsed)}
               >
-                <span className="portrait">
-                  <Avatar face={face} size={44} />
-                  <i data-tone={activity(t)} />
-                </span>
-                <span className="thread-detail">
-                  <span>
-                    <strong>{title}</strong>
-                    <small>{formatAge(time, now)}</small>
+                <ChevronDown size={15} />
+                {page === "Activity" ? "Recent activity" : page === "DMs" ? "Conversations" : "Direct messages"}{" "}
+                {working > 0 && <span>{working} working</span>}
+              </button>
+            </div>
+            {page === "Later" && (
+              <div className="later-list">
+                {saved.length === 0 ? (
+                  <p>Bookmark messages to keep them here during this session.</p>
+                ) : (
+                  saved.map((item, i) => (
+                    <section key={i}>
+                      <strong>{item.from}</strong>
+                      <button
+                        type="button"
+                        aria-label="Remove from Later"
+                        onClick={() => save((list) => list.filter((x) => x !== item))}
+                      >
+                        <X size={15} />
+                      </button>
+                      <p>{item.body}</p>
+                    </section>
+                  ))
+                )}
+              </div>
+            )}
+            <nav aria-label="Conversations" hidden={collapsed || page === "Later"}>
+              {shown.map(({ t, face, title, time }) => (
+                <button
+                  key={t.address}
+                  type="button"
+                  className="thread-link"
+                  title={title + " · " + activity(t)}
+                  aria-current={selected?.t.address === t.address ? "page" : undefined}
+                  onClick={() => {
+                    closeChannel((v) => v + 1);
+                    open(t.address);
+                  }}
+                >
+                  <span className="portrait">
+                    <Avatar face={face} size={narrow ? 32 : 24} />
+                    <i data-tone={activity(t)} />
                   </span>
-                  <span>
-                    <span>{face.name}</span>
-                    <span className="thread-state" data-tone={activity(t)}>
-                      {activity(t)}
+                  <span className="thread-detail">
+                    <span>
+                      <strong>{title}</strong>
+                      <small>{formatAge(time, now)}</small>
+                    </span>
+                    <span>
+                      {face.name !== title && <span>{face.name}</span>}
+                      <span className="thread-state" data-tone={activity(t)}>
+                        {activity(t)}
+                      </span>
                     </span>
                   </span>
-                </span>
+                </button>
+              ))}
+              {shown.length === 0 && (
+                <p>
+                  {page === "Activity"
+                    ? "You’re all caught up"
+                    : filter
+                      ? "No matching chats"
+                      : props.loaded
+                        ? "Start your first conversation"
+                        : "Opening chats…"}
+                </p>
+              )}
+            </nav>
+            <footer>
+              <button type="button" onClick={props.connect}>
+                <Smartphone size={18} />
+                Add device
+                <Plus size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTools(true)}
+                aria-label="Advanced workspace"
+                title="Advanced workspace"
+              >
+                <Ellipsis size={20} />
+              </button>
+            </footer>
+            {narrow && rail}
+          </aside>
+        )}
+        {!narrow && <div className="channel-slot" ref={setTarget} />}
+        {selected ? (
+          <OpenChat
+            key={selected.t.address + ":" + selected.t.created_ms}
+            {...selected}
+            connection={props.connection}
+            back={narrow ? props.back : undefined}
+            select={(face) => change((old) => ({ ...old, [selected.t.address]: face }))}
+            terminal={() => {
+              open(selected.t.address);
+              setTools(true);
+            }}
+          />
+        ) : (
+          !narrow && (
+            <div className="inbox-empty">
+              <MessageCircle size={34} />
+              <h2>{props.loaded ? "What are you working on?" : "Opening chats…"}</h2>
+              <button type="button" disabled={props.disabled} onClick={() => setNewChat(true)}>
+                New chat
+              </button>
+            </div>
+          )
+        )}
+        <Dialog
+          className="profile-dialog new-dm"
+          title="New message"
+          open={newChat}
+          onOpenChange={setNewChat}
+          description="Choose a project to start in."
+        >
+          <div className="project-choices">
+            {[...projects].map(([path, t]) => (
+              <button type="button" key={path} onClick={() => choose(t)}>
+                {path.split("/").at(-1) || "Project"}
+                <ChevronRight size={18} />
               </button>
             ))}
-            {shown.length === 0 && (
-              <p>{filter ? "No matching chats" : props.loaded ? "Start your first conversation" : "Opening chats…"}</p>
-            )}
-          </nav>
-          <footer>
-            <button type="button" onClick={props.connect}>
-              <Smartphone size={18} />
-              Add device
-              <Plus size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTools(true)}
-              aria-label="Advanced workspace"
-              title="Advanced workspace"
-            >
-              <Ellipsis size={20} />
-            </button>
-          </footer>
-        </aside>
-      )}
-      {selected ? (
-        <OpenChat
-          key={selected.t.address + ":" + selected.t.created_ms}
-          {...selected}
-          connection={props.connection}
-          back={narrow ? props.back : undefined}
-          select={(face) => change((old) => ({ ...old, [selected.t.address]: face }))}
-          terminal={() => {
-            open(selected.t.address);
-            setTools(true);
-          }}
-        />
-      ) : (
-        !narrow && (
-          <div className="inbox-empty">
-            <MessageCircle size={34} />
-            <h2>{props.loaded ? "What are you working on?" : "Opening chats…"}</h2>
-            <button type="button" disabled={props.disabled} onClick={() => setNewChat(true)}>
-              New chat
-            </button>
-          </div>
-        )
-      )}
-      <Dialog title="New chat" open={newChat} onOpenChange={setNewChat} description="Choose a project to start in.">
-        <div className="project-choices">
-          {[...projects].map(([path, t]) => (
-            <button type="button" key={path} onClick={() => choose(t)}>
-              {path.split("/").at(-1) || "Project"}
+            <button type="button" onClick={() => choose()}>
+              Home
               <ChevronRight size={18} />
             </button>
-          ))}
-          <button type="button" onClick={() => choose()}>
-            Home
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </Dialog>
-    </div>
+          </div>
+        </Dialog>
+      </div>
+    </Later.Provider>
   );
 }
 

@@ -1,7 +1,7 @@
 import { browserStorage } from "../storage/guarded.ts";
 import { Dialog } from "@doriface/ui";
 import { useState, type CSSProperties } from "react";
-import { Check, X } from "lucide-react";
+import { Check, X, Aperture, Asterisk, AudioLines, Orbit, Flower } from "lucide-react";
 
 // A machine-qualified and a local view of the same terminal share its default face.
 // Only the visual preference lives in the browser. It never enters the prompt.
@@ -24,7 +24,7 @@ function character(index: number) {
   const [name, color] = cast[index] ?? cast[0];
   return { name: String(name), color, index };
 }
-export type Persona = ReturnType<typeof character>;
+export type Persona = { name: string; index: number; color: string; symbol?: number };
 function defaultIndex(address: string) {
   const id = address.split("/").at(-1) ?? address;
   const number = Number.parseInt(id.replace(/^t/, ""), 36);
@@ -33,7 +33,7 @@ function defaultIndex(address: string) {
 function key(address: string) {
   return "doriterm.face." + address;
 }
-export function faceFor(address: string) {
+export function faceFor(address: string, identity?: string): Persona {
   try {
     const choice = browserStorage("localStorage").getItem(key(address));
     const index = cast.findIndex(([name]) => name === choice);
@@ -45,13 +45,22 @@ export function faceFor(address: string) {
   } catch {
     /* Private browsing may block storage. */
   }
-  return character(defaultIndex(address));
+  const base = character(defaultIndex(address));
+  if (!identity) return base;
+  const symbol = Number.parseInt(address.split("/").at(-1)?.replace(/^t/, "") ?? "", 36) % 5;
+  return {
+    ...base,
+    symbol,
+    name: identity.slice(0, 28),
+    color: ["#ffb477", "#8bc5ff", "#ff9aba", "#bca5ff", "#67dbc1"][symbol] ?? base.color,
+  };
 }
 export function theme(face: Persona) {
   return { "--face": face.color } as CSSProperties;
 }
 
 export function Avatar({ face, size = 34 }: { face: Persona; size?: number }) {
+  const Glyph = face.symbol === undefined ? undefined : [Flower, Orbit, AudioLines, Asterisk, Aperture][face.symbol];
   return (
     <span
       aria-hidden="true"
@@ -60,11 +69,15 @@ export function Avatar({ face, size = 34 }: { face: Persona; size?: number }) {
         width: size,
         height: size,
         fontSize: Math.round(size * 0.43),
-        color: face.color,
-        backgroundColor: face.color + "17",
+        color: "#22162b",
+        backgroundColor: face.color,
       }}
     >
-      {Array.from(face.name.trim())[0]?.toUpperCase() ?? "·"}
+      {Glyph ? (
+        <Glyph size={Math.round(size * 0.68)} strokeWidth={face.symbol === 3 ? 3 : 2} />
+      ) : (
+        (Array.from(face.name.trim())[0]?.toUpperCase() ?? "·")
+      )}
     </span>
   );
 }

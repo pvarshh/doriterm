@@ -1,8 +1,9 @@
+import { FormatBar } from "./workspace.tsx";
 import { useNow } from "../workspace/use-now.ts";
 import { chatApp } from "./mode.ts";
 import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
-import { ArrowDown, ArrowUp, ImagePlus, X, Check, Square, AudioLines } from "lucide-react";
+import { ArrowDown, SendHorizontal, Plus, X, Check, Square, AudioLines } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApprovalOverlay } from "../approval/approval-overlay.tsx";
 import { sendFiles } from "../terminal/file-send.ts";
@@ -342,6 +343,7 @@ export default function PhoneChat(props: Props) {
             ) : null}
             <div hidden={recording} className="compose-fields">
               {" "}
+              {chatApp && <FormatBar field={field} change={update} />}
               <textarea
                 ref={field}
                 rows={1}
@@ -364,7 +366,13 @@ export default function PhoneChat(props: Props) {
                   }
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+                  if (
+                    e.key === "Enter" &&
+                    (e.metaKey ||
+                      e.ctrlKey ||
+                      (chatApp && !e.shiftKey && window.matchMedia("(pointer:fine)").matches)) &&
+                    !e.nativeEvent.isComposing
+                  ) {
                     e.preventDefault();
                     void submit();
                   }
@@ -388,7 +396,7 @@ export default function PhoneChat(props: Props) {
                   disabled={locked}
                   onClick={() => input.current?.click()}
                 >
-                  <ImagePlus size={21} />
+                  <Plus size={21} />
                 </button>
                 <span className="chat-status">
                   {sending ? "Sending…" : waiting ? "Needs you" : busy ? "Working" : disabled ? "Unavailable" : "Codex"}
@@ -402,7 +410,7 @@ export default function PhoneChat(props: Props) {
                   aria-label="Send message"
                   disabled={locked || (!draft.trim() && !files.length)}
                 >
-                  <ArrowUp size={21} strokeWidth={2.4} />
+                  <SendHorizontal size={18} strokeWidth={2} />
                 </button>
               </div>
             </div>

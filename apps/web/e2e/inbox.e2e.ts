@@ -49,6 +49,13 @@ for (const phone of [true, false])
         await page.getByRole("button", { name: "Save profile" }).click();
         const box = page.getByPlaceholder("Message Studio…");
         await expect(box).toBeVisible();
+        await expect.poll(async () => (await box.boundingBox())?.width ?? 0).toBeGreaterThan(110);
+        if (!phone) {
+          await page.getByRole("button", { name: "Bold", exact: true }).click();
+          await expect(box).toHaveValue("****");
+          await box.fill("");
+        }
+        await page.getByRole("button", { name: "Save for later" }).first().click();
         await page.locator(".voice-pill").click();
         await page.getByRole("button", { name: "Allow", exact: true }).click();
         await expect(page.getByText("Listening").first()).toBeVisible();
@@ -63,7 +70,14 @@ for (const phone of [true, false])
         await page.locator(".inbox-return").click();
         await expect(box).toHaveValue("Voice check");
         if (phone) await page.getByRole("button", { name: "Back to chats" }).click();
+        const rail = page.getByRole("navigation", { name: "Workspace" });
+        await rail.getByText("Later").click();
+        await expect(page.locator(".later-list")).toContainText("layout");
+        await rail.getByText("Home").click();
         await expect(threads).toContainText("Studio");
+        await page.locator(".channel-links button").first().click();
+        await expect(page.locator(".team-room")).toBeVisible();
+        await page.getByLabel("Close teams").click();
         await page.getByRole("button", { name: "Add device" }).click();
         await page.getByText("Get the phone app").click();
         await expect(page.getByRole("button", { name: "Ready to pair" })).toBeVisible();
