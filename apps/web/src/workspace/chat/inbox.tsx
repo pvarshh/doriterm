@@ -1,3 +1,4 @@
+import { TaskBoard } from "./task-board.tsx";
 import { beginOpen, recentOpens } from "./open-timing.ts";
 import { browserStorage } from "../../storage/guarded.ts";
 import { Later, same, type Saved } from "./workspace.tsx";
@@ -13,6 +14,7 @@ import {
   ListFilter,
   SunMoon,
   PanelsTopLeft,
+  Columns3,
   ArrowRight,
   PanelLeft,
   Info,
@@ -95,6 +97,7 @@ function ChatHome(props: Props) {
     }
   });
 
+  const [board, showBoard] = useState(false);
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(false);
   const [recent, record] = useState(["Home"]);
@@ -348,6 +351,21 @@ function ChatHome(props: Props) {
             </button>
           </div>
         )}
+        {board && (
+          <TaskBoard
+            agents={chats.map((c) => ({
+              ...c,
+              task: c.t.title?.startsWith("[Team ") ? c.title : subject(c.t),
+              status: activity(c.t),
+            }))}
+            connection={props.connection}
+            close={() => showBoard(false)}
+            open={(session) => {
+              showBoard(false);
+              enter(session);
+            }}
+          />
+        )}
         <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
           <button className="profile-close" aria-label="Close tabs list" type="button" onClick={() => showTabs(false)}>
             <X size={18} />
@@ -410,6 +428,16 @@ function ChatHome(props: Props) {
           >
             <MessagesSquare size={18} />
             Direct messages
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              menu(false);
+              showBoard(true);
+            }}
+          >
+            <Columns3 size={18} />
+            Task board
           </button>
           <button className="profile-close" aria-label="Close menu" type="button" onClick={() => menu(false)}>
             <X size={18} />
@@ -574,6 +602,10 @@ function ChatHome(props: Props) {
                       {chats.length} {chats.length === 1 ? "chat" : "chats"}
                     </small>
                   </span>
+                </button>
+                <button type="button" onClick={() => showBoard(true)}>
+                  <Columns3 size={18} />
+                  <span>Task board</span>
                 </button>
                 <button type="button" onClick={() => visit("Later")}>
                   <Bookmark size={18} />

@@ -1,0 +1,113 @@
+.profile-dialog.task-board {
+  width: min(1120px, calc(100vw - 32px));
+  max-height: 88dvh;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-radius: 14px;
+  padding: 20px;
+}
+.task-board .board-scope {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 18px;
+}
+.board-scope button {
+  padding: 5px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.board-scope button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  font-weight: 600;
+}
+.board-lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.board-lanes h3,
+.board-owner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.board-lanes h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.board-lanes h3 small,
+.board-card small,
+.board-empty {
+  opacity: 0.72;
+  font-size: 12px;
+}
+.board-lanes section:first-child h3 svg {
+  color: #659fc9;
+}
+.board-lanes section:nth-child(2) h3 svg {
+  color: #c58b4a;
+}
+.board-card {
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 8px;
+  margin-bottom: 7px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.board-agent,
+.board-team summary {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 6px;
+  padding: 12px;
+  cursor: pointer;
+}
+.board-card strong {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.board-team:not([open]) strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.board-owner {
+  font-size: 12px;
+  line-height: 20px;
+}
+.board-owner em {
+  font-style: normal;
+  margin-left: auto;
+}
+.board-team summary::-webkit-details-marker {
+  display: none;
+}
+.board-team summary small::after {
+  content: "⌄";
+  float: right;
+}
+.board-team p {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.board-team p b {
+  display: block;
+}
+.board-empty {
+  padding: 12px 0;
+}
+@media (max-width: 740px) {
+  .board-lanes {
+    grid-template-columns: 1fr;
+  }
+  .profile-dialog.task-board {
+    padding: 16px;
+  }
+}
