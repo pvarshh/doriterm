@@ -1,3 +1,4 @@
+import { IssueBoard } from "./issue-board.tsx";
 import type { HcConnection } from "@doriface/client";
 import {
   Circle,
@@ -38,6 +39,7 @@ export function TaskBoard({
   back: (() => void) | undefined;
   open: (session: Session) => void;
 }) {
+  const [activity, showActivity] = useState(false);
   const [scope, filter] = useState("All");
   const [layout, setLayout] = useState<"board" | "list">("board");
   const [query, setQuery] = useState("");
@@ -48,11 +50,13 @@ export function TaskBoard({
     for (const [id, name] of Object.entries(t.labels)) {
       if (id.startsWith("dori.team.") && name) groups.set(id, name);
     }
+  const owners = new Map(agents.map((a) => [a.t.address, a.face.name + " · " + a.title] as const));
+  for (const [id, name] of groups) owners.set(id, "#" + name);
   const keys = JSON.stringify([...groups.keys()].toSorted());
   const [teams, setTeams] = useState<Record<string, Thread | null>>({});
   useEffect(() => {
     const ids: string[] = JSON.parse(keys);
-    if (!ids.length) return;
+    if (!activity || !ids.length) return;
     let disposed = false;
     let timer = 0;
     async function refresh() {
@@ -77,10 +81,10 @@ export function TaskBoard({
       disposed = true;
       clearTimeout(timer);
     };
-  }, [connection, keys]);
+  }, [connection, keys, activity]);
 
   const cards: Card[] = [];
-  if (scope !== "Teams")
+  if (activity && scope !== "Teams")
     for (const { t, title, task, face, status } of agents) {
       if ((owner && owner !== t.address) || !matches(task, title, face.name)) continue;
       const lane =
@@ -107,7 +111,7 @@ export function TaskBoard({
         ),
       });
     }
-  if (scope !== "Agents")
+  if (activity && scope !== "Agents")
     for (const [id, name] of groups) {
       const run = teams[id];
       if (run === undefined) continue;
@@ -200,22 +204,48 @@ export function TaskBoard({
         </div>
       </div>
       <div className="board-tools">
-        <div className="board-scope" role="group" aria-label="Show tasks">
-          {["All", "Agents", "Teams"].map((s) => (
-            <button key={s} type="button" aria-pressed={scope === s} onClick={() => filter(s)}>
-              {s}
-            </button>
-          ))}
+        <div className="board-scope" role="group" aria-label="Board content">
+          <button
+            type="button"
+            aria-pressed={!activity}
+            onClick={() => {
+              showActivity(false);
+              setOwner("");
+            }}
+          >
+            Tasks
+          </button>
+          <button
+            type="button"
+            aria-pressed={activity}
+            onClick={() => {
+              showActivity(true);
+              setOwner("");
+            }}
+          >
+            Session activity
+          </button>
         </div>
+        {activity && (
+          <div className="board-scope" role="group" aria-label="Show activity">
+            {["All", "Agents", "Teams"].map((s) => (
+              <button key={s} type="button" aria-pressed={scope === s} onClick={() => filter(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <label className="board-filter">
           <SlidersHorizontal size={14} />
           <select aria-label="Filter by assignee" value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">All assignees</option>
-            {agents.map((a) => (
-              <option key={a.t.address} value={a.t.address}>
-                {a.face.name} · {a.title}
-              </option>
-            ))}
+            {[...owners]
+              .filter(([id]) => !activity || !groups.has(id))
+              .map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
           </select>
         </label>
         <label className="board-search">
@@ -229,28 +259,38 @@ export function TaskBoard({
           />
         </label>
       </div>
-      {scope !== "Agents" && [...groups.keys()].some((id) => teams[id] === undefined) && (
+      {activity && scope !== "Agents" && [...groups.keys()].some((id) => teams[id] === undefined) && (
         <p role="status">Loading team activity…</p>
       )}
-      <div className="board-lanes">
-        {lanes.map(([lane, Icon]) => {
-          const rows = cards.filter((card) => card.lane === lane);
-          return (
-            <section key={lane} aria-label={lane}>
-              <h3>
-                <Icon size={15} />
-                {lane}
-                <small>{rows.length}</small>
-              </h3>
-              {rows.map((card) => (
-                <div className="board-card" key={card.key}>
-                  {card.body}
-                </div>
-              ))}
-            </section>
-          );
-        })}
-      </div>
+      {activity ? (
+        <div className="board-lanes">
+          {lanes.map(([lane, Icon]) => {
+            const rows = cards.filter((card) => card.lane === lane);
+            return (
+              <section key={lane} aria-label={lane}>
+                <h3>
+                  <Icon size={15} />
+                  {lane}
+                  <small>{rows.length}</small>
+                </h3>
+                {rows.map((card) => (
+                  <div className="board-card" key={card.key}>
+                    {card.body}
+                  </div>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <IssueBoard
+          key={connection.hello.core.name}
+          connection={connection}
+          owners={owners}
+          query={query}
+          owner={owner}
+        />
+      )}
     </main>
   );
 }
