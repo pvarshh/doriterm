@@ -2449,3 +2449,780 @@ button.save-message[aria-pressed="true"] {
     padding: 1px;
   }
 }
+/* The workspace can be dark independently of the host terminal. */
+.workspace-shell[data-scheme="light"],
+body:has(.workspace-shell[data-scheme="light"]) .team-room {
+  --base: #fff;
+  --foreground: #1d1c1d;
+  --muted: #616061;
+  --edge: #1d1c1d21;
+  --surface: #f8f8f8;
+  --chat-text: #1d1c1d;
+  --muted-foreground: #616061;
+}
+.workspace-shell[data-small="false"] {
+  padding-top: 48px;
+  background: #4a154b;
+}
+.workspace-shell[data-small="false"] .workspace-rail {
+  width: 9.9%;
+  max-width: 110px;
+  padding-top: 26px;
+  gap: 21px;
+}
+.workspace-shell[data-small="false"] .workspace-logo {
+  height: 54px;
+  width: 54px;
+  background: #19d4c0;
+  color: #14334b;
+  font-size: 35px;
+}
+.workspace-shell[data-small="false"] .workspace-rail button span {
+  width: 52px;
+  height: 47px;
+}
+.workspace-shell[data-small="false"] aside {
+  width: 27%;
+  max-width: 332px;
+}
+.workspace-shell[data-small="false"][data-scheme="light"] aside {
+  background: #562952;
+  color: #fff;
+  --edge: #ffffff26;
+  --foreground: #fff;
+  --muted: #d7c8d6;
+}
+.workspace-shell[data-small="false"] .inbox-top {
+  height: 73px;
+  border: 0;
+  padding-left: 22px;
+}
+.workspace-shell[data-small="false"] .inbox-top h1 {
+  font-size: 22px;
+}
+.workspace-shell[data-small="false"] .jump-list {
+  margin-top: 0;
+}
+.workspace-shell[data-small="false"] .jump-list button {
+  display: flex;
+  font-size: 16px;
+  padding: 6px 19px;
+}
+.workspace-shell[data-small="false"] .inbox-search {
+  left: 31.8%;
+  width: 51%;
+  top: 7px;
+  height: 34px;
+  background: #ffffff3b;
+}
+.workspace-history button {
+  top: 14px;
+  left: calc(31.8% - 92px);
+}
+.workspace-history button:nth-child(3) {
+  left: calc(31.8% - 64px);
+}
+.workspace-shell .history-link {
+  left: calc(31.8% - 35px);
+  top: 14px;
+}
+.workspace-history,
+.history-link,
+.workspace-shell[data-small="false"] .inbox-top h1 {
+  color: white;
+}
+.workspace-shell .channel-links button {
+  min-height: 37px;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mini-faces {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+}
+.mini-faces .bot-face {
+  margin-right: -5px;
+  border: 1px solid #fff;
+  font-size: 11px !important;
+}
+.mini-faces .bot-face:last-child {
+  margin-right: 1px;
+}
+.team-room .directory-edit .mini-faces {
+  display: none;
+}
+.channel-slot .team-room .directory-edit .mini-faces {
+  display: flex;
+}
+.channel-slot .team-room .directory-edit {
+  width: auto;
+  gap: 7px;
+  right: 155px;
+  top: 17px;
+  padding: 3px 9px;
+  border: 1px solid var(--edge);
+}
+.channel-slot .team-room .directory-edit > svg {
+  display: none;
+}
+.channel-slot .profile-dialog.team-room {
+  padding-top: 0;
+  border-radius: 8px;
+}
+.channel-slot .team-room .room-name {
+  height: 74px;
+  line-height: 1.15;
+  padding: 0 277px 0 28px;
+  font-size: 24px;
+  font-weight: 720;
+  gap: 6px;
+}
+.channel-slot .team-room h2 {
+  border-bottom: 1px solid var(--edge);
+}
+.channel-slot .team-room .channel-bar {
+  position: absolute;
+  top: 17px;
+  right: 53px;
+  border: 0;
+}
+.channel-slot .team-room .channel-bar button:first-child,
+.channel-slot .team-room .channel-bar .team-core {
+  display: none;
+}
+.channel-slot .team-room .channel-bar .map-toggle {
+  border: 1px solid var(--edge);
+  height: 38px;
+  min-height: 38px;
+  border-radius: 9px;
+  padding: 0 10px;
+}
+.channel-slot .team-room .channel-bar .map-toggle[aria-pressed="true"] {
+  background: #93709342;
+}
+.workspace-shell .channel-slot .team-room .profile-close {
+  top: 17px;
+}
+.workspace-shell .team-launch:before {
+  display: none;
+}
+.workspace-shell .team-launch {
+  font-weight: 600;
+  gap: 12px;
+}
+.channel-slot .team-room .team-feed > div {
+  padding: 13px 28px;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.38;
+}
+.channel-slot .team-room .team-feed strong {
+  font-size: 17px;
+}
+.channel-slot .team-room .team-feed .bot-face,
+.channel-slot .team-room .channel-face {
+  width: 45px !important;
+  height: 45px !important;
+  border-radius: 8px;
+}
+.channel-slot .team-room .team-compose {
+  flex-wrap: nowrap;
+  padding: 10px 13px;
+  gap: 6px;
+  min-height: 68px;
+  margin: 0 22px 9px;
+  width: calc(100% - 44px);
+}
+.channel-slot .team-room .team-compose textarea {
+  flex: 1;
+  min-width: 0;
+  order: 0;
+  padding: 6px;
+}
+.channel-slot .team-room .team-compose > button {
+  width: 51px;
+  height: 38px;
+}
+.channel-slot .team-room .team-compose .compose-tools {
+  margin: 0;
+}
+.channel-slot .team-room .team-compose .compose-tools > button:not(:first-child) {
+  display: none;
+}
+.channel-slot .team-room .team-compose .compose-tools > button:first-child {
+  border-radius: 50%;
+  background: #8881;
+}
+.workspace-shell[data-scheme="light"] :is(.inbox-chat, .channel-slot, .chat-phone, .inbox-empty),
+body:has(.workspace-shell[data-scheme="light"]) .team-room {
+  background: white;
+  color: #1d1c1d;
+}
+body:has(.workspace-shell[data-scheme="light"])
+  :is(
+    .team-room .team-feed > div,
+    .team-room .team-feed strong,
+    .team-room .channel-bar button,
+    .team-room .directory-edit,
+    .inbox-chat .chat-stack article,
+    .inbox-chat .chat-by .face-name,
+    .dm-tabs button,
+    .team-room .directory-row strong,
+    .team-room .team-feed summary,
+    .team-room .team-compose .compose-tools > button,
+    .workspace-shell .chat-actions button,
+    .workspace-shell .compose-tools > button
+  ) {
+  color: #1d1c1d;
+}
+body:has(.workspace-shell[data-scheme="light"])
+  :is(
+    .team-room .team-feed time,
+    .chat-by time,
+    .team-room .team-core,
+    .team-room .profile-close,
+    .team-room .directory-back
+  ) {
+  color: #616061;
+}
+body:has(.workspace-shell[data-scheme="light"]) .team-room .team-feed em {
+  background: #e8f5fa;
+  color: #1264a3;
+}
+body:has(.workspace-shell[data-scheme="light"]) .team-room .team-feed [data-focused="true"] {
+  background: #fff4d4;
+}
+body:has(.workspace-shell[data-scheme="light"])
+  :is(.teams.team-room .team-compose, .workspace-shell .chat-compose:not([data-recording])) {
+  background: white;
+  color: #1d1c1d;
+  border: 1px solid #b6b6b6;
+}
+body:has(.workspace-shell[data-scheme="light"])
+  :is(.team-room .team-compose > button:not(:disabled), .workspace-shell .chat-actions .chat-send:not(:disabled)) {
+  color: white;
+  background: #007a5a;
+}
+body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, .team-room .participants) {
+  background: #1d1c21;
+  color: white;
+}
+.workspace-shell[data-small="true"] aside {
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.workspace-shell[data-small="true"] .inbox-top {
+  height: 63px;
+  margin: 0;
+  padding: 6px 16px 0;
+  background: #803580;
+}
+.workspace-shell[data-small="true"] .inbox-top h1 {
+  font-size: 23px;
+  gap: 12px;
+}
+.workspace-shell[data-small="true"] .inbox-top .workspace-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #ffbd86;
+  color: #5845b0;
+}
+.workspace-shell[data-small="true"] .inbox-top .you-menu {
+  position: static;
+  width: 37px;
+  height: 37px;
+  background: #80c9c3;
+  color: #254647;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.workspace-shell[data-small="true"] .query-row {
+  display: flex;
+  gap: 8px;
+  background: #803580;
+  padding: 0 12px 12px;
+  flex: none;
+}
+.workspace-shell[data-small="true"] .query-row > button {
+  width: 46px;
+  border-radius: 15px;
+  background: #ffffff35;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+.workspace-shell[data-small="true"] .inbox-search {
+  margin: 0;
+  background: #ffffff38;
+  border-radius: 15px;
+  flex: 1;
+  min-width: 0;
+  color: white;
+  height: 46px;
+}
+.workspace-shell[data-small="true"] .jump-list {
+  position: relative;
+  background: var(--base);
+  border-radius: 13px 13px 0 0;
+  margin: 0;
+  padding: 15px;
+  gap: 8px;
+  border-bottom: 1px solid var(--edge);
+  box-shadow: 0 -12px #803580;
+}
+.workspace-shell[data-small="true"] .jump-list button {
+  flex: 0 0 108px;
+  align-items: flex-start;
+  justify-content: start;
+  flex-direction: column;
+  height: 93px;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--edge);
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 500;
+}
+.workspace-shell[data-small="true"] .jump-list button:last-child {
+  display: flex;
+}
+.workspace-shell[data-small="true"] .jump-list small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.workspace-shell[data-small="true"][data-scheme="light"] :is(aside, .jump-list button, .workspace-rail) {
+  background: white;
+  color: #1d1c1d;
+}
+.workspace-shell[data-small="true"][data-scheme="light"]
+  :is(.channel-links button, .thread-link, .team-launch, .dm-title, .workspace-rail button, .channel-links svg) {
+  color: #1d1c1d;
+}
+.workspace-shell[data-small="true"] .inbox-count {
+  display: contents;
+}
+.workspace-shell[data-small="true"] .channel-links {
+  order: 2;
+  overflow: visible;
+}
+.workspace-shell[data-small="true"] .dm-title {
+  order: 3;
+  padding: 0 16px;
+}
+.workspace-shell[data-small="true"] nav {
+  order: 4;
+  overflow: visible;
+  padding: 0 12px 90px;
+  flex: 1 0 auto;
+}
+.workspace-shell[data-small="true"] .workspace-rail {
+  position: sticky;
+  bottom: 0;
+  order: 5;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 8px 6px max(12px, var(--safe-bottom));
+  border: 0;
+  border-top: 1px solid var(--edge);
+  z-index: 3;
+}
+.workspace-shell[data-small="true"] .workspace-rail button {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.workspace-shell[data-small="true"] .workspace-rail button[aria-current="page"] {
+  background: none;
+  font-weight: 650;
+}
+.workspace-shell[data-small="false"] .workspace-rail button[aria-current="page"] svg.lucide-house {
+  fill: currentColor;
+}
+.workspace-shell[data-small="true"] .inbox-top button[aria-label="New chat"] {
+  width: 56px;
+  height: 56px;
+  background: #4a154b;
+  color: white;
+}
+.workspace-shell[data-small="true"] .team-launch {
+  order: 1;
+  flex: none;
+  min-height: 57px;
+  padding: 0 16px;
+  gap: 17px;
+  font-size: 17px;
+}
+.workspace-shell[data-small="true"] .channel-links button,
+.now-working button {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 46px;
+  padding: 0 17px;
+  font-size: 17px;
+  width: 100%;
+}
+.now-working {
+  padding: 16px 0 6px;
+  border-bottom: 1px solid var(--edge);
+  flex: none;
+}
+.now-working strong {
+  display: block;
+  padding: 0 16px 8px;
+  font-size: 15px;
+}
+.now-working button {
+  font-weight: 650;
+}
+.resume-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px;
+  background: #defcf3;
+  border: 1px solid #b9e9d9;
+  border-radius: 11px;
+  padding: 9px 13px;
+  flex: none;
+  color: #006a50;
+}
+.resume-team button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+.resume-team button:first-child {
+  flex: 1;
+}
+.resume-team button:first-child span {
+  color: #526761;
+  font-weight: 400;
+  font-size: 16px;
+}
+.resume-team b {
+  color: #00765b;
+  display: block;
+  font-size: 17px;
+}
+.workspace-shell[data-small="true"] .later-list {
+  order: 2;
+  flex: none;
+}
+.workspace-shell[data-small="true"][data-section="DMs"] .query-row {
+  display: none;
+}
+.workspace-shell[data-small="true"][data-section="DMs"] .dm-find {
+  margin: 10px;
+}
+@media (max-width: 960px) {
+  .workspace-shell[data-small="false"] .workspace-rail {
+    width: 70px;
+  }
+  .channel-slot .team-room .room-name {
+    font-size: 19px;
+    padding-left: 14px;
+    padding-right: 205px;
+  }
+  .channel-slot .team-room .directory-edit .mini-faces {
+    display: none;
+  }
+  .channel-slot .team-room .directory-edit > svg {
+    display: block;
+  }
+}
+.workspace-shell[data-small="true"] .resume-team {
+  order: 0;
+  min-height: 68px;
+  margin: 14px 16px 16px;
+}
+.now-working {
+  order: 1;
+  border-top: 1px solid var(--edge);
+}
+.workspace-shell[data-small="true"] .jump-list button svg {
+  flex: none;
+}
+.workspace-shell[data-small="true"] .jump-list button {
+  padding: 13px 16px;
+  gap: 5px;
+}
+.workspace-shell[data-small="true"] .inbox-top {
+  height: 62px;
+}
+.workspace-shell[data-small="true"] .inbox-top button[aria-label="New chat"] {
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0002;
+}
+.workspace-shell[data-small="true"] .inbox-top .you-menu {
+  position: relative;
+  inset: auto;
+}
+.you-menu:before,
+.rail-you:before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  background: #2bac76;
+  border: 2px solid #562952;
+}
+.workspace-shell[data-small="true"] .workspace-rail button[aria-current="page"] span {
+  background: none;
+}
+.workspace-shell[data-small="true"][data-scheme="light"] .workspace-rail button:not([aria-current="page"]) {
+  color: #696869;
+}
+.workspace-shell[data-small="true"] .jump-list button {
+  font-weight: 450;
+}
+.workspace-shell[data-small="true"][data-scheme="light"] .jump-list button {
+  color: #424042;
+}
+.workspace-shell[data-small="true"] .inbox-search {
+  padding-inline: 17px;
+  gap: 14px;
+}
+.workspace-shell[data-small="true"] .inbox-search input::placeholder {
+  color: #ffffffa6;
+}
+.workspace-shell[data-small="true"] .workspace-rail {
+  height: 77px;
+  align-items: flex-start;
+  padding-top: 11px;
+}
+.inbox.workspace-shell[data-small="false"] {
+  padding-top: 48px;
+}
+.workspace-shell[data-small="false"] .workspace-rail {
+  padding: 29px 0 21px;
+  gap: 24px;
+}
+.workspace-shell[data-small="false"] .workspace-rail button {
+  font-size: 15px;
+}
+.workspace-shell[data-small="false"] .workspace-rail .workspace-logo {
+  font-size: 35px;
+  height: 57px;
+  width: 57px;
+  background: #03d4be;
+}
+.workspace-shell[data-small="false"] .workspace-rail button span {
+  height: 55px;
+  width: 55px;
+  border-radius: 14px;
+}
+.workspace-shell[data-small="false"] .workspace-rail button svg {
+  width: 27px;
+  height: 27px;
+}
+.workspace-shell .workspace-rail .rail-you,
+.workspace-shell .workspace-rail .rail-new {
+  height: 50px;
+  width: 50px;
+  font-size: 24px;
+  position: relative;
+}
+.workspace-shell .workspace-rail .rail-new {
+  border-radius: 50%;
+}
+.workspace-shell[data-small="false"] .jump-list {
+  margin-top: 4px;
+}
+.workspace-shell[data-small="false"] .jump-list button {
+  min-height: 37px;
+  font-size: 18px;
+}
+.workspace-shell[data-small="false"] .team-launch {
+  font-size: 18px;
+  padding-left: 18px;
+  min-height: 49px;
+}
+.workspace-shell[data-small="false"] .channel-links button {
+  padding-inline: 17px;
+  font-size: 18px;
+}
+.workspace-shell[data-small="false"] .channel-links button[aria-current="page"] {
+  font-weight: 650;
+}
+.workspace-shell[data-small="false"] .thread-link {
+  min-height: 35px;
+}
+.workspace-shell[data-small="false"] .inbox-top h1 {
+  font-size: 24px;
+}
+.workspace-shell .channel-slot .room-name {
+  font-size: 27px;
+  font-weight: 750;
+  padding-left: 32px;
+}
+.workspace-shell .channel-slot .room-name > svg:first-child {
+  width: 28px;
+  height: 28px;
+  color: inherit;
+}
+.channel-slot .team-room .directory-edit .mini-faces .bot-face {
+  height: 33px !important;
+  width: 33px !important;
+}
+.channel-slot .team-room .directory-edit,
+.channel-slot .team-room .channel-bar button.map-toggle {
+  height: 47px;
+  font-size: 17px;
+}
+.channel-slot .profile-dialog.teams.team-room :is(.directory-edit, .channel-bar, .profile-close) {
+  top: 13px;
+}
+.channel-slot .team-room .directory-edit {
+  right: 163px;
+}
+.channel-slot .team-room .team-feed > div {
+  font-size: 19px;
+  line-height: 1.36;
+  padding: 16px 30px;
+  gap: 17px;
+}
+.channel-slot .team-room .team-feed strong {
+  font-size: 19px;
+}
+.channel-slot .team-room .team-feed em {
+  font-size: 17px;
+}
+.channel-slot .team-room .team-feed .bot-face {
+  width: 51px !important;
+  height: 51px !important;
+}
+.channel-slot .team-room .team-compose {
+  flex: none;
+  margin: 16px 25px 20px;
+  width: calc(100% - 50px);
+  padding: 10px 16px !important;
+}
+.channel-slot .team-room .team-compose textarea {
+  font-size: 18px;
+}
+.channel-slot .team-room .team-compose > button:disabled {
+  background: #007a5a;
+  opacity: 0.8;
+  color: white;
+}
+.channel-slot .team-room .team-compose > button {
+  width: 64px;
+  height: 41px;
+}
+.team-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #defcf3;
+  color: #006a50;
+  flex: none;
+  min-height: 74px;
+  padding: 9px 22px;
+}
+.team-strip button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 17px;
+  min-width: 0;
+}
+.team-strip svg:first-child:not(:only-child) {
+  background: #008060;
+  color: white;
+  padding: 11px;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  flex: none;
+}
+.team-strip button span {
+  min-width: 0;
+}
+.team-strip button span span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #40786a;
+  font-size: 15px;
+}
+.team-strip button small {
+  background: #006a50;
+  color: white;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 12px;
+  text-transform: uppercase;
+}
+.agent-tray {
+  display: none;
+}
+@media (min-width: 1024px) and (min-height: 700px) {
+  .workspace-shell[data-small="false"][data-section="Home"]:has(.agent-tray) aside {
+    position: static;
+    padding-bottom: 215px;
+  }
+  .workspace-shell[data-small="false"][data-section="Home"]:has(.agent-tray) footer {
+    display: none;
+  }
+  .agent-tray {
+    display: flex;
+    position: absolute;
+    bottom: 10px;
+    left: min(9.9%, 110px);
+    border-radius: 14px;
+    width: calc(27% + 10px);
+    max-width: 332px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+    background: #411545;
+    padding: 5px;
+    z-index: 1;
+  }
+  .agent-tray > div {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+    min-height: 145px;
+    background: linear-gradient(125deg, #eddafe, #dbedff);
+    border-radius: 12px;
+  }
+  .agent-tray > button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 41px;
+    padding: 8px;
+  }
+}
+@media (max-width: 1023px) {
+  .workspace-shell .channel-slot .room-name {
+    font-size: 19px;
+    padding-left: 12px;
+  }
+  .workspace-shell[data-small="false"] .workspace-rail {
+    gap: 12px;
+  }
+  .channel-slot .team-room .team-feed > div {
+    font-size: 16px;
+    padding: 8px 15px;
+  }
+}

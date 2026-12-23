@@ -72,10 +72,8 @@ for (const phone of [true, false])
         await expect(box).toHaveValue("Voice check");
         if (phone) await page.getByRole("button", { name: "Back to chats" }).click();
         const rail = page.getByRole("navigation", { name: "Workspace" });
-        if (phone) {
-          await rail.getByText("More").click();
-          await page.getByRole("dialog").getByText("Later").click();
-        } else await rail.getByText("To-dos").click();
+        await rail.getByText("More").click();
+        await page.getByRole("dialog").getByText("Later").click();
         await expect(page.locator(".later-list")).toContainText("layout");
         await rail.getByText("Home").click();
         await expect(threads).toContainText("Studio");

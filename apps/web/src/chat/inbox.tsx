@@ -1,3 +1,4 @@
+import { browserStorage } from "../storage/guarded.ts";
 import { Later, same, type Saved } from "./workspace.tsx";
 import { Teams } from "./teams.tsx";
 import { ConnectionLine } from "../workspace/reconnect-status.tsx";
@@ -6,13 +7,13 @@ import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
   House,
+  ListFilter,
+  SunMoon,
+  PanelsTopLeft,
   ArrowRight,
   PanelLeft,
-  Layers,
   Info,
   Bot,
-  CircleCheck,
-  Settings,
   Star,
   CircleHelp,
   Bell,
@@ -84,6 +85,14 @@ export function Inbox(props: Props) {
 }
 function ChatHome(props: Props) {
   const { sessions, narrow, active, open, children } = props;
+  const [dark, setDark] = useState(() => {
+    try {
+      return browserStorage("localStorage").getItem("dori.dark") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [dismissed, dismiss] = useState(false);
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(false);
   const [recent, record] = useState(["Home"]);
@@ -197,37 +206,27 @@ function ChatHome(props: Props) {
       {(
         [
           ["Home", House],
-          ["DMs", MessagesSquare],
+          ...(narrow ? ([["DMs", MessagesSquare]] as const) : []),
           ["Activity", Bell],
-          ...(narrow
-            ? ([["More", Ellipsis]] as const)
-            : ([
-                ["Later", CircleCheck],
-                ["Agents & tools", Layers],
-              ] as const)),
+          ...(narrow ? ([["Saved", Bookmark]] as const) : []),
+          ["More", Ellipsis],
         ] as const
       ).map(([label, Icon]) => (
         <button
           key={label}
           type="button"
-          aria-current={page === label ? "page" : undefined}
-          onClick={() => visit(label)}
+          aria-current={page === (label === "Saved" ? "Later" : label) ? "page" : undefined}
+          onClick={() => visit(label === "Saved" ? "Later" : label)}
         >
           <span>
             <Icon size={21} strokeWidth={1.9} />
             {label === "Activity" && working > 0 && <i />}
           </span>
-          {label === "Later" ? "To-dos" : label}
+          {label}
         </button>
       ))}
       {!narrow && (
         <>
-          <button className="rail-admin" type="button" onClick={() => menu(true)}>
-            <span>
-              <Settings size={20} />
-            </span>
-            Settings
-          </button>
           <button
             type="button"
             className="rail-new"
@@ -252,7 +251,13 @@ function ChatHome(props: Props) {
           save((list) => (list.some((x) => same(x, item)) ? list.filter((x) => !same(x, item)) : [item, ...list])),
       }}
     >
-      <div className="inbox workspace-shell" data-folded={split && !narrow} data-section={page} data-small={narrow}>
+      <div
+        className="inbox workspace-shell"
+        data-scheme={dark ? "dark" : "light"}
+        data-folded={split && !narrow}
+        data-section={page}
+        data-small={narrow}
+      >
         {!narrow && rail}
         {!narrow && (
           <div className="workspace-history">
@@ -281,6 +286,31 @@ function ChatHome(props: Props) {
           </div>
         )}
         <Dialog title="More" className="profile-dialog workspace-more" open={more} onOpenChange={menu}>
+          <button
+            type="button"
+            onClick={() => {
+              setDark(!dark);
+              try {
+                browserStorage("localStorage").setItem("dori.dark", dark ? "0" : "1");
+              } catch {
+                /* In-memory preference when storage is disabled. */
+              }
+              menu(false);
+            }}
+          >
+            <SunMoon size={19} />
+            Use {dark ? "light" : "dark"} mode
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              menu(false);
+              visit("DMs");
+            }}
+          >
+            <MessagesSquare size={18} />
+            Direct messages
+          </button>
           <button className="profile-close" aria-label="Close menu" type="button" onClick={() => menu(false)}>
             <X size={18} />
           </button>
@@ -320,13 +350,20 @@ function ChatHome(props: Props) {
             <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
               <h1 aria-label="Chats">
                 {page === "Home" ? (
-                  <>{narrow && <span className="workspace-logo">D</span>}Dori</>
+                  <>
+                    {narrow && <span className="workspace-logo">D</span>}Dori{!narrow && <ChevronDown size={15} />}
+                  </>
                 ) : page === "DMs" ? (
                   "Direct messages"
                 ) : (
                   page
                 )}
               </h1>
+              {narrow && (
+                <button type="button" className="you-menu" aria-label="Workspace options" onClick={() => menu(true)}>
+                  Y
+                </button>
+              )}
               <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
                 <SquarePen size={19} />
               </button>
@@ -349,25 +386,36 @@ function ChatHome(props: Props) {
                 <Clock size={19} />
               </button>
             )}
-            <label className="inbox-search">
-              <Search size={17} />
-              <input
-                ref={search}
-                placeholder={narrow ? "Search" : "Search Dori"}
-                aria-label="Search chats"
-                value={filter}
-                onChange={(e) => {
-                  setFilter(e.target.value);
-                  if (page !== "Search") navigate("Search");
-                  collapse(false);
-                }}
-              />
-              {filter && (
-                <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
-                  <X size={15} />
+            <div className="query-row">
+              <label className="inbox-search">
+                <Search size={17} />
+                <input
+                  ref={search}
+                  placeholder={narrow ? "Jump to or search…" : "Search Dori"}
+                  aria-label="Search chats"
+                  value={filter}
+                  onChange={(e) => {
+                    setFilter(e.target.value);
+                    if (page !== "Search") navigate("Search");
+                    collapse(false);
+                  }}
+                />
+                {filter && (
+                  <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
+                    <X size={15} />
+                  </button>
+                )}
+              </label>
+              {narrow && page !== "DMs" && (
+                <button
+                  type="button"
+                  aria-label="Filter conversations"
+                  onClick={() => visit(page === "Activity" ? "Home" : "Activity")}
+                >
+                  <ListFilter size={20} />
                 </button>
               )}
-            </label>
+            </div>
             {page === "Home" && (
               <div className="jump-list">
                 <button type="button" onClick={() => visit("Activity")}>
@@ -379,7 +427,7 @@ function ChatHome(props: Props) {
                 <button type="button" onClick={() => visit("DMs")}>
                   <MessageCircle size={18} />
                   <span>
-                    DMs<small>{chats.length} chats</small>
+                    Threads<small>{chats.length} chats</small>
                   </span>
                 </button>
                 <button type="button" onClick={() => visit("Later")}>
@@ -396,8 +444,24 @@ function ChatHome(props: Props) {
                 </button>
               </div>
             )}
+            {narrow && page === "Home" && working > 0 && (
+              <div className="now-working">
+                <strong>Working</strong>
+                {chats
+                  .filter((c) => activity(c.t) === "Working")
+                  .slice(0, 2)
+                  .map((c) => (
+                    <button key={c.t.address} type="button" onClick={() => open(c.t.address)}>
+                      <PanelsTopLeft size={17} />
+                      {c.title}
+                    </button>
+                  ))}
+              </div>
+            )}
             <div className="inbox-count">
               <Teams
+                banner={narrow && page === "Home" && !dismissed}
+                dismiss={() => dismiss(true)}
                 target={narrow ? null : target}
                 filter={filter}
                 closeSignal={closeSignal}
