@@ -99,8 +99,17 @@ for (const phone of [true, false])
         await expect(box).toHaveValue("Voice check");
         await page.getByRole("button", { name: "Open raw terminal" }).click();
         await expect(page.getByRole("group", { name: /Mobile layout .* output/i }).first()).toBeVisible();
+        await page.evaluate(() => {
+          const observer = new MutationObserver(() => {
+            if (document.body.textContent?.includes("Opening conversation…"))
+              document.body.dataset["coldOpen"] = "true";
+          });
+          observer.observe(document.body, { subtree: true, childList: true });
+        });
         await page.locator(".inbox-return").click();
         await expect(box).toHaveValue("Voice check");
+        await expect(page.getByText("one column on phones")).toBeVisible();
+        await expect(page.locator("body")).not.toHaveAttribute("data-cold-open", "true");
         if (phone) await page.getByRole("button", { name: "Back to chats" }).click();
         const rail = page.getByRole("navigation", { name: "Workspace" });
         await rail.getByText("More").click();

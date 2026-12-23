@@ -27,8 +27,52 @@ interface Props {
   readonly disabled: boolean;
 }
 
+// Keep only recent, successfully resolved conversations in this connection's memory.
+// A reused address or new foreground process never inherits a previous chat.
+type HistoryPage = { version: string; messages: readonly Message[] };
+const histories = new WeakMap<HcConnection, Map<string, HistoryPage>>();
+const reads = new WeakMap<HcConnection, Map<string, Promise<HistoryPage | null>>>();
+function historyKey(t: Session) {
+  return JSON.stringify([t.address, t.created_ms, t.pid, t.foreground?.pid, t.cwd]);
+}
+
+function readHistory(connection: HcConnection, terminal: Session): Promise<HistoryPage | null> {
+  const key = historyKey(terminal);
+  const pending = reads.get(connection) ?? new Map<string, Promise<HistoryPage | null>>();
+  const running = pending.get(key);
+  if (running) return running;
+  reads.set(connection, pending);
+  const pages = histories.get(connection) ?? new Map<string, HistoryPage>();
+  histories.set(connection, pages);
+  const previous = pages.get(key);
+  const request = transcript(connection, terminal, previous?.version ?? "")
+    .then((data) => {
+      if (!data) return null;
+      if ("unchanged" in data) return previous ?? null;
+      if (!data.messages.length) return null;
+      pages.delete(key);
+      pages.set(key, data);
+      if (pages.size > 16) {
+        const oldest = pages.keys().next().value;
+        if (oldest !== undefined) pages.delete(oldest);
+      }
+      return data;
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, request);
+  return request;
+}
+
 function useHistory({ terminal, connection }: Props, revision: number) {
-  const [messages, setMessages] = useState<readonly Message[]>([]);
+  const key = historyKey(terminal);
+  const [page, setPage] = useState(() => ({ connection, key, data: histories.get(connection)?.get(key) }));
+  const messages =
+    (page.connection === connection && page.key === key ? page.data : histories.get(connection)?.get(key))?.messages ??
+    [];
+  const latest = useRef(terminal);
+  useLayoutEffect(() => {
+    latest.current = terminal;
+  }, [terminal]);
   const [screen, setScreen] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const { address, turn, status, created_ms: created, cwd, pid: shell } = terminal;
@@ -37,27 +81,30 @@ function useHistory({ terminal, connection }: Props, revision: number) {
   useEffect(() => {
     let stopped = false;
     let timer = 0;
-    let version = "";
+    let loaded = false;
     let busy = false;
     let attempts = 0;
     async function refresh() {
       if (stopped || document.hidden || busy) return;
       busy = true;
       try {
-        const current = await connection.call("terminal.get", { terminal: address });
-        if (current.created_ms !== created || current.pid !== shell || current.foreground?.pid !== pid)
-          throw Error("Session changed");
-        const data = await transcript(connection, { ...current, address }, version).catch(() => null);
+        // The live session list already supplies the address, creation time and PID.
+        // Only fall back to terminal output after revalidating the current process.
+        const session = latest.current;
+        if (session.offline || historyKey(session) !== key) return;
+        const data = await readHistory(connection, session).catch(() => null);
         if (stopped) return;
-        if (data && "unchanged" in data) {
-          setError(false);
-          return;
-        }
-        if (data && data.messages.length) {
-          version = data.version;
-          setMessages(data.messages);
+        if (data) {
+          loaded = true;
+          setPage((old) =>
+            old.connection === connection && old.key === key && old.data === data ? old : { connection, key, data },
+          );
           setScreen(null);
         } else {
+          const current = await connection.call("terminal.get", { terminal: address });
+          if (stopped) return;
+          if (current.created_ms !== created || current.pid !== shell || current.foreground?.pid !== pid)
+            throw Error("Session changed");
           const read = await connection.call("terminal.read", { terminal: address, lines: 180 });
           if (stopped) return;
           setScreen(read.text.trimEnd());
@@ -68,7 +115,7 @@ function useHistory({ terminal, connection }: Props, revision: number) {
       } finally {
         busy = false;
         if (!stopped)
-          timer = window.setTimeout(() => void refresh(), !version && attempts++ < 3 ? 1000 : active ? 2600 : 12000);
+          timer = window.setTimeout(() => void refresh(), !loaded && attempts++ < 3 ? 1000 : active ? 2600 : 12000);
       }
     }
     const wake = () => {
@@ -76,13 +123,14 @@ function useHistory({ terminal, connection }: Props, revision: number) {
       void refresh();
     };
     document.addEventListener("visibilitychange", wake);
+    setScreen(null);
     void refresh();
     return () => {
       stopped = true;
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [address, connection, active, turn, created, cwd, pid, shell, revision]);
+  }, [address, connection, active, turn, created, cwd, pid, shell, revision, key, terminal.offline]);
   return { messages, screen, error };
 }
 
