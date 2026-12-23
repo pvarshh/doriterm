@@ -1,3 +1,4 @@
+import { chatApp } from "./mode.ts";
 import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from "react";
 import { MessageCircle, SquareTerminal } from "lucide-react";
 import type { HcConnection } from "@doriface/client";
@@ -23,7 +24,7 @@ export function DesktopChat({ connection, terminal, shown, title, children, dock
   const [raw, setRaw] = useState(false);
   const [face, setFace] = useState(() => faceFor(terminal.address));
   const current = useTerminal(connection, terminal.address, (t) => t, shown) ?? terminal;
-  if (!voice || current.state !== "live" || agentKind(current) !== "codex")
+  if (chatApp || !voice || current.state !== "live" || agentKind(current) !== "codex")
     return (
       <>
         {children}

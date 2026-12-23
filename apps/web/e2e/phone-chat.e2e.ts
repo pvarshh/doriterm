@@ -2,7 +2,7 @@ import { stubSpeech } from "./speech-stub.ts";
 import { join } from "node:path";
 import { test, expect } from "./fixtures.ts";
 import { PHONE } from "./phone-key-bar.ts";
-import { hcOn } from "./machine-switch.ts";
+import { startChat } from "./start-chat.ts";
 import { endAgent, startShell } from "./agents.ts";
 import { startAskingAgent } from "./approval-agent.ts";
 import { atRest } from "./at-rest.ts";
@@ -34,6 +34,7 @@ test("Codex phone chat renders history, code and patches, sends to the same sess
     await page.screenshot({ path: info.outputPath("conversation.png"), scale: "css" });
     await page.getByRole("button", { name: /Change persona/ }).click();
     await page.getByRole("button", { name: "Mochi", exact: true }).click();
+    await page.getByRole("button", { name: "Save profile" }).click();
     await expect(box).toHaveAttribute("placeholder", "Message Mochi…");
     await page.getByRole("button", { name: "Find a terminal" }).click();
     await expect(page.locator(".phone-directory").getByRole("button", { name: /Mochi/ })).toBeVisible();
@@ -87,21 +88,6 @@ test("a blocked Codex chat shows the real approval and accepts one answer", asyn
   }
 });
 
-function startChat(core: "host" | "machine") {
-  const out: unknown = JSON.parse(
-    hcOn(core, [
-      "run",
-      "--bg",
-      "--name",
-      "mobile-layout",
-      "--",
-      "python3",
-      join(import.meta.dirname, "chat-fixture.py"),
-    ]),
-  );
-  if (!out || typeof out !== "object" || !("address" in out)) throw Error("No terminal");
-  return String(out.address);
-}
 test("remote Codex loads chat, replies and project images on the selected machine", async ({ page }, info) => {
   const address = startChat("machine");
   try {

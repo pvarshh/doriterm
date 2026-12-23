@@ -1,3 +1,4 @@
+import { chatApp } from "../chat/mode.ts";
 import { keepStorage } from "../storage/keep-storage.ts";
 import { base64urlEncode, closeCodeOf, PAIRING_TTL_MS } from "@doriface/crypto";
 import { JOINER_EXPECTS, MeshLines } from "@doriface/mesh/join";
@@ -97,7 +98,7 @@ export function useBrowserJoin() {
           guideStore.start();
           connectionStore.edit({ relayUrl: context.relayUrl });
           connectionStore.start();
-          window.location.assign("/settings#machines");
+          window.location.assign(chatApp ? "/" : "/settings#machines");
         }
       } catch (error) {
         if (error instanceof DeviceCodeOffer) {

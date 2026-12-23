@@ -1,3 +1,4 @@
+import { chatApp } from "../chat/mode.ts";
 import { faceFor, PersonaPicker, theme } from "../chat/persona.tsx";
 import { ChevronLeft, MessageCircle, SquareTerminal } from "lucide-react";
 import { agentKind } from "./agent-kind.ts";
@@ -86,7 +87,7 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
   const keyboard = usePhoneKeyboard(scope, sessionState, speech.dictating);
   const [choice, setChoice] = useState<{ address: string; face: ReturnType<typeof faceFor> }>();
   const face = choice?.address === terminal.address ? choice.face : faceFor(terminal.address);
-  const canChat = agentKind(terminal) === "codex" && panes.length <= 1;
+  const canChat = !chatApp && agentKind(terminal) === "codex" && panes.length <= 1;
   const [raw, setRaw] = useState(false);
   const chat = canChat && !raw && !browsing;
   const controls = { screen: props, session: sessionState, speech, keyboard };

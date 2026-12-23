@@ -7,6 +7,7 @@
 @import "./code/code-theme.css";
 @import "./devices/devices-map.css";
 @import "./chat/chat.css";
+@import "./chat/inbox.css";
 @source "../../../packages/ui/src";
 
 :root {

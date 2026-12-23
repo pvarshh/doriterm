@@ -1,3 +1,4 @@
+import { chatApp } from "./mode.ts";
 import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
 import { ArrowDown, ArrowUp, ImagePlus, X } from "lucide-react";
@@ -257,7 +258,7 @@ export default function PhoneChat(props: Props) {
                     </p>
                   ) : null}
                   {screen !== null ? (
-                    <details className="chat-output" open={!waiting}>
+                    <details className="chat-output" open={!chatApp && !waiting}>
                       <summary>Live terminal output</summary>
                       <pre>{screen || "Waiting for output…"}</pre>
                     </details>

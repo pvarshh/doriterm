@@ -60,6 +60,13 @@ export function InviteField({ onOffer }: { readonly onOffer?: (offer: PairingOff
           <span id="join-needs-network">Joining a mesh needs a network. Reconnect, then open or paste an invite.</span>
         </Notice>
       ) : null}
+      <ScanButton
+        onText={(value) => {
+          const parsed = offerFromScan(value);
+          setError(parsed.ok ? undefined : parsed.reason);
+          if (parsed.ok) showOffer(value, parsed.offer);
+        }}
+      />
       <Button
         size="lg"
         disabled={!online}
@@ -109,13 +116,6 @@ export function InviteField({ onOffer }: { readonly onOffer?: (offer: PairingOff
           Continue
         </Button>
       </form>
-      <ScanButton
-        onText={(value) => {
-          const parsed = offerFromScan(value);
-          setError(parsed.ok ? undefined : parsed.reason);
-          if (parsed.ok) showOffer(value, parsed.offer);
-        }}
-      />
     </div>
   );
 }

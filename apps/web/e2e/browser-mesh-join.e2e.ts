@@ -3,6 +3,7 @@ import { devices, expect, test } from "@playwright/test";
 import { startFakeRelayHost } from "./relay-route.ts";
 
 test.use({ serviceWorkers: "block" });
+const inbox = process.env["VITE_DORI_CHAT"] === "1";
 
 for (const phone of [false, true]) {
   test(`a ${phone ? "phone" : "desktop"} joins with both confirmations and reaches its learned machine over the relay`, async ({
@@ -32,7 +33,9 @@ for (const phone of [false, true]) {
       const page = await context.newPage();
       await routeOnlyRelay(page, host);
       await page.goto("/pair");
-      await expect(page.getByRole("heading", { name: "Join a mesh", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: inbox ? "Connect your chats" : "Join a mesh", exact: true }),
+      ).toBeVisible();
       await page.screenshot({ path: info.outputPath("invite-entry.png"), fullPage: true });
       const offer = await host.meshOffer();
       await page.goto(offer.link);
@@ -49,6 +52,16 @@ for (const phone of [false, true]) {
       await expect(page.getByRole("heading", { name: /Waiting for approval/ })).toBeVisible();
       expect(await savedMembership(page)).toBeNull();
       await host.answerJoin(pending.nonce, pending.code, true);
+      if (inbox) {
+        await expect(page.getByRole("heading", { name: "Chats", exact: true })).toBeVisible({ timeout: 15000 });
+        await expect.poll(() => savedMembership(page)).not.toBeNull();
+        await expect(page.locator(".inbox")).not.toContainText("studio");
+        await page.reload();
+        await expect(page.getByRole("heading", { name: "Chats", exact: true })).toBeVisible();
+        await page.getByRole("button", { name: "Advanced workspace" }).click();
+        await expect(page.getByText("existing", { exact: true }).first()).toBeVisible({ timeout: 20000 });
+        await page.goto("/settings#machines");
+      }
       await expect(page).toHaveURL(/\/settings#machines$/);
       const machines = page.getByRole("list", { name: "Machines", exact: true });
       await expect(machines).toContainText("studio");
@@ -60,9 +73,11 @@ for (const phone of [false, true]) {
       await expect(machines).toContainText(/\d+ ms round trip/);
       await page.screenshot({ path: info.outputPath("joined-machines.png"), fullPage: true });
       await page.goto("/");
+      if (inbox) await page.getByRole("button", { name: "Advanced workspace" }).click();
       await expect(page.getByText("existing", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText("this machine", { exact: true })).toHaveCount(0);
       await page.reload();
+      if (inbox) await page.getByRole("button", { name: "Advanced workspace" }).click();
       await expect(page.getByText("existing", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText("this machine", { exact: true })).toHaveCount(0);
       await page.evaluate(() => localStorage.setItem("doriface.appearance", JSON.stringify({ mode: "light" })));
@@ -130,6 +145,10 @@ test("a home-screen join resumes the same code after its page closes for approva
     await resumed.goto("/join");
     await expect(resumed.getByLabel("Join code")).toHaveText(pending.code);
     await resumed.getByRole("button", { name: "The codes match", exact: true }).click();
+    if (inbox) {
+      await expect(resumed.getByRole("heading", { name: "Chats", exact: true })).toBeVisible();
+      await resumed.goto("/settings#machines");
+    }
     await expect(resumed).toHaveURL(/\/settings#machines$/);
     await expect(resumed.getByRole("list", { name: "Machines", exact: true })).toContainText("Online");
   } finally {
@@ -151,6 +170,10 @@ test.describe("a desktop browser whose machine stops", () => {
       await expect(page.getByLabel("Join code")).toHaveText(pending.code);
       await page.getByRole("button", { name: "The codes match", exact: true }).click();
       await host.answerJoin(pending.nonce, pending.code, true);
+      if (inbox) {
+        await expect(page.getByRole("heading", { name: "Chats", exact: true })).toBeVisible();
+        await page.goto("/settings#machines");
+      }
       await expect(page).toHaveURL(/\/settings#machines$/);
       const machines = page.getByRole("list", { name: "Machines", exact: true });
       await expect(machines).toContainText("Online · Relay", { timeout: 20_000 });

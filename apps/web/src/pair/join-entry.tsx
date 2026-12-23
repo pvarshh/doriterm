@@ -1,3 +1,4 @@
+import { chatApp } from "../chat/mode.ts";
 import { Button, buttonVariants } from "@doriface/ui";
 import { lazy, Suspense, useState, useTransition } from "react";
 import { useConnection } from "../connection/store.ts";
@@ -14,6 +15,7 @@ const ConnectDeviceSheet = lazy(() =>
 
 function InstalledNotice() {
   const ios = isIos();
+  if (chatApp) return null;
   return (
     <p className="max-w-measure text-prose text-muted-foreground">
       This app has its own storage, so it starts as a device of its own and is not paired with anything yet.
@@ -42,12 +44,12 @@ export function JoinEntry({ onOffer }: { readonly onOffer: (offer: PairingOffer)
       className="mx-auto flex min-h-dvh w-full max-w-[calc(var(--container-measure)+3rem)] flex-col justify-center gap-5 px-4 py-10 text-base md:px-6"
     >
       <div className="flex items-center gap-3 text-lg font-semibold md:hidden">
-        <img alt="" src="/icon.svg" width="40" height="40" /> Doriterm
+        <img alt="" src="/icon.svg" width="40" height="40" /> {chatApp ? "Dori Chat" : "Doriterm"}
       </div>
-      <h1 className="text-2xl font-semibold text-balance">Join a mesh</h1>
+      <h1 className="text-2xl font-semibold text-balance">{chatApp ? "Connect your chats" : "Join a mesh"}</h1>
       <p className="max-w-measure text-base text-muted-foreground">
-        On a paired computer, open <strong>Connect a device</strong> and choose <strong>Phone or browser</strong>. Enter
-        the code here to reach your existing tabs.
+        On your computer, select <strong>{chatApp ? "Add device" : "Connect a device"}</strong>. Scan the invite here,
+        then approve the matching code.
       </p>
       {marked ? (
         <StorageMarkNotice mark={mark} />

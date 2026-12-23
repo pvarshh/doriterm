@@ -1,3 +1,4 @@
+import { chatApp, mobileOrigin } from "../chat/mode.ts";
 import type { HcConnection } from "@doriface/client";
 import type { Terminal } from "@doriface/protocol";
 import { Button, Dialog, Notice, QrCode, SegmentedControl, Spinner } from "@doriface/ui";
@@ -43,7 +44,11 @@ const KINDS = [
 function PhoneInvite({ connection, open }: { readonly connection: HcConnection; readonly open: boolean }) {
   const offer = useJoinOffer(connection, open, true);
   const [copied, setCopied] = useState(false);
-  const link = offer.phase === "ready" ? webInviteLink(offer.link) : null;
+  const [copyError, setCopyError] = useState(false);
+  const link =
+    offer.phase === "ready"
+      ? webInviteLink(offer.link, chatApp && mobileOrigin ? mobileOrigin : location.origin)
+      : null;
   const modules = useMemo(() => (link === null ? null : qrModules(link)), [link]);
   if (offer.phase === "asking")
     return (
@@ -65,6 +70,32 @@ function PhoneInvite({ connection, open }: { readonly connection: HcConnection; 
     );
   if (offer.phase === "joined") return <Notice title={`${offer.name} joined`}>It reaches your terminals now.</Notice>;
   if (link === null || modules === null) return null;
+  if (chatApp)
+    return (
+      <section className="invite-panel">
+        <QrCode modules={modules} label="Invite QR code" className="w-52 max-w-full rounded-xl bg-white p-2" />
+        <strong>Scan in Dori Chat</strong>
+        <p>
+          Open the app on the other device and tap Scan the QR code. Compare the code on both screens before approving.
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            void navigator.clipboard.writeText(link).then(
+              () => {
+                setCopied(true);
+                return setCopyError(false);
+              },
+              () => setCopyError(true),
+            )
+          }
+        >
+          {copied ? "Copied" : "Copy invite link"}
+        </Button>
+        {copyError && <p role="alert">Copy unavailable. Scan the QR code instead.</p>}
+        <small>One use · Expires in 10 minutes</small>
+      </section>
+    );
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <QrCode
@@ -102,6 +133,42 @@ function PhoneInvite({ connection, open }: { readonly connection: HcConnection; 
  * The one place to connect anything to this mesh (#2939): a phone or browser joins with an invite link and the
  * owner's approval; a computer joins with one command (#668) or from an invite it already holds (#2795).
  */
+function QuickAdd({ connection, open }: { connection: HcConnection; open: boolean }) {
+  const [install, setInstall] = useState(false);
+  const [attempt, retry] = useState(0);
+  const origin = mobileOrigin || location.origin;
+  return (
+    <>
+      {install ? (
+        <section className="invite-panel">
+          <QrCode
+            modules={qrModules(origin + "/")}
+            label="Install Dori Chat"
+            className="w-48 rounded-xl bg-white p-2"
+          />
+          <strong>Install on your phone</strong>
+          <p>
+            Connect to the same private network. Scan with Camera, then use Share → Add to Home Screen in Safari. Open
+            the new icon before pairing.
+          </p>
+          <Button onClick={() => setInstall(false)}>Ready to pair</Button>
+        </section>
+      ) : (
+        <>
+          <PhoneInvite key={attempt} connection={connection} open={open} />
+          <div className="flex justify-center gap-3 text-sm">
+            <button type="button" className="underline" onClick={() => setInstall(true)}>
+              Get the phone app
+            </button>
+            <button type="button" className="underline" onClick={() => retry((n) => n + 1)}>
+              New invite
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
 export function ConnectDeviceDialog({ open, tab = "phone", onClose, connection, machines }: ConnectDeviceDialogProps) {
   const [shown, setShown] = useState<ConnectDeviceTab>(tab);
   // Each opening starts on the kind it was opened for; a switch made while it is open stays until it closes.
@@ -119,15 +186,23 @@ export function ConnectDeviceDialog({ open, tab = "phone", onClose, connection, 
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      title="Connect a device"
-      description="One invite for a phone, a browser, a computer or an AI agent. A phone or browser waits for your approval."
+      title={chatApp ? "Add device" : "Connect a device"}
+      description={
+        chatApp
+          ? undefined
+          : "One invite for a phone, a browser, a computer or an AI agent. A phone or browser waits for your approval."
+      }
       className={compact ? SHEET_CLASS : "w-[min(36rem,calc(100%-2rem))]"}
       actions={<Button onClick={onClose}>Done</Button>}
     >
       <div className="flex flex-col gap-5">
         <SegmentedControl label="What to connect" options={KINDS} value={shown} onValueChange={setShown} />
         {shown === "phone" ? (
-          <PhoneInvite connection={connection} open={open} />
+          chatApp ? (
+            <QuickAdd connection={connection} open={open} />
+          ) : (
+            <PhoneInvite connection={connection} open={open} />
+          )
         ) : shown === "computer" ? (
           <>
             <p className="max-w-measure text-prose text-muted-foreground">

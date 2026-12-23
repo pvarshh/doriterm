@@ -1,3 +1,5 @@
+import { Inbox } from "../chat/inbox.tsx";
+import { runParamsFor } from "./new-terminal.ts";
 import type { HcConnection } from "@doriface/client";
 import { phoneInspectorView } from "../inspector/phone-inspector.tsx";
 import { useCallback, useMemo, useState } from "react";
@@ -61,6 +63,7 @@ export function Workspace({ connection }: WorkspaceProps) {
 
 function WorkspaceScreen({ connection }: WorkspaceProps) {
   const workspace = useWorkspaceState(connection);
+
   const {
     attachedName,
     fed,
@@ -179,86 +182,108 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
                         drops={{ closing: closingSessions, kept }}
                         phone={narrow}
                       >
-                        {narrow ? (
-                          <PhoneShell
-                            connection={connection}
-                            terminals={sessions}
-                            ids={ids}
-                            open={phoneOpen}
-                            space={phoneSpace}
-                            panes={phonePanes}
-                            tabTitle={phoneTitle}
-                            // Back says where it goes: the space it was opened from, by name once the spaces are read (the chevron alone until then),
-                            // else the Spaces list when it was opened from there.
-                            backTo={
-                              phone.space === null
-                                ? phone.section === "spaces"
-                                  ? "Spaces"
-                                  : null
-                                : (listedSpace?.name ?? "")
-                            }
-                            onOpen={showOnPhone}
-                            onBack={phone.back}
-                            onLeave={() => phone.leave(null)}
-                            onSpaceBack={phone.backFromSpace}
-                            pushed={phone.pushed}
-                            terminalPushed={phone.terminalPushed}
-                            section={phone.section}
-                            onSection={phone.showSection}
-                            onNew={newTab}
-                            newDisabled={newDisabled}
-                            onNewInSpace={newTabIn}
-                            onCloseTab={phoneTabClose(workspace, route, closingActions, spaces, sessions)}
-                            sheet={phone.sheet}
-                            onSheet={phone.showSheet}
-                            folder={phone.folder}
-                            file={phone.file}
-                            onFolder={phone.showFolder}
-                            onFile={openOnPhone}
-                            recent={phoneRecent}
-                            changes={phone.changes}
-                            panel={phone.panel}
-                            onOpenPanel={phone.showPanel}
-                            layout={layout}
-                            panelActions={panelActions}
-                            onSpaceTab={phone.showSpaceTab}
-                            onSplit={splitBelow}
-                            changesView={phoneInspectorView({
-                              tab: "changes",
-                              space: listedSpace,
-                              machine: phoneUi,
-                              connection,
-                              openPanel: layout.openPanel,
-                              onBack: phone.back,
-                            })}
-                            onPalette={onPalette}
-                            onSession={onSession}
-                          />
-                        ) : (
-                          <DesktopShell
-                            connection={connection}
-                            terminals={sessions}
-                            ids={ids}
-                            loaded={fed.loaded}
-                            layout={layout}
-                            spaceKeys={spaceKeys}
-                            onSelectSpace={selectSpace}
-                            onNew={newTab}
-                            newDisabled={newDisabled}
-                            onNewAgent={(template) => newTerminal(template)}
-                            onNewSpace={() => runs.start({}, inNewSpace)}
-                            onSplit={split}
-                            onCloseTab={closeTab}
-                            onCloseTabs={closeTabs}
-                            onClosePane={closePane}
-                            closeWaiting={holding}
-                            onEnd={onEnd}
-                            onPalette={onPalette}
-                            // Asked from the palette's own Open file row, the palette closes as that row runs: files mode follows it.
-                            onQuickOpen={(mode) => queueMicrotask(() => setPalette(mode))}
-                            onSession={onSession}
-                          />
-                        )}
+                        <Inbox
+                          {...{
+                            connection,
+                            sessions,
+                            narrow,
+                            loaded: fed.loaded,
+                            disabled: newDisabled,
+                            active: inView,
+                            open: (address: string) => {
+                              void opened(address);
+                            },
+                            back: () => phone.leave(null),
+                            connect: () => machines.openConnect(),
+                            start: (near: (typeof sessions)[number] | undefined) =>
+                              runs.start({
+                                ...runParamsFor(near),
+                                argv: ["/bin/zsh", "-lic", "codex"],
+                                name: "chat-" + crypto.randomUUID().slice(0, 8),
+                              }),
+                          }}
+                        >
+                          {narrow ? (
+                            <PhoneShell
+                              connection={connection}
+                              terminals={sessions}
+                              ids={ids}
+                              open={phoneOpen}
+                              space={phoneSpace}
+                              panes={phonePanes}
+                              tabTitle={phoneTitle}
+                              // Back says where it goes: the space it was opened from, by name once the spaces are read (the chevron alone until then),
+                              // else the Spaces list when it was opened from there.
+                              backTo={
+                                phone.space === null
+                                  ? phone.section === "spaces"
+                                    ? "Spaces"
+                                    : null
+                                  : (listedSpace?.name ?? "")
+                              }
+                              onOpen={showOnPhone}
+                              onBack={phone.back}
+                              onLeave={() => phone.leave(null)}
+                              onSpaceBack={phone.backFromSpace}
+                              pushed={phone.pushed}
+                              terminalPushed={phone.terminalPushed}
+                              section={phone.section}
+                              onSection={phone.showSection}
+                              onNew={newTab}
+                              newDisabled={newDisabled}
+                              onNewInSpace={newTabIn}
+                              onCloseTab={phoneTabClose(workspace, route, closingActions, spaces, sessions)}
+                              sheet={phone.sheet}
+                              onSheet={phone.showSheet}
+                              folder={phone.folder}
+                              file={phone.file}
+                              onFolder={phone.showFolder}
+                              onFile={openOnPhone}
+                              recent={phoneRecent}
+                              changes={phone.changes}
+                              panel={phone.panel}
+                              onOpenPanel={phone.showPanel}
+                              layout={layout}
+                              panelActions={panelActions}
+                              onSpaceTab={phone.showSpaceTab}
+                              onSplit={splitBelow}
+                              changesView={phoneInspectorView({
+                                tab: "changes",
+                                space: listedSpace,
+                                machine: phoneUi,
+                                connection,
+                                openPanel: layout.openPanel,
+                                onBack: phone.back,
+                              })}
+                              onPalette={onPalette}
+                              onSession={onSession}
+                            />
+                          ) : (
+                            <DesktopShell
+                              connection={connection}
+                              terminals={sessions}
+                              ids={ids}
+                              loaded={fed.loaded}
+                              layout={layout}
+                              spaceKeys={spaceKeys}
+                              onSelectSpace={selectSpace}
+                              onNew={newTab}
+                              newDisabled={newDisabled}
+                              onNewAgent={(template) => newTerminal(template)}
+                              onNewSpace={() => runs.start({}, inNewSpace)}
+                              onSplit={split}
+                              onCloseTab={closeTab}
+                              onCloseTabs={closeTabs}
+                              onClosePane={closePane}
+                              closeWaiting={holding}
+                              onEnd={onEnd}
+                              onPalette={onPalette}
+                              // Asked from the palette's own Open file row, the palette closes as that row runs: files mode follows it.
+                              onQuickOpen={(mode) => queueMicrotask(() => setPalette(mode))}
+                              onSession={onSession}
+                            />
+                          )}
+                        </Inbox>
                       </SpaceClose>
                     </SpaceRename>
                   </SessionContext>
