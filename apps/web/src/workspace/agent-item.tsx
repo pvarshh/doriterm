@@ -1,3 +1,4 @@
+import { Avatar, faceFor } from "../chat/persona.tsx";
 import {
   AgentCard,
   AgentFold,
@@ -126,8 +127,16 @@ export const AgentItem = memo(function AgentItem({
         }),
   };
   // The card draws its fold inside, at its foot, so it keeps no fold column left of it.
+  const phoneAgent =
+    card && agent.kind === "codex" ? { ...agent, kind: "", icon: <Avatar face={faceFor(agent.id)} /> } : agent;
   const row = card ? (
-    <AgentCard {...shared} disclosure={false} footRoom={foldCount > 0} compactBlocked={compactBlocked} />
+    <AgentCard
+      {...shared}
+      agent={phoneAgent}
+      disclosure={false}
+      footRoom={foldCount > 0}
+      compactBlocked={compactBlocked}
+    />
   ) : (
     <AgentRow
       {...shared}

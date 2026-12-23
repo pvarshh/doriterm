@@ -1,3 +1,5 @@
+import { Avatar, faceFor } from "../chat/persona.tsx";
+import { agentKind } from "./agent-kind.ts";
 import { Sheet, StatusIndicator, STATUS_LABEL, statusRank, Input } from "@doriface/ui";
 import { ChevronRight, Monitor, Pin, PanelsTopLeft, Terminal, Search } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -40,6 +42,7 @@ function useLiveTabs({ terminals, host }: Props) {
       const label = place?.label ?? "";
       return {
         address,
+        face: agentKind(session) === "codex" ? faceFor(address) : null,
         offline: session.offline === true,
         time: session.status_ms ?? session.created_ms,
         folder: (session.foreground?.cwd ?? session.cwd)?.split("/").at(-1),
@@ -66,6 +69,7 @@ export function PhoneLiveTabs(props: Props & { readonly query: string }) {
   const filtered = tabs.filter((t) => {
     const text = [
       t.name,
+      t.face?.name,
       t.machine,
       t.space,
       t.title,
@@ -131,17 +135,21 @@ export function PhoneLiveTabs(props: Props & { readonly query: string }) {
           <div className="phone-tab-list">
             {rows.map((t) => (
               <button type="button" key={t.address} onClick={() => props.onOpen(t.address)}>
-                <span className="phone-state-icon" data-state={t.status}>
-                  {t.status === "idle" && !t.offline ? (
-                    <Terminal size={17} aria-hidden />
-                  ) : (
-                    <StatusIndicator status={t.status} decorative />
-                  )}
-                </span>
+                {t.face ? (
+                  <Avatar face={t.face} size={38} />
+                ) : (
+                  <span className="phone-state-icon" data-state={t.status}>
+                    {t.status === "idle" && !t.offline ? (
+                      <Terminal size={17} aria-hidden />
+                    ) : (
+                      <StatusIndicator status={t.status} decorative />
+                    )}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate">{t.name}</strong>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {[t.space, t.detail || (t.folder === t.space ? null : t.folder) || t.address]
+                    {[t.face?.name, t.space, t.detail || (t.folder === t.space ? null : t.folder) || t.address]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>

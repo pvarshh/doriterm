@@ -1,4 +1,5 @@
-import { Check, ChevronDown, Copy, FileDiff, Sparkles } from "lucide-react";
+import { Avatar, type Persona } from "./persona.tsx";
+import { Check, ChevronDown, Copy, FileDiff } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import type { ReadImage } from "../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
@@ -41,10 +42,12 @@ export function Thumbnail({ file }: { readonly file: File }) {
 
 export const Bubble = memo(function Bubble({
   message,
+  face,
   path,
   readImage,
   files,
 }: {
+  readonly face: Persona;
   readonly message: Message;
   readonly path: string;
   readonly readImage: ReadImage;
@@ -60,8 +63,7 @@ export const Bubble = memo(function Bubble({
     <article className={mine ? "chat-mine" : "chat-other"} aria-label={mine ? "You" : "Codex"}>
       {!mine ? (
         <div className="chat-by">
-          <Sparkles size={16} aria-hidden />
-          Codex <time>{clock}</time>
+          <Avatar face={face} size={30} /> <span className="face-name">{face.name}</span> <time>{clock}</time>
           <button
             type="button"
             aria-label={copied ? "Copied" : "Copy reply"}

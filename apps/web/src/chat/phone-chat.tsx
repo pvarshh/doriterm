@@ -1,3 +1,4 @@
+import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
 import { ArrowDown, ArrowUp, ImagePlus, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import { currentCodex, transcript, type Message } from "./conversation.ts";
 import { Bubble, Thumbnail } from "./messages.tsx";
 
 interface Props {
+  readonly face: Persona;
   readonly terminal: Session;
   readonly connection: HcConnection;
   readonly voice: Voice;
@@ -98,7 +100,7 @@ function draftMap(connection: HcConnection) {
 }
 
 export default function PhoneChat(props: Props) {
-  const { connection, terminal, voice, inset, title, disabled } = props;
+  const { connection, terminal, voice, inset, title, disabled, face } = props;
   const { address, cwd } = terminal;
   const id = address + "#" + terminal.created_ms;
   const [draft, setDraft] = useState(() => draftMap(connection).get(id) ?? "");
@@ -206,7 +208,7 @@ export default function PhoneChat(props: Props) {
     : undefined;
   const busy = terminal.status?.state === "working";
   return (
-    <div className="chat-phone" style={{ marginBottom: inset }}>
+    <div className="chat-phone" style={{ ...theme(face), marginBottom: inset }}>
       <ApprovalOverlay
         connection={connection}
         terminal={terminal}
@@ -241,6 +243,7 @@ export default function PhoneChat(props: Props) {
                   ) : null}
                   {messages.slice(-limit).map((m, i) => (
                     <Bubble
+                      face={face}
                       key={m.time + "-" + i}
                       message={echo === m && pending ? { ...m, text: pending.text } : m}
                       files={echo === m ? pending?.files : undefined}
@@ -261,6 +264,7 @@ export default function PhoneChat(props: Props) {
                   ) : null}
                   {pending && !echo ? (
                     <Bubble
+                      face={face}
                       message={{ role: "user", text: pending.text, time: "" }}
                       files={pending.files}
                       path=""
@@ -330,7 +334,9 @@ export default function PhoneChat(props: Props) {
           ref={field}
           rows={1}
           aria-label="Message Codex"
-          placeholder={waiting ? "Respond to the request first" : disabled ? "Session unavailable" : "Message Codex…"}
+          placeholder={
+            waiting ? "Respond to the request first" : disabled ? "Session unavailable" : "Message " + face.name + "…"
+          }
           value={draft}
           disabled={disabled || sending}
           onChange={(e) => update(e.target.value)}
@@ -366,7 +372,7 @@ export default function PhoneChat(props: Props) {
           <span className="chat-status">
             {sending ? "Sending…" : waiting ? "Needs you" : busy ? "Working" : disabled ? "Unavailable" : "Codex"}
           </span>
-          {voice.state.kind === "idle" && !locked ? <DictateButton voice={voice} target={title} /> : null}
+          {voice.state.kind === "idle" && !locked ? <DictateButton prominent voice={voice} target={title} /> : null}
           <button
             type="submit"
             className="chat-send"

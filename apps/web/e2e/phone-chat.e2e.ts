@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test, expect } from "./fixtures.ts";
 import { PHONE } from "./phone-key-bar.ts";
 import { hcOn } from "./machine-switch.ts";
-import { endAgent } from "./agents.ts";
+import { endAgent, startShell } from "./agents.ts";
 import { startAskingAgent } from "./approval-agent.ts";
 import { atRest } from "./at-rest.ts";
 
@@ -14,8 +14,10 @@ test("Codex phone chat renders history, code and patches, sends to the same sess
 }, info) => {
   const speech = await stubSpeech(page);
   const address = startChat("host");
+  const shell = startShell("machine", "another-shell");
   try {
     await page.goto("/");
+    await expect(page.locator("[data-card-tile] .bot-face").first()).toBeVisible({ timeout: 12000 });
     await page.getByRole("button", { name: /All terminals/ }).click();
     await page
       .locator(".phone-directory")
@@ -30,7 +32,16 @@ test("Codex phone chat renders history, code and patches, sends to the same sess
     await expect(page.locator(".chat-patch pre")).toBeVisible();
     await atRest(page);
     await page.screenshot({ path: info.outputPath("conversation.png"), scale: "css" });
-    await page.getByRole("button", { name: /^Dictate into/ }).click();
+    await page.getByRole("button", { name: /Change persona/ }).click();
+    await page.getByRole("button", { name: "Mochi", exact: true }).click();
+    await expect(box).toHaveAttribute("placeholder", "Message Mochi…");
+    await page.getByRole("button", { name: "Find a terminal" }).click();
+    await expect(page.locator(".phone-directory").getByRole("button", { name: /Mochi/ })).toBeVisible();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.locator(".chat-by .face-name").first()).toHaveText("Mochi");
+    const voice = page.getByRole("button", { name: /^Dictate into/ });
+    await expect(voice).toHaveText("Voice");
+    await voice.click();
     await page.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(page.getByText(/Listening ·/).first()).toBeVisible();
     await speech.say(["Could you check this screenshot?", false]);
@@ -49,8 +60,12 @@ test("Codex phone chat renders history, code and patches, sends to the same sess
     await expect(page.locator('[data-terminal="' + address + '"]')).toBeVisible();
     await page.getByRole("button", { name: "Chat", exact: true }).click();
     await expect(box).toHaveValue("Draft for this conversation");
+    await expect(box).toHaveAttribute("placeholder", "Message Mochi…");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Change persona, Mochi" })).toBeVisible();
   } finally {
     endAgent("host", address);
+    endAgent("machine", shell);
   }
 });
 

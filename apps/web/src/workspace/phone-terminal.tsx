@@ -1,3 +1,4 @@
+import { faceFor, PersonaPicker, theme } from "../chat/persona.tsx";
 import { ChevronLeft, MessageCircle, SquareTerminal } from "lucide-react";
 import { agentKind } from "./agent-kind.ts";
 import { PhoneReader } from "./phone-reader.tsx";
@@ -83,6 +84,8 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
   const { browsing, ended, offline } = sessionState;
   const speech = usePhoneVoice(props.dictate, offline || ended || browsing);
   const keyboard = usePhoneKeyboard(scope, sessionState, speech.dictating);
+  const [choice, setChoice] = useState<{ address: string; face: ReturnType<typeof faceFor> }>();
+  const face = choice?.address === terminal.address ? choice.face : faceFor(terminal.address);
   const canChat = agentKind(terminal) === "codex" && panes.length <= 1;
   const [raw, setRaw] = useState(false);
   const chat = canChat && !raw && !browsing;
@@ -111,10 +114,15 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
         {/* With no room for both, the terminal takes the header's place until the keyboard closes (#4745). */}
         {chat ? (
           <>
-            <header data-phone-top className="chat-header">
+            <header data-phone-top className="chat-header" style={theme(face)}>
               <button type="button" aria-label="Back to sessions" onClick={back}>
                 <ChevronLeft size={23} />
               </button>
+              <PersonaPicker
+                address={terminal.address}
+                face={face}
+                select={(next) => setChoice({ address: terminal.address, face: next })}
+              />
               <div className="min-w-0 flex-1">
                 <h1 className="truncate">{(props.tabTitle || sessionState.title).replace(/ \| [^|]+$/, "")}</h1>
                 <p className="truncate">
@@ -142,6 +150,7 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
             >
               <Suspense fallback={<p className="chat-note">Opening chat…</p>}>
                 <PhoneChat
+                  face={face}
                   key={sessionKeyOf(terminal)}
                   terminal={terminal}
                   connection={connection}
