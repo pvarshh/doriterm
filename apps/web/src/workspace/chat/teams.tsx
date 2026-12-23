@@ -1,3 +1,7 @@
+import { Markdown } from "./messages.tsx";
+import { ChatLinks } from "./chat-links.tsx";
+import { machineOf } from "../model.ts";
+import { Suspense } from "react";
 import { FormatBar, SaveMessage } from "./workspace.tsx";
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
@@ -32,6 +36,7 @@ import { Avatar, type Persona } from "./persona.tsx";
 import type { Session } from "../model.ts";
 
 type Agent = { t: Session; title: string; face: Persona; status: string };
+const noImage = async () => null;
 const prefix = "dori.team.";
 function memberships(agents: Agent[]) {
   const groups = new Map<string, string>();
@@ -603,39 +608,57 @@ export function Teams({
                         </span>
                       </div>
                     )}
-                    {run?.entries.map((line, i) => (
-                      <div key={i} data-kind={line.kind} data-index={i} data-focused={focus === i}>
-                        <Sender face={faces.get(line.from)} name={line.from} />
-                        <section>
-                          <strong>
-                            {line.from}
-                            {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
-                            {line.at && (
-                              <time>
-                                {new Date(line.at).toLocaleString(undefined, {
-                                  hour: "numeric",
-                                  minute: "2-digit",
-                                })}
-                              </time>
+                    {run?.entries.map((line, i) => {
+                      const sender =
+                        members[names.indexOf(line.from)] ?? (line.from === "You" ? members[0] : undefined);
+                      const root = sender?.t.cwd ?? "";
+                      const body = /https?:\/\/|mailto:|\]\(/i.test(line.body) ? (
+                        <ChatLinks
+                          connection={connection}
+                          root={root}
+                          on={sender ? (machineOf(sender.t.address) ?? null) : null}
+                        >
+                          <Suspense fallback={line.body}>
+                            <Markdown path={root + "/chat.md"} text={line.body} readImage={noImage} fullWidth />
+                          </Suspense>
+                        </ChatLinks>
+                      ) : (
+                        line.body
+                      );
+                      return (
+                        <div key={i} data-kind={line.kind} data-index={i} data-focused={focus === i}>
+                          <Sender face={faces.get(line.from)} name={line.from} />
+                          <section>
+                            <strong>
+                              {line.from}
+                              {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
+                              {line.at && (
+                                <time>
+                                  {new Date(line.at).toLocaleString(undefined, {
+                                    hour: "numeric",
+                                    minute: "2-digit",
+                                  })}
+                                </time>
+                              )}
+                              <SaveMessage message={{ from: line.from, body: line.body, time: String(line.at ?? i) }} />
+                            </strong>
+                            {line.kind === "review" ? (
+                              <details>
+                                <summary>Shared a report for review</summary>
+                                {body}
+                              </details>
+                            ) : line.body.length > 250 && line.kind !== "answer" ? (
+                              <details>
+                                <summary>{line.body.slice(0, 110)}…</summary>
+                                {body}
+                              </details>
+                            ) : (
+                              <div>{body}</div>
                             )}
-                            <SaveMessage message={{ from: line.from, body: line.body, time: String(line.at ?? i) }} />
-                          </strong>
-                          {line.kind === "review" ? (
-                            <details>
-                              <summary>Shared a report for review</summary>
-                              {line.body}
-                            </details>
-                          ) : line.body.length > 250 && line.kind !== "answer" ? (
-                            <details>
-                              <summary>{line.body.slice(0, 110)}…</summary>
-                              {line.body}
-                            </details>
-                          ) : (
-                            <p>{line.body}</p>
-                          )}
-                        </section>
-                      </div>
-                    ))}
+                          </section>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : null}
                 {issue && <p role="alert">{issue}</p>}

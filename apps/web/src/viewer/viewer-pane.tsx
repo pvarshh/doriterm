@@ -18,12 +18,25 @@ type Shown =
   | ({ readonly phase: "done"; readonly on: string | null } & FileRead)
   | { readonly phase: "failed"; readonly reason: string };
 
-function useFile(connection: HcConnection, path: string, on: string | null, attempt: number, fallback: boolean): Shown {
+function useFile(
+  connection: HcConnection,
+  path: string,
+  on: string | null,
+  attempt: number,
+  fallback: boolean,
+  containedRoot?: string,
+): Shown {
   const [shown, setShown] = useState<Shown>({ phase: "reading" });
   useEffect(() => {
     let current = true;
     setShown({ phase: "reading" });
-    readViewerFile(connection, path, on, fallback).then(
+    const request = containedRoot
+      ? readContainedFile(connection, path, on, { kind: "folder", folder: containedRoot }).then((result) => ({
+          ...result,
+          on,
+        }))
+      : readViewerFile(connection, path, on, fallback);
+    request.then(
       (read) => current && setShown({ phase: "done", ...read }),
       (error: unknown) =>
         current && setShown({ phase: "failed", reason: error instanceof Error ? error.message : String(error) }),
@@ -31,7 +44,7 @@ function useFile(connection: HcConnection, path: string, on: string | null, atte
     return () => {
       current = false;
     };
-  }, [connection, path, on, attempt, fallback]);
+  }, [connection, path, on, attempt, fallback, containedRoot]);
   return shown;
 }
 
@@ -184,15 +197,17 @@ export function ViewerPane({
   path,
   on,
   control,
+  containedRoot,
 }: {
   readonly connection: HcConnection;
   readonly kind: ViewerKind;
   readonly path: string;
   readonly on: string | null;
   readonly control: ViewerControl;
+  readonly containedRoot?: string;
 }) {
   const [attempt, setAttempt] = useState(0);
-  const shown = useFile(connection, path, on, attempt, control.state?.root === undefined);
+  const shown = useFile(connection, path, on, attempt, control.state?.root === undefined, containedRoot);
   const effectiveOn = shown.phase === "done" ? shown.on : on;
   const system = useSystemOpen(connection, effectiveOn);
   const where = `${effectiveOn ?? "local"}:${path}`;

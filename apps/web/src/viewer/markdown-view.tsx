@@ -1,3 +1,5 @@
+import { useChatFileLink } from "../workspace/chat/chat-links.tsx";
+import { openTerminalLink } from "../desktop/bridge.ts";
 import { File as PierreFile } from "@pierre/diffs";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CODE_CLASS, CODE_OPTIONS } from "../code/code-theme.ts";
@@ -79,15 +81,6 @@ function loadImages(root: HTMLElement, path: string, readImage: ReadImage): () =
   };
 }
 
-/** A link inside the preview never moves the app: a web or mail link opens outside it, a file link does nothing yet. */
-function onLink(event: MouseEvent): void {
-  event.preventDefault();
-  const link = event.currentTarget;
-  if (!(link instanceof Element)) return;
-  const href = link.getAttribute("href") ?? "";
-  if (isExternal(href)) window.open(href, "_blank", "noopener,noreferrer");
-}
-
 /** A Markdown file rendered: headings, lists, tables, links, images beside it, and code fences highlighted by Pierre. */
 export default function MarkdownView({
   path,
@@ -110,13 +103,25 @@ export default function MarkdownView({
       current = false;
     };
   }, [text]);
+  const openFile = useChatFileLink();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (html === null) return;
+    function onLink(event: MouseEvent) {
+      event.preventDefault();
+      const link = event.currentTarget;
+      if (!(link instanceof HTMLAnchorElement)) return;
+      const href = link.getAttribute("href");
+      if (!href) return;
+      if (isExternal(href)) return openTerminalLink(href);
+      if (href.startsWith("#") || href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return;
+      const file = besideFile(path, href);
+      if (file) openFile?.(file);
+    }
     const links = ref.current?.querySelectorAll("a");
     links?.forEach((link) => link.addEventListener("click", onLink));
     return () => links?.forEach((link) => link.removeEventListener("click", onLink));
-  }, [html]);
+  }, [html, path, openFile]);
   useEffect(() => {
     const root = ref.current;
     if (root === null || html === null) return;

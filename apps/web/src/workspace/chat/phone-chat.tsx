@@ -1,3 +1,4 @@
+import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
 import { FormatBar } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
@@ -264,226 +265,236 @@ export default function PhoneChat(props: Props) {
     : undefined;
   const busy = terminal.status?.state === "working";
   return (
-    <div className="chat-phone" style={{ ...theme(face), marginBottom: inset }}>
-      <ApprovalOverlay
-        connection={connection}
-        terminal={terminal}
-        output={(below) => (
-          <>
-            <div className="chat-scroll-wrap">
-              <div
-                className="chat-scroll"
-                ref={feed}
-                onScroll={(e) => {
-                  const box = e.currentTarget;
-                  follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 68;
-                  setAway(!follow.current);
-                }}
-              >
-                <div ref={stack} className="chat-stack">
-                  {messages.length > limit ? (
-                    <button
-                      type="button"
-                      className="chat-earlier"
-                      onClick={() => {
-                        const box = feed.current;
-                        const height = box?.scrollHeight ?? 0;
-                        setLimit((n) => n + 16);
-                        requestAnimationFrame(() => {
-                          if (box) box.scrollTop += box.scrollHeight - height;
-                        });
-                      }}
-                    >
-                      Earlier messages
-                    </button>
-                  ) : null}
-                  {messages.slice(-limit).map((m, i) => (
-                    <Bubble
-                      face={face}
-                      key={m.time + "-" + i}
-                      message={echo === m && pending ? { ...m, text: pending.text } : m}
-                      files={echo === m ? pending?.files : undefined}
-                      path={cwd + "/chat.md"}
-                      readImage={readImage}
-                    />
-                  ))}
-                  {!messages.length && screen === null && !error ? (
-                    <div role="status" aria-label="Opening conversation" className="chat-loading">
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                  ) : null}
-                  {screen !== null && chatApp && !messages.length ? (
-                    <div className="chat-preview">
-                      <div>
-                        <span role="status">Waiting for chat history</span>
-                        <button type="button" onClick={() => refresh((n) => n + 1)}>
-                          Retry
-                        </button>
-                      </div>
-                      {screen && <pre>{screen.trim().split("\n").slice(-24).join("\n")}</pre>}
-                    </div>
-                  ) : screen !== null && !chatApp ? (
-                    <details className="chat-output" open={!chatApp && !waiting}>
-                      <summary>Live terminal output</summary>
-                      <pre>{screen || "Waiting for output…"}</pre>
-                    </details>
-                  ) : null}
-                  {pending && !echo ? (
-                    <Bubble
-                      face={face}
-                      message={{ role: "user", text: pending.text, time: "" }}
-                      files={pending.files}
-                      path=""
-                      readImage={readImage}
-                    />
-                  ) : null}
-                  {busy ? (
-                    <div role="status" className="chat-progress">
-                      <span />
-                      {terminal.status?.msg || "Working…"}
-                    </div>
-                  ) : null}
-                  {error ? (
-                    <button type="button" className="chat-earlier" onClick={() => refresh((n) => n + 1)}>
-                      Couldn’t refresh · Retry
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-              {away ? (
-                <button className="chat-down" aria-label="Latest message" type="button" onClick={bottom}>
-                  <ArrowDown size={19} />
-                </button>
-              ) : null}
-            </div>
-            {below}
-          </>
-        )}
-      />
-      {problem ? (
-        <p className="chat-note" role="alert">
-          {problem}
-        </p>
-      ) : null}
-      <form
-        className="chat-compose"
-        data-recording={recording || undefined}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        {files.length ? (
-          <div className="chat-attachments">
-            {files.map((file, i) => (
-              <button
-                type="button"
-                disabled={sending}
-                key={i}
-                aria-label={"Remove " + file.name}
-                onClick={() => setFiles(files.filter((_, index) => index !== i))}
-              >
-                <Thumbnail file={file} />
-                <X size={16} />
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {recording &&
-        (voice.state.kind === "listening" || voice.state.kind === "transcribing" || voice.state.kind === "ready") ? (
-          <Recording voice={voice} insert={(text) => update([draft, text].filter(Boolean).join(" "))} />
-        ) : (
-          <>
-            {" "}
-            {voice.state.kind !== "idle" ? (
-              <VoiceDock
-                voice={voice}
-                target={title}
-                onType={(text) => update([draft, text].filter(Boolean).join(" "))}
-                onClose={() => field.current?.focus()}
-              />
-            ) : null}
-            <div hidden={recording} className="compose-fields">
-              {" "}
-              {chatApp && (
-                <FormatBar expanded={window.matchMedia("(min-width: 800px)").matches} field={field} change={update} />
-              )}
-              <textarea
-                ref={field}
-                rows={1}
-                aria-label="Message Codex"
-                placeholder={
-                  waiting
-                    ? "Respond to the request first"
-                    : disabled
-                      ? "Session unavailable"
-                      : "Message " + face.name + "…"
-                }
-                value={draft}
-                disabled={disabled || sending}
-                onChange={(e) => update(e.target.value)}
-                onPaste={(e) => {
-                  const pasted = [...e.clipboardData.files];
-                  if (pasted.length) {
-                    e.preventDefault();
-                    attach(pasted);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    (e.metaKey ||
-                      e.ctrlKey ||
-                      (chatApp && !e.shiftKey && window.matchMedia("(pointer:fine)").matches)) &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault();
-                    void submit();
-                  }
-                }}
-              />
-              <div className="chat-actions">
-                <input
-                  hidden
-                  type="file"
-                  multiple
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  ref={input}
-                  onChange={(e) => {
-                    attach([...(e.target.files ?? [])]);
-                    e.target.value = "";
+    <ChatLinks connection={connection} on={on} root={cwd ?? ""}>
+      <div className="chat-phone" style={{ ...theme(face), marginBottom: inset }}>
+        <ApprovalOverlay
+          connection={connection}
+          terminal={terminal}
+          output={(below) => (
+            <>
+              <div className="chat-scroll-wrap">
+                <div
+                  className="chat-scroll"
+                  ref={feed}
+                  onScroll={(e) => {
+                    const box = e.currentTarget;
+                    follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 68;
+                    setAway(!follow.current);
                   }}
-                />
+                >
+                  <div ref={stack} className="chat-stack">
+                    {messages.length > limit ? (
+                      <button
+                        type="button"
+                        className="chat-earlier"
+                        onClick={() => {
+                          const box = feed.current;
+                          const height = box?.scrollHeight ?? 0;
+                          setLimit((n) => n + 16);
+                          requestAnimationFrame(() => {
+                            if (box) box.scrollTop += box.scrollHeight - height;
+                          });
+                        }}
+                      >
+                        Earlier messages
+                      </button>
+                    ) : null}
+                    {messages.slice(-limit).map((m, i) => (
+                      <Bubble
+                        face={face}
+                        key={m.time + "-" + i}
+                        message={echo === m && pending ? { ...m, text: pending.text } : m}
+                        files={echo === m ? pending?.files : undefined}
+                        path={cwd + "/chat.md"}
+                        readImage={readImage}
+                      />
+                    ))}
+                    {!messages.length && screen === null && !error ? (
+                      <div role="status" aria-label="Opening conversation" className="chat-loading">
+                        <i />
+                        <i />
+                        <i />
+                      </div>
+                    ) : null}
+                    {screen !== null && chatApp && !messages.length ? (
+                      <div className="chat-preview">
+                        <div>
+                          <span role="status">Waiting for chat history</span>
+                          <button type="button" onClick={() => refresh((n) => n + 1)}>
+                            Retry
+                          </button>
+                        </div>
+                        {screen && <pre>{screen.trim().split("\n").slice(-24).join("\n")}</pre>}
+                      </div>
+                    ) : screen !== null && !chatApp ? (
+                      <details className="chat-output" open={!chatApp && !waiting}>
+                        <summary>Live terminal output</summary>
+                        <pre>{screen || "Waiting for output…"}</pre>
+                      </details>
+                    ) : null}
+                    {pending && !echo ? (
+                      <Bubble
+                        face={face}
+                        message={{ role: "user", text: pending.text, time: "" }}
+                        files={pending.files}
+                        path=""
+                        readImage={readImage}
+                      />
+                    ) : null}
+                    {busy ? (
+                      <div role="status" className="chat-progress">
+                        <span />
+                        {terminal.status?.msg || "Working…"}
+                      </div>
+                    ) : null}
+                    {error ? (
+                      <button type="button" className="chat-earlier" onClick={() => refresh((n) => n + 1)}>
+                        Couldn’t refresh · Retry
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                {away ? (
+                  <button className="chat-down" aria-label="Latest message" type="button" onClick={bottom}>
+                    <ArrowDown size={19} />
+                  </button>
+                ) : null}
+              </div>
+              {below}
+            </>
+          )}
+        />
+        {problem ? (
+          <p className="chat-note" role="alert">
+            {problem}
+          </p>
+        ) : null}
+        <form
+          className="chat-compose"
+          data-recording={recording || undefined}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          {files.length ? (
+            <div className="chat-attachments">
+              {files.map((file, i) => (
                 <button
                   type="button"
-                  aria-label="Attach images"
-                  disabled={locked}
-                  onClick={() => input.current?.click()}
+                  disabled={sending}
+                  key={i}
+                  aria-label={"Remove " + file.name}
+                  onClick={() => setFiles(files.filter((_, index) => index !== i))}
                 >
-                  <Plus size={21} />
+                  <Thumbnail file={file} />
+                  <X size={16} />
                 </button>
-                <span className="chat-status">
-                  {sending ? "Sending…" : waiting ? "Needs you" : busy ? "Working" : disabled ? "Unavailable" : "Codex"}
-                </span>
-                {voice.state.kind === "idle" && !locked ? (
-                  <DictateButton prominent voice={voice} target={title} />
-                ) : null}
-                <button
-                  type="submit"
-                  className="chat-send"
-                  aria-label="Send message"
-                  disabled={locked || (!draft.trim() && !files.length)}
-                >
-                  <SendHorizontal size={18} strokeWidth={2} />
-                </button>
-              </div>
+              ))}
             </div>
-          </>
-        )}{" "}
-      </form>
-    </div>
+          ) : null}
+          {recording &&
+          (voice.state.kind === "listening" || voice.state.kind === "transcribing" || voice.state.kind === "ready") ? (
+            <Recording voice={voice} insert={(text) => update([draft, text].filter(Boolean).join(" "))} />
+          ) : (
+            <>
+              {" "}
+              {voice.state.kind !== "idle" ? (
+                <VoiceDock
+                  voice={voice}
+                  target={title}
+                  onType={(text) => update([draft, text].filter(Boolean).join(" "))}
+                  onClose={() => field.current?.focus()}
+                />
+              ) : null}
+              <div hidden={recording} className="compose-fields">
+                {" "}
+                {chatApp && (
+                  <FormatBar expanded={window.matchMedia("(min-width: 800px)").matches} field={field} change={update} />
+                )}
+                <textarea
+                  ref={field}
+                  rows={1}
+                  aria-label="Message Codex"
+                  placeholder={
+                    waiting
+                      ? "Respond to the request first"
+                      : disabled
+                        ? "Session unavailable"
+                        : "Message " + face.name + "…"
+                  }
+                  value={draft}
+                  disabled={disabled || sending}
+                  onChange={(e) => update(e.target.value)}
+                  onPaste={(e) => {
+                    const pasted = [...e.clipboardData.files];
+                    if (pasted.length) {
+                      e.preventDefault();
+                      attach(pasted);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      (e.metaKey ||
+                        e.ctrlKey ||
+                        (chatApp && !e.shiftKey && window.matchMedia("(pointer:fine)").matches)) &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      void submit();
+                    }
+                  }}
+                />
+                <div className="chat-actions">
+                  <input
+                    hidden
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    ref={input}
+                    onChange={(e) => {
+                      attach([...(e.target.files ?? [])]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Attach images"
+                    disabled={locked}
+                    onClick={() => input.current?.click()}
+                  >
+                    <Plus size={21} />
+                  </button>
+                  <span className="chat-status">
+                    {sending
+                      ? "Sending…"
+                      : waiting
+                        ? "Needs you"
+                        : busy
+                          ? "Working"
+                          : disabled
+                            ? "Unavailable"
+                            : "Codex"}
+                  </span>
+                  {voice.state.kind === "idle" && !locked ? (
+                    <DictateButton prominent voice={voice} target={title} />
+                  ) : null}
+                  <button
+                    type="submit"
+                    className="chat-send"
+                    aria-label="Send message"
+                    disabled={locked || (!draft.trim() && !files.length)}
+                  >
+                    <SendHorizontal size={18} strokeWidth={2} />
+                  </button>
+                </div>
+              </div>
+            </>
+          )}{" "}
+        </form>
+      </div>
+    </ChatLinks>
   );
 }
 

@@ -27,7 +27,7 @@ import { Check, ChevronDown, Copy, FileDiff } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
-const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
+export const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
 
 function Patch({ text }: { readonly text: string }) {
   const lines = text.split("\n");
@@ -124,7 +124,13 @@ export const Bubble = memo(function Bubble({
           {files?.map((file, i) => (
             <Thumbnail key={i} file={file} />
           ))}
-          {teamText(message.text)}
+          {/https?:\/\/|mailto:|\]\(/i.test(message.text) ? (
+            <Suspense fallback={teamText(message.text)}>
+              <Markdown text={teamText(message.text)} path={path} readImage={readImage} fullWidth />
+            </Suspense>
+          ) : (
+            teamText(message.text)
+          )}
         </div>
       ) : (
         <Suspense fallback={<div className="whitespace-pre-wrap">{message.text}</div>}>
