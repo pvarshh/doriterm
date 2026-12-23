@@ -25,7 +25,15 @@ for (const phone of [true, false])
         await expect(threads.locator(".thread-link")).toHaveCount(1, { timeout: 12000 });
         await expect(page.getByText("forward-hidden")).toHaveCount(0);
         await expect(page.locator(".inbox")).not.toContainText("build-box");
-        await threads.locator("button").first().click();
+        await page.getByRole("button", { name: "Teams", exact: true }).click();
+        await page.getByRole("button", { name: "New team" }).click();
+        await page.getByLabel("Team name").fill("Orbit lab");
+        await page.locator(".team-list input").first().check();
+        await page.getByRole("button", { name: "Save team" }).click();
+        await expect(page.getByRole("button", { name: "Orbit lab" })).toHaveAttribute("aria-pressed", "true");
+        await atRest(page);
+        await page.screenshot({ path: info.outputPath("teams.png"), scale: "css" });
+        await page.locator(".constellation button").first().click();
         await expect(page.getByText("one column on phones")).toBeVisible({ timeout: 12000 });
         await expect(page.locator(".chat-patch summary")).toBeVisible();
         await atRest(page);
@@ -40,10 +48,12 @@ for (const phone of [true, false])
         await expect(box).toBeVisible();
         await page.locator(".voice-pill").click();
         await page.getByRole("button", { name: "Allow", exact: true }).click();
-        await expect(page.getByText(/Listening ·/).first()).toBeVisible();
+        await expect(page.getByText("Listening").first()).toBeVisible();
         await speech.say(["Voice check", true]);
+        await atRest(page);
+        await page.screenshot({ path: info.outputPath("voice.png"), scale: "css" });
         await speech.end();
-        await page.getByRole("button", { name: /^Type into/ }).click();
+        await page.getByRole("button", { name: "Use transcript" }).click();
         await expect(box).toHaveValue("Voice check");
         await page.getByRole("button", { name: "Open raw terminal" }).click();
         await expect(page.getByRole("group", { name: /Mobile layout .* output/i }).first()).toBeVisible();
@@ -64,3 +74,37 @@ for (const phone of [true, false])
       }
     });
   });
+
+test("a team spans hosts, survives reload and opens the chosen member", async ({ page }) => {
+  test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Dori Chat build");
+  const a = startChat("host"),
+    b = startChat("machine");
+  try {
+    await page.goto("/");
+    const teams = page.getByRole("button", { name: "Teams", exact: true });
+    await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
+    await teams.click();
+    await page.getByRole("button", { name: "New team" }).click();
+    await page.getByLabel("Team name").fill("Launch");
+    await page.locator(".team-list input").first().check();
+    await page.locator(".team-list input").last().check();
+    await page.getByRole("button", { name: "Save team" }).click();
+    await expect(page.locator(".constellation button")).toHaveCount(2);
+    await page.reload();
+    await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
+    await teams.click();
+    await page.getByRole("button", { name: "Launch", exact: true }).click();
+    const nodes = page.locator(".constellation button");
+    await expect(nodes).toHaveCount(2);
+    await page.getByRole("button", { name: "Edit team" }).click();
+    await page.locator(".team-list input").first().uncheck();
+    await page.getByRole("button", { name: "Save team" }).click();
+    await expect(nodes).toHaveCount(1);
+    const title = await nodes.first().locator("strong").innerText();
+    await nodes.first().click();
+    await expect(page.locator(".inbox-chat h2").first()).toHaveText(title);
+  } finally {
+    endAgent("host", a);
+    endAgent("machine", b);
+  }
+});

@@ -1,7 +1,8 @@
+import { useNow } from "../workspace/use-now.ts";
 import { chatApp } from "./mode.ts";
 import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
-import { ArrowDown, ArrowUp, ImagePlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, X, Check, Square, AudioLines } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApprovalOverlay } from "../approval/approval-overlay.tsx";
 import { sendFiles } from "../terminal/file-send.ts";
@@ -165,7 +166,8 @@ export default function PhoneChat(props: Props) {
     [connection, cwd, on],
   );
   const waiting = terminal.status?.state === "blocked" || terminal.status?.state === "error";
-  const locked = disabled || waiting || sending;
+  const recording = chatApp && voice.state.kind !== "idle";
+  const locked = disabled || waiting || sending || recording;
   function attach(selected: readonly File[]) {
     const images = selected.filter((file) => /^image\/(png|jpeg|webp|gif)$/i.test(file.type) && file.size <= 8388608);
     setProblem(
@@ -300,16 +302,9 @@ export default function PhoneChat(props: Props) {
           {problem}
         </p>
       ) : null}
-      {voice.state.kind !== "idle" ? (
-        <VoiceDock
-          voice={voice}
-          target={title}
-          onType={(text) => update([draft, text].filter(Boolean).join(" "))}
-          onClose={() => field.current?.focus()}
-        />
-      ) : null}
       <form
         className="chat-compose"
+        data-recording={recording || undefined}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -331,59 +326,145 @@ export default function PhoneChat(props: Props) {
             ))}
           </div>
         ) : null}
-        <textarea
-          ref={field}
-          rows={1}
-          aria-label="Message Codex"
-          placeholder={
-            waiting ? "Respond to the request first" : disabled ? "Session unavailable" : "Message " + face.name + "…"
-          }
-          value={draft}
-          disabled={disabled || sending}
-          onChange={(e) => update(e.target.value)}
-          onPaste={(e) => {
-            const pasted = [...e.clipboardData.files];
-            if (pasted.length) {
-              e.preventDefault();
-              attach(pasted);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-        />
-        <div className="chat-actions">
-          <input
-            hidden
-            type="file"
-            multiple
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            ref={input}
-            onChange={(e) => {
-              attach([...(e.target.files ?? [])]);
-              e.target.value = "";
-            }}
-          />
-          <button type="button" aria-label="Attach images" disabled={locked} onClick={() => input.current?.click()}>
-            <ImagePlus size={21} />
-          </button>
-          <span className="chat-status">
-            {sending ? "Sending…" : waiting ? "Needs you" : busy ? "Working" : disabled ? "Unavailable" : "Codex"}
-          </span>
-          {voice.state.kind === "idle" && !locked ? <DictateButton prominent voice={voice} target={title} /> : null}
-          <button
-            type="submit"
-            className="chat-send"
-            aria-label="Send message"
-            disabled={locked || (!draft.trim() && !files.length)}
-          >
-            <ArrowUp size={21} strokeWidth={2.4} />
-          </button>
-        </div>
+        {recording &&
+        (voice.state.kind === "listening" || voice.state.kind === "transcribing" || voice.state.kind === "ready") ? (
+          <Recording voice={voice} insert={(text) => update([draft, text].filter(Boolean).join(" "))} />
+        ) : (
+          <>
+            {" "}
+            {voice.state.kind !== "idle" ? (
+              <VoiceDock
+                voice={voice}
+                target={title}
+                onType={(text) => update([draft, text].filter(Boolean).join(" "))}
+                onClose={() => field.current?.focus()}
+              />
+            ) : null}
+            <div hidden={recording} className="compose-fields">
+              {" "}
+              <textarea
+                ref={field}
+                rows={1}
+                aria-label="Message Codex"
+                placeholder={
+                  waiting
+                    ? "Respond to the request first"
+                    : disabled
+                      ? "Session unavailable"
+                      : "Message " + face.name + "…"
+                }
+                value={draft}
+                disabled={disabled || sending}
+                onChange={(e) => update(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = [...e.clipboardData.files];
+                  if (pasted.length) {
+                    e.preventDefault();
+                    attach(pasted);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void submit();
+                  }
+                }}
+              />
+              <div className="chat-actions">
+                <input
+                  hidden
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  ref={input}
+                  onChange={(e) => {
+                    attach([...(e.target.files ?? [])]);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label="Attach images"
+                  disabled={locked}
+                  onClick={() => input.current?.click()}
+                >
+                  <ImagePlus size={21} />
+                </button>
+                <span className="chat-status">
+                  {sending ? "Sending…" : waiting ? "Needs you" : busy ? "Working" : disabled ? "Unavailable" : "Codex"}
+                </span>
+                {voice.state.kind === "idle" && !locked ? (
+                  <DictateButton prominent voice={voice} target={title} />
+                ) : null}
+                <button
+                  type="submit"
+                  className="chat-send"
+                  aria-label="Send message"
+                  disabled={locked || (!draft.trim() && !files.length)}
+                >
+                  <ArrowUp size={21} strokeWidth={2.4} />
+                </button>
+              </div>
+            </div>
+          </>
+        )}{" "}
       </form>
+    </div>
+  );
+}
+
+function Recording({ voice, insert }: { voice: Voice; insert: (text: string) => void }) {
+  const { state, dictation } = voice;
+  const now = useNow(1000, state.kind === "listening" || state.kind === "transcribing");
+  const seconds = "since" in state ? Math.max(0, Math.floor((now - state.since) / 1000)) : 0;
+  const ready = state.kind === "ready";
+  return (
+    <div className="record-line">
+      <button type="button" aria-label="Cancel dictation" onClick={() => dictation.close()}>
+        <X size={20} />
+      </button>
+      <div>
+        {ready ? (
+          <textarea
+            aria-label="Review dictation"
+            rows={2}
+            value={state.transcript}
+            onChange={(e) => dictation.edit(e.target.value)}
+          />
+        ) : (
+          <>
+            <div className="record-meter">
+              <AudioLines size={18} />
+              <span>{state.kind === "listening" ? "Listening" : "Transcribing…"}</span>
+              <time>
+                {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+              </time>
+            </div>
+            {state.kind === "listening" && state.text && (
+              <p
+                ref={(el) => {
+                  if (el) el.scrollTop = el.scrollHeight;
+                }}
+              >
+                {state.text}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        aria-label={ready ? "Use transcript" : "Finish dictation"}
+        disabled={ready ? !state.transcript.trim() : state.kind !== "listening"}
+        onClick={() => {
+          if (ready) {
+            const value = dictation.take();
+            if (value) insert(value);
+          } else dictation.stop();
+        }}
+      >
+        {ready ? <Check size={20} /> : <Square size={14} fill="currentColor" />}
+      </button>
     </div>
   );
 }

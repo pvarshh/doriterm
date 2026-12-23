@@ -1,3 +1,4 @@
+import { Teams } from "./teams.tsx";
 import { ConnectionLine } from "../workspace/reconnect-status.tsx";
 import { chatApp } from "./mode.ts";
 import type { HcConnection } from "@doriface/client";
@@ -142,7 +143,11 @@ function ChatHome(props: Props) {
             )}
           </label>
           <div className="inbox-count">
-            <span>{filter ? "Results" : "Conversations"}</span>
+            <Teams
+              agents={chats.map((c) => ({ t: c.t, title: c.title, face: c.face, status: activity(c.t) }))}
+              connection={props.connection}
+              open={open}
+            />
             {working > 0 && <span>{working} working</span>}
           </div>
           <nav aria-label="Conversations">
