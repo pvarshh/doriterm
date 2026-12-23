@@ -438,3 +438,25 @@
 .desk-chat .chat-compose textarea {
   max-height: 180px;
 }
+.chat-preview {
+  margin: 16px 20px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.chat-preview > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.chat-preview button {
+  color: var(--chat-text);
+  text-decoration: underline;
+  padding: 8px;
+}
+.chat-preview pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  color: var(--chat-text);
+}

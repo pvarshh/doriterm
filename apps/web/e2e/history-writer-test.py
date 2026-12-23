@@ -1,0 +1,42 @@
+"""Exercise the Mac writer lookup in isolation, without accessing any user sessions."""
+import io
+import json
+import os
+import runpy
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+from types import SimpleNamespace
+
+
+def read(descriptors):
+    out = io.StringIO()
+    with patch.object(sys, 'platform', 'darwin'), patch.object(sys, 'argv', [
+        'history.py', 'index', '/project', '1000000', '', '11',
+    ]), patch('subprocess.check_output', return_value='11 1 bun\n12 11 python\n13 12 codex'), \
+            patch('subprocess.run', return_value=SimpleNamespace(stdout=descriptors)), redirect_stdout(out):
+        runpy.run_path(str(Path(__file__).parents[1] / 'src/workspace/chat/history.py'))
+    return json.loads(out.getvalue())
+
+
+with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, HOME=tmp):
+    folder = Path(tmp) / 'cli/sessions/1970/01/01'
+    folder.mkdir(parents=True)
+    def writer(ident, **fields):
+        path = folder / ('rollout-' + ident + '.jsonl')
+        meta = dict(id=ident, timestamp='1970-01-01T00:18:09Z', cwd='/project', source='cli')
+        meta.update(fields)
+        path.write_text(json.dumps(dict(type='session_meta', payload=meta)) + '\n' +
+                        json.dumps(dict(type='response_item', payload=dict(type='message', role='user',
+                            content=[dict(type='input_text', text=ident)]))) + '\n')
+        return 'f60\nau\nn' + str(path) + '\n'
+
+    delayed = writer('delayed')
+    assert read(delayed)['messages'][0]['text'] == 'delayed'
+    assert read(delayed.replace('au', 'ar')) is None
+    assert read(delayed + writer('ambiguous')) is None
+    assert read(writer('child', parent_thread_id='parent')) is None
+    assert read(writer('unrelated', cwd='/other')) is None
+    assert read(writer('stale', timestamp='1970-01-01T00:01:00Z')) is None

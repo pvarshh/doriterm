@@ -260,7 +260,17 @@ export default function PhoneChat(props: Props) {
                       Opening conversation…
                     </p>
                   ) : null}
-                  {screen !== null ? (
+                  {screen !== null && chatApp && !messages.length ? (
+                    <div className="chat-preview">
+                      <div>
+                        <span role="status">Waiting for chat history</span>
+                        <button type="button" onClick={() => refresh((n) => n + 1)}>
+                          Retry
+                        </button>
+                      </div>
+                      {screen && <pre>{screen.trim().split("\n").slice(-24).join("\n")}</pre>}
+                    </div>
+                  ) : screen !== null && !chatApp ? (
                     <details className="chat-output" open={!chatApp && !waiting}>
                       <summary>Live terminal output</summary>
                       <pre>{screen || "Waiting for output…"}</pre>

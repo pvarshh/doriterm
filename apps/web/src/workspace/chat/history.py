@@ -47,19 +47,32 @@ if not matches and pid.isdigit() and int(pid)>1 and sys.platform == 'darwin':
         family.update({r[0] for r in processes if len(r)==3 and r[1] in family})
     codex = [r[0] for r in processes if len(r)==3 and r[0] in family and Path(r[2]).name=='codex']
     if len(codex)==1:
-        files = subprocess.run(['/usr/sbin/lsof','-Fn','-p',codex[0]],capture_output=True,text=True)
+        files = subprocess.run(['/usr/sbin/lsof','-nP','-Ffan','-p',codex[0]],capture_output=True,text=True)
+        writable = False
         for name in files.stdout.splitlines():
-            if not name.startswith('n/') or not name.endswith('.jsonl'):
+            if name.startswith('f'):
+                writable = False
+            if name in ('au', 'aw'):
+                writable = True
+            if not writable or not name.startswith('n/') or not name.endswith('.jsonl'):
                 continue
             f = Path(name[1:]).resolve()
             if not f.match('*/sessions/*/*/*/rollout-*.jsonl') or home not in f.parents:
                 continue
-            with f.open('rb') as stream:
-                meta = json.loads(stream.readline())['payload']
+            try:
+                with f.open('rb') as stream:
+                    first = json.loads(stream.readline())
+                meta = first['payload']
+                if first.get('type') != 'session_meta' or not meta.get('id') or not f.name.endswith(meta['id'] + '.jsonl'):
+                    continue
+                stamp = datetime.fromisoformat(meta['timestamp'].replace('Z','+00:00')).timestamp()
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue
             if meta.get('source')!='cli' or meta.get('parent_thread_id') or meta.get('cwd')!=cwd:
                 continue
-            stamp = datetime.fromisoformat(meta['timestamp'].replace('Z','+00:00')).timestamp()
-            if started-2 <= stamp <= started+45:
+            # The shell may sit idle indefinitely before the user launches Codex.
+            # Only the verified writer can match outside the title lookup window.
+            if stamp >= started-2:
                 matches.add(f)
 
 if len(matches) != 1:
