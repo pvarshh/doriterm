@@ -597,24 +597,6 @@ function ChatHome(props: Props) {
                 </button>
               </div>
             )}
-            {narrow && page === "Home" && working > 0 && (
-              <div className="now-working">
-                <strong>
-                  <MessagesSquare size={17} />
-                  Working
-                  <ChevronRight size={14} />
-                </strong>
-                {chats
-                  .filter((c) => activity(c.t) === "Working")
-                  .slice(0, 2)
-                  .map((c) => (
-                    <button key={c.t.address} type="button" onClick={() => enter(c.t)}>
-                      <Avatar face={c.face} size={24} />
-                      {c.title}
-                    </button>
-                  ))}
-              </div>
-            )}
             <div className="inbox-count">
               <Teams
                 target={narrow ? null : target}

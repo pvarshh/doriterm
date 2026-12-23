@@ -2827,8 +2827,7 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   gap: 17px;
   font-size: 17px;
 }
-.workspace-shell[data-small="true"] .channel-links button,
-.now-working button {
+.workspace-shell[data-small="true"] .channel-links button {
   display: flex;
   align-items: center;
   gap: 20px;
@@ -2836,19 +2835,6 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   padding: 0 17px;
   font-size: 17px;
   width: 100%;
-}
-.now-working {
-  padding: 16px 0 6px;
-  border-bottom: 1px solid var(--edge);
-  flex: none;
-}
-.now-working strong {
-  display: block;
-  padding: 0 16px 8px;
-  font-size: 15px;
-}
-.now-working button {
-  font-weight: 650;
 }
 .workspace-shell[data-small="true"] .later-list {
   order: 2;
@@ -2875,10 +2861,6 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   .channel-slot .team-room .directory-edit > svg {
     display: block;
   }
-}
-.now-working {
-  order: 1;
-  border-top: 1px solid var(--edge);
 }
 .workspace-shell[data-small="true"] .jump-list button svg {
   flex: none;
@@ -3625,24 +3607,6 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   .jump-list button small {
     font-size: 14px;
     color: inherit;
-  }
-  .now-working {
-    padding: 8px 16px;
-    gap: 0;
-  }
-  .now-working strong {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 15px;
-    height: 42px;
-  }
-  .now-working button {
-    height: 44px;
-    min-height: 44px;
-    gap: 12px;
-    padding: 0;
-    font-size: 17px;
   }
   .workspace-rail button[aria-current="page"] span {
     background: none;
