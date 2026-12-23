@@ -120,7 +120,7 @@ function ChatHome(props: Props) {
     <div className="inbox" data-small={narrow}>
       {(!narrow || !selected) && (
         <aside aria-label="Chats">
-          <div className="inbox-top">
+          <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
             <h1>Chats</h1>
             <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
               <SquarePen size={19} />

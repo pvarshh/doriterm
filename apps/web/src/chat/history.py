@@ -92,6 +92,8 @@ with path.open('rb') as stream:
                 if i < len(kinds) and kinds[i] != 'user.text':
                     continue
                 value = part.get('text','')
+                if re.fullmatch(r"<hc>.*</hc>", value.strip(), re.DOTALL):
+                    continue
                 if value.lstrip().startswith(('<environment_context>', '# AGENTS.md instructions','<permissions instructions>', '<turn_aborted>')):
                     continue
                 parts.append(value)

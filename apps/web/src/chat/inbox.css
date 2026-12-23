@@ -468,3 +468,6 @@
 .invite-panel small {
   color: var(--muted-foreground);
 }
+.inbox-top[data-native] {
+  padding-left: 82px;
+}
