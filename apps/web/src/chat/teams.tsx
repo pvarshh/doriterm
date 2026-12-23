@@ -1,6 +1,25 @@
 import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
-import { ArrowUp, Square, ArrowLeft, Check, Network, Pencil, Plus, X } from "lucide-react";
+import {
+  Box,
+  Cloud,
+  Layers,
+  PanelsTopLeft,
+  ShoppingBag,
+  Command,
+  Terminal,
+  Braces,
+  ChevronRight,
+  Users,
+  ArrowUp,
+  Square,
+  ArrowLeft,
+  Check,
+  Network,
+  Pencil,
+  Plus,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
 import { teamRPC, runnerHost } from "./runner.ts";
@@ -16,6 +35,21 @@ function memberships(agents: Agent[]) {
   return [...groups].toSorted((a, b) => a[1].localeCompare(b[1]));
 }
 
+function Mark({ agent }: { agent: Agent }) {
+  const name = agent.title.toLowerCase();
+  const Icon = name.includes("sandbox")
+    ? Box
+    : name.includes("workspace")
+      ? PanelsTopLeft
+      : name.includes("byoc")
+        ? Cloud
+        : name.includes("store")
+          ? ShoppingBag
+          : name.includes("internal")
+            ? Command
+            : ([Layers, Braces, Terminal, Box, Command, Cloud][agent.face.index % 6] ?? Terminal);
+  return <Icon aria-hidden size={19} strokeWidth={1.65} />;
+}
 export function Teams({
   agents,
   connection,
@@ -66,7 +100,7 @@ export function Teams({
   const [expanded, expand] = useState(false);
   const [limit, showRuns] = useState(1);
   const [more, older] = useState(false);
-  const [map, setMap] = useState(true);
+  const [map, setMap] = useState(false);
   const roster = useRef(members);
   useEffect(() => {
     roster.current = members;
@@ -108,7 +142,7 @@ export function Teams({
     showRuns(1);
     older(false);
     expand(false);
-    setMap(true);
+    setMap(false);
     turn(0);
     warn("");
     setDraft("");
@@ -168,7 +202,11 @@ export function Teams({
   }
   return (
     <Dialog
-      title="Teams"
+      title={
+        <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
+          {editing ? (team ? "Edit team" : "New team") : (team?.[1] ?? "Teams")}
+        </span>
+      }
       className={"profile-dialog teams" + (team && !editing ? " team-room" : "")}
       open={visible}
       onOpenChange={(next) => {
@@ -193,6 +231,33 @@ export function Teams({
       >
         <X size={19} />
       </button>
+      {!editing && !team && (
+        <button
+          type="button"
+          className="directory-create"
+          disabled={!agents.length || posting}
+          onClick={() => begin(true)}
+        >
+          <Plus size={15} strokeWidth={2.2} />
+          New team
+        </button>
+      )}
+      {!editing && team && (
+        <button type="button" className="directory-back" aria-label="All teams" onClick={() => switchTo("")}>
+          <ArrowLeft size={19} />
+        </button>
+      )}
+      {!editing && team && !past && (
+        <button
+          type="button"
+          className="directory-edit"
+          disabled={active}
+          aria-label="Edit team"
+          onClick={() => begin(false)}
+        >
+          <Pencil size={16} />
+        </button>
+      )}
       {editing ? (
         <form
           onSubmit={(e) => {
@@ -204,7 +269,7 @@ export function Teams({
             <label>
               Team name
               <input
-                placeholder="Design, research, launch…"
+                placeholder="Team name"
                 aria-label="Team name"
                 required
                 maxLength={40}
@@ -259,111 +324,117 @@ export function Teams({
         </form>
       ) : (
         <>
-          <div className="team-tabs">
-            <button
-              type="button"
-              title="New team"
-              aria-label="New team"
-              disabled={!agents.length || posting}
-              onClick={() => begin(true)}
-            >
-              <Plus size={18} />
-            </button>
-            <button
-              type="button"
-              disabled={posting}
-              aria-pressed={!team}
-              onClick={() => {
-                switchTo("");
-              }}
-            >
-              All agents
-            </button>
-            {groups.map(([id, n]) => (
-              <button
-                type="button"
-                key={id}
-                disabled={posting}
-                aria-pressed={id === key}
-                onClick={() => {
-                  switchTo(id);
-                }}
-              >
-                {n}
-                {archived.some(([old]) => old === id) ? " · History" : ""}
-              </button>
-            ))}
-            {team && !past && (
-              <button
-                type="button"
-                disabled={active}
-                aria-label="Edit team"
-                title="Edit team"
-                onClick={() => begin(false)}
-              >
-                <Pencil size={15} />
-              </button>
-            )}
-          </div>
-          {team && !past && (
-            <button type="button" className="map-toggle" aria-expanded={map} onClick={() => setMap(!map)}>
-              <Network size={15} />
-              {members.length} agents <span>{map ? "Hide map" : "Show map"}</span>
-            </button>
-          )}
-          <div hidden={past || (!!team && !map)} className="constellation" data-room={!!team}>
-            <svg preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
-              {nodes.map(({ t }, i) => {
-                const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
+          {!team && groups.length > 0 && (
+            <div className="directory-groups">
+              {groups.map(([id, n]) => {
+                const people = agents.filter((a) => a.t.labels[id]);
                 return (
-                  <line
-                    data-active={!!run?.pending[t.address] && run.phase !== "Review" && run.phase !== "Reply"}
-                    key={t.address}
-                    x1="50"
-                    y1="50"
-                    x2={50 + 35 * Math.sin(angle)}
-                    y2={50 - 35 * Math.cos(angle)}
-                  />
+                  <button type="button" className="directory-row" key={id} aria-label={n} onClick={() => switchTo(id)}>
+                    <Users size={18} strokeWidth={1.65} />
+                    <strong>{n}</strong>
+                    <small>{people.length || "History"}</small>
+                    <ChevronRight size={15} />
+                  </button>
                 );
               })}
-              {(run?.phase === "Review" || run?.phase === "Reply") &&
-                nodes.map(({ t }, i) => {
-                  const direction = run.phase === "Review" ? 1 : -1;
-                  const next = nodes[(i + direction + nodes.length) % nodes.length];
-                  if (!next || !run.pending[next.t.address] || nodes.length !== members.length) return null;
-                  const a = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0),
-                    b = a + (direction * (2 * Math.PI)) / nodes.length;
+            </div>
+          )}
+          {team && !past && (
+            <button type="button" className="map-toggle" aria-expanded={map} onClick={() => setMap(!map)}>
+              {members.length} {members.length === 1 ? "agent" : "agents"}
+              {active && run?.phase ? " · " + run.phase : ""}{" "}
+              <span>
+                <Network size={14} />
+                {map ? "Hide map" : "Map"}
+              </span>
+            </button>
+          )}
+          {(!team || (!past && !map && !count)) && (
+            <div className="directory">
+              {!team && <div className="directory-label">Agents</div>}
+              {members.map((agent) => (
+                <button
+                  type="button"
+                  className="directory-row"
+                  key={agent.t.address}
+                  onClick={() => {
+                    show(false);
+                    open(agent.t.address);
+                  }}
+                >
+                  <Mark agent={agent} />
+                  <strong>{agent.title}</strong>
+                  <small data-state={agent.status}>
+                    {agent.status === "Working" && (
+                      <span className="equalizer">
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    )}
+                    {agent.status === "Replied" ? "New reply" : agent.status}
+                  </small>
+                </button>
+              ))}
+              {!members.length && <p>Start a chat to add your first agent.</p>}
+            </div>
+          )}
+          {team && !past && map && (
+            <div className="constellation" data-room="true">
+              <svg preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
+                {nodes.map(({ t }, i) => {
+                  const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
                   return (
-                    <path
+                    <line
+                      data-active={!!run?.pending[t.address] && run.phase !== "Review" && run.phase !== "Reply"}
                       key={t.address}
-                      d={`M ${50 + 35 * Math.sin(a)} ${50 - 35 * Math.cos(a)} Q 50 ${nodes.length === 2 ? (i ? 5 : 95) : 50} ${50 + 35 * Math.sin(b)} ${50 - 35 * Math.cos(b)}`}
+                      x1="50"
+                      y1="50"
+                      x2={50 + 35 * Math.sin(angle)}
+                      y2={50 - 35 * Math.cos(angle)}
                     />
                   );
                 })}
-            </svg>
-            <div className="team-core">{run?.phase || <Network size={18} />}</div>
-            {nodes.map(({ t, face, title, status }, i) => {
-              const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
-              return (
-                <button
-                  key={t.address}
-                  title={title}
-                  aria-label={title + ", " + face.name + ", " + status}
-                  type="button"
-                  style={{ left: 50 + 35 * Math.sin(angle) + "%", top: 50 - 35 * Math.cos(angle) + "%" }}
-                  onClick={() => {
-                    show(false);
-                    open(t.address);
-                  }}
-                >
-                  <Avatar face={face} size={38} />
-                  <strong>{title}</strong>
-                  <small data-tone={run?.pending[t.address] ?? status}>{run?.pending[t.address] ?? status}</small>
-                </button>
-              );
-            })}
-          </div>
-          {members.length > 6 && (
+                {(run?.phase === "Review" || run?.phase === "Reply") &&
+                  nodes.map(({ t }, i) => {
+                    const direction = run.phase === "Review" ? 1 : -1;
+                    const next = nodes[(i + direction + nodes.length) % nodes.length];
+                    if (!next || !run.pending[next.t.address] || nodes.length !== members.length) return null;
+                    const a = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0),
+                      b = a + (direction * (2 * Math.PI)) / nodes.length;
+                    return (
+                      <path
+                        key={t.address}
+                        d={`M ${50 + 35 * Math.sin(a)} ${50 - 35 * Math.cos(a)} Q 50 ${nodes.length === 2 ? (i ? 5 : 95) : 50} ${50 + 35 * Math.sin(b)} ${50 - 35 * Math.cos(b)}`}
+                      />
+                    );
+                  })}
+              </svg>
+              <div className="team-core">{run?.phase || <Network size={18} />}</div>
+              {nodes.map(({ t, face, title, status }, i) => {
+                const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
+                return (
+                  <button
+                    key={t.address}
+                    title={title}
+                    aria-label={title + ", " + face.name + ", " + status}
+                    type="button"
+                    style={{ left: 50 + 35 * Math.sin(angle) + "%", top: 50 - 35 * Math.cos(angle) + "%" }}
+                    onClick={() => {
+                      show(false);
+                      open(t.address);
+                    }}
+                  >
+                    <Avatar face={face} size={38} />
+                    <strong>{title}</strong>
+                    <small data-tone={run?.pending[t.address] ?? status}>{run?.pending[t.address] ?? status}</small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {team && map && members.length > 6 && (
             <div className="team-tools">
               <button type="button" disabled={!current} onClick={() => turn(current - 1)}>
                 Previous

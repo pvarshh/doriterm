@@ -33,10 +33,10 @@ for (const phone of [true, false])
         await page.getByLabel("Team name").fill("Orbit lab");
         await page.locator(".team-list input").first().check();
         await page.getByRole("button", { name: "Save team" }).click();
-        await expect(page.getByRole("button", { name: "Orbit lab" })).toHaveAttribute("aria-pressed", "true");
+        await expect(page.getByRole("heading", { name: "Orbit lab" })).toBeVisible();
         await atRest(page);
         await page.screenshot({ path: info.outputPath("teams.png"), scale: "css" });
-        await page.locator(".constellation button").first().click();
+        await page.locator(".directory-row").first().click();
         await expect(page.getByText("one column on phones")).toBeVisible({ timeout: 12000 });
         await expect(page.locator(".chat-patch summary")).toBeVisible();
         await atRest(page);
@@ -99,11 +99,12 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await page.locator(".team-list input").first().check();
     await page.locator(".team-list input").last().check();
     await page.getByRole("button", { name: "Save team" }).click();
-    await expect(page.locator(".constellation button")).toHaveCount(2);
+    await expect(page.locator(".directory-row")).toHaveCount(2);
     await page.reload();
     await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
     await teams.click();
     await page.getByRole("button", { name: "Launch", exact: true }).click();
+    await page.locator(".map-toggle").click();
     const nodes = page.locator(".constellation button");
     await expect(nodes).toHaveCount(2);
     await expect(page.getByLabel("Message team")).toBeEnabled({ timeout: 3000 });
@@ -136,6 +137,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
       await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
       await teams.click();
       await page.getByRole("button", { name: "Launch", exact: true }).click();
+      await page.locator(".map-toggle").click();
     } else await expect(page.locator(".constellation > svg > path").first()).toBeVisible({ timeout: 17000 });
 
     await expect(page.getByRole("log")).toContainText("Both reviews complete", { timeout: 30000 });
