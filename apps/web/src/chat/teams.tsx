@@ -10,8 +10,14 @@ import {
   Terminal,
   Braces,
   ChevronRight,
-  Users,
-  ArrowUp,
+  Aperture,
+  Asterisk,
+  AudioLines,
+  Orbit,
+  Flower,
+  Hash,
+  MessageSquare,
+  SendHorizontal,
   Square,
   ArrowLeft,
   Check,
@@ -50,6 +56,17 @@ function Mark({ agent }: { agent: Agent }) {
             : ([Layers, Braces, Terminal, Box, Command, Cloud][agent.face.index % 6] ?? Terminal);
   return <Icon aria-hidden size={19} strokeWidth={1.65} />;
 }
+function ink(i: number) {
+  return i < 0 ? "#dddde6" : (["#bca5ff", "#67dbc1", "#ffb477", "#8bc5ff", "#ff9aba"][i % 5] ?? "#dddde6");
+}
+function Badge({ name, index }: { name: string; index: number }) {
+  const Glyph = [Asterisk, Aperture, Flower, Orbit, AudioLines][index % 5];
+  return (
+    <span className="channel-face" aria-hidden style={{ background: ink(index) }}>
+      {Glyph ? <Glyph size={24} strokeWidth={index % 5 === 0 ? 3 : 2} /> : name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
 export function Teams({
   agents,
   connection,
@@ -66,7 +83,7 @@ export function Teams({
   const [chosen, pick] = useState<string[]>([]);
   const [busy, saving] = useState(false);
   const [error, report] = useState("");
-  const [page, turn] = useState(0);
+  const [focus, highlight] = useState(-1);
   const [archive, setArchive] = useState<[string, string][]>([]);
   useEffect(() => {
     if (!runnerHost || !visible) return;
@@ -89,10 +106,12 @@ export function Teams({
   const members = agents
     .filter(({ t }) => !team || t.labels[key])
     .toSorted((a, b) => a.t.address.localeCompare(b.t.address));
-  const current = Math.min(page, Math.max(0, Math.ceil(members.length / 6) - 1));
-  const nodes = members.slice(current * 6, current * 6 + 6);
+  const names = members.map(
+    (a, i) => a.title.slice(0, 60) + (members.some((b) => b !== a && a.title === b.title) ? " " + (i + 1) : ""),
+  );
   const [view, setView] = useState<{ key: string; data: Thread }>();
   const [draft, setDraft] = useState("");
+  const drafts = useRef(new Map<string, string>());
   const [posting, post] = useState(false);
   const [issue, warn] = useState("");
   const feed = useRef<HTMLDivElement>(null);
@@ -108,6 +127,7 @@ export function Teams({
   const run = view?.key === selected ? view?.data : undefined;
   const active = posting || run?.active;
   const count = run?.entries.length;
+  const latestRequest = run?.entries.findLastIndex((line) => line.kind === "request") ?? -1;
   useEffect(() => {
     if (!visible || !selected) return;
     let dead = false;
@@ -136,21 +156,28 @@ export function Teams({
   }, [connection, visible, selected, limit]);
   useEffect(() => {
     if (feed.current && !expanded) feed.current.scrollTop = feed.current.scrollHeight;
-  }, [count, visible, selected, expanded]);
+  }, [count, visible, selected, expanded, map]);
+  function jump(i: number) {
+    highlight(i);
+    expand(true);
+    feed.current?.querySelector('[data-index="' + i + '"]')?.scrollIntoView({ block: "start" });
+  }
   function switchTo(id: string) {
     select(id);
     showRuns(1);
     older(false);
     expand(false);
     setMap(false);
-    turn(0);
+    highlight(-1);
     warn("");
-    setDraft("");
+    drafts.current.set(key, draft);
+    setDraft(drafts.current.get(id) ?? "");
     setView(undefined);
   }
   async function send() {
     if (!selected || !draft.trim() || active || !run) return;
     const text = draft.trim();
+    highlight(-1);
     post(true);
     warn("");
     setDraft("");
@@ -197,349 +224,379 @@ export function Teams({
       return;
     }
     if (remove) select("");
-    turn(0);
+    highlight(-1);
     edit(false);
   }
   return (
-    <Dialog
-      title={
-        <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
-          {editing ? (team ? "Edit team" : "New team") : (team?.[1] ?? "Teams")}
-        </span>
-      }
-      className={"profile-dialog teams" + (team && !editing ? " team-room" : "")}
-      open={visible}
-      onOpenChange={(next) => {
-        if (!busy) {
-          show(next);
-          edit(false);
+    <>
+      <div className="channel-links">
+        {groups.map(([id, title]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              if (key !== id) switchTo(id);
+              show(true);
+            }}
+          >
+            <Hash size={17} />
+            {title}
+          </button>
+        ))}
+      </div>
+      <Dialog
+        title={
+          <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
+            {team && !editing && <Hash aria-hidden size={20} />}
+            {editing ? (team ? "Edit team" : "New team") : (team?.[1] ?? "Channels")}
+          </span>
         }
-      }}
-      trigger={
-        <button className="team-launch" type="button" aria-label="Teams">
-          <Network size={17} />
-          Teams
-        </button>
-      }
-    >
-      <button
-        className="profile-close"
-        type="button"
-        aria-label="Close teams"
-        disabled={busy}
-        onClick={() => show(false)}
+        className={"profile-dialog teams" + (team && !editing ? " team-room" : "")}
+        open={visible}
+        onOpenChange={(next) => {
+          if (!busy) {
+            show(next);
+            edit(false);
+          }
+        }}
+        trigger={
+          <button
+            className="team-launch"
+            type="button"
+            aria-label="Teams"
+            onClick={() => {
+              if (team) switchTo("");
+            }}
+          >
+            Channels <Plus size={16} />
+          </button>
+        }
       >
-        <X size={19} />
-      </button>
-      {!editing && !team && (
         <button
+          className="profile-close"
           type="button"
-          className="directory-create"
-          disabled={!agents.length || posting}
-          onClick={() => begin(true)}
+          aria-label="Close teams"
+          disabled={busy}
+          onClick={() => show(false)}
         >
-          <Plus size={15} strokeWidth={2.2} />
-          New team
+          <X size={19} />
         </button>
-      )}
-      {!editing && team && (
-        <button type="button" className="directory-back" aria-label="All teams" onClick={() => switchTo("")}>
-          <ArrowLeft size={19} />
-        </button>
-      )}
-      {!editing && team && !past && (
-        <button
-          type="button"
-          className="directory-edit"
-          disabled={active}
-          aria-label="Edit team"
-          onClick={() => begin(false)}
-        >
-          <Pencil size={16} />
-        </button>
-      )}
-      {editing ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <fieldset disabled={busy}>
-            <label>
-              Team name
-              <input
-                placeholder="Team name"
-                aria-label="Team name"
-                required
-                maxLength={40}
-                value={name}
-                onChange={(e) => rename(e.target.value)}
-              />
-            </label>
-            <div className="team-list">
-              {agents.map(({ t, face, title, status }) => (
-                <label key={t.address}>
-                  <Avatar face={face} />
-                  <span>
-                    {title}
-                    <small>
-                      {face.name} · {status}
-                    </small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={chosen.includes(t.address)}
-                    onChange={(e) =>
-                      pick(e.target.checked ? [...chosen, t.address] : chosen.filter((v) => v !== t.address))
-                    }
-                  />
-                </label>
-              ))}
-            </div>
-            {error && <p role="alert">{error}</p>}
-            <div className="team-tools">
-              <button type="button" onClick={() => edit(false)}>
-                <ArrowLeft size={16} />
-                Back
-              </button>
-              <button type="submit" disabled={!name.trim() || !chosen.length}>
-                <Check size={17} />
-                Save team
-              </button>
-            </div>
-            {team && !past && (
-              <button
-                className="team-remove"
-                type="button"
-                onClick={() => {
-                  if (window.confirm("Remove this team from available agents? All chats will stay open."))
-                    void save(true);
-                }}
-              >
-                Remove team
-              </button>
-            )}
-          </fieldset>
-        </form>
-      ) : (
-        <>
-          {!team && groups.length > 0 && (
-            <div className="directory-groups">
-              {groups.map(([id, n]) => {
-                const people = agents.filter((a) => a.t.labels[id]);
-                return (
-                  <button type="button" className="directory-row" key={id} aria-label={n} onClick={() => switchTo(id)}>
-                    <Users size={18} strokeWidth={1.65} />
-                    <strong>{n}</strong>
-                    <small>{people.length || "History"}</small>
-                    <ChevronRight size={15} />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {team && !past && (
-            <button type="button" className="map-toggle" aria-expanded={map} onClick={() => setMap(!map)}>
-              {members.length} {members.length === 1 ? "agent" : "agents"}
-              {active && run?.phase ? " · " + run.phase : ""}{" "}
-              <span>
-                <Network size={14} />
-                {map ? "Hide map" : "Map"}
-              </span>
-            </button>
-          )}
-          {(!team || (!past && !map && !count)) && (
-            <div className="directory">
-              {!team && <div className="directory-label">Agents</div>}
-              {members.map((agent) => (
+        {!editing && !team && (
+          <button
+            type="button"
+            className="directory-create"
+            disabled={!agents.length || posting}
+            onClick={() => begin(true)}
+          >
+            <Plus size={15} strokeWidth={2.2} />
+            New team
+          </button>
+        )}
+        {!editing && team && (
+          <button type="button" className="directory-back" aria-label="All teams" onClick={() => switchTo("")}>
+            <ArrowLeft size={19} />
+          </button>
+        )}
+        {!editing && team && !past && (
+          <button
+            type="button"
+            className="directory-edit"
+            disabled={active}
+            aria-label="Edit team"
+            onClick={() => begin(false)}
+          >
+            <Pencil size={16} />
+          </button>
+        )}
+        {editing ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
+          >
+            <fieldset disabled={busy}>
+              <label>
+                Team name
+                <input
+                  placeholder="Team name"
+                  aria-label="Team name"
+                  required
+                  maxLength={40}
+                  value={name}
+                  onChange={(e) => rename(e.target.value)}
+                />
+              </label>
+              <div className="team-list">
+                {agents.map(({ t, face, title, status }) => (
+                  <label key={t.address}>
+                    <Avatar face={face} />
+                    <span>
+                      {title}
+                      <small>
+                        {face.name} · {status}
+                      </small>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(t.address)}
+                      onChange={(e) =>
+                        pick(e.target.checked ? [...chosen, t.address] : chosen.filter((v) => v !== t.address))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              {error && <p role="alert">{error}</p>}
+              <div className="team-tools">
+                <button type="button" onClick={() => edit(false)}>
+                  <ArrowLeft size={16} />
+                  Back
+                </button>
+                <button type="submit" disabled={!name.trim() || !chosen.length}>
+                  <Check size={17} />
+                  Save team
+                </button>
+              </div>
+              {team && !past && (
                 <button
+                  className="team-remove"
                   type="button"
-                  className="directory-row"
-                  key={agent.t.address}
                   onClick={() => {
-                    show(false);
-                    open(agent.t.address);
+                    if (window.confirm("Remove this team from available agents? All chats will stay open."))
+                      void save(true);
                   }}
                 >
-                  <Mark agent={agent} />
-                  <strong>{agent.title}</strong>
-                  <small data-state={agent.status}>
-                    {agent.status === "Working" && (
-                      <span className="equalizer">
-                        <i />
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                    )}
-                    {agent.status === "Replied" ? "New reply" : agent.status}
-                  </small>
+                  Remove team
                 </button>
-              ))}
-              {!members.length && <p>Start a chat to add your first agent.</p>}
-            </div>
-          )}
-          {team && !past && map && (
-            <div className="constellation" data-room="true">
-              <svg preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
-                {nodes.map(({ t }, i) => {
-                  const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
+              )}
+            </fieldset>
+          </form>
+        ) : (
+          <>
+            {!team && groups.length > 0 && (
+              <div className="directory-groups">
+                {groups.map(([id, n]) => {
+                  const people = agents.filter((a) => a.t.labels[id]);
                   return (
-                    <line
-                      data-active={!!run?.pending[t.address] && run.phase !== "Review" && run.phase !== "Reply"}
-                      key={t.address}
-                      x1="50"
-                      y1="50"
-                      x2={50 + 35 * Math.sin(angle)}
-                      y2={50 - 35 * Math.cos(angle)}
-                    />
+                    <button
+                      type="button"
+                      className="directory-row"
+                      key={id}
+                      aria-label={n}
+                      onClick={() => switchTo(id)}
+                    >
+                      <Hash size={18} strokeWidth={1.65} />
+                      <strong>{n}</strong>
+                      <small>{people.length || "History"}</small>
+                      <ChevronRight size={15} />
+                    </button>
                   );
                 })}
-                {(run?.phase === "Review" || run?.phase === "Reply") &&
-                  nodes.map(({ t }, i) => {
-                    const direction = run.phase === "Review" ? 1 : -1;
-                    const next = nodes[(i + direction + nodes.length) % nodes.length];
-                    if (!next || !run.pending[next.t.address] || nodes.length !== members.length) return null;
-                    const a = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0),
-                      b = a + (direction * (2 * Math.PI)) / nodes.length;
-                    return (
-                      <path
-                        key={t.address}
-                        d={`M ${50 + 35 * Math.sin(a)} ${50 - 35 * Math.cos(a)} Q 50 ${nodes.length === 2 ? (i ? 5 : 95) : 50} ${50 + 35 * Math.sin(b)} ${50 - 35 * Math.cos(b)}`}
-                      />
-                    );
-                  })}
-              </svg>
-              <div className="team-core">{run?.phase || <Network size={18} />}</div>
-              {nodes.map(({ t, face, title, status }, i) => {
-                const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
-                return (
+              </div>
+            )}
+            {team && !past && (
+              <div className="channel-bar">
+                <button type="button" aria-pressed={!map} onClick={() => setMap(false)}>
+                  <MessageSquare size={15} />
+                  Messages
+                </button>
+                <button
+                  type="button"
+                  className="map-toggle"
+                  aria-pressed={map}
+                  aria-expanded={map}
+                  onClick={() => setMap(!map)}
+                >
+                  <Network size={15} />
+                  Graph
+                </button>
+                <small className="team-core">{run?.phase || members.length + " members"}</small>
+              </div>
+            )}
+            {(!team || (!past && !map && !count)) && (
+              <div className="directory">
+                {!team && <div className="directory-label">Agents</div>}
+                {members.map((agent) => (
                   <button
-                    key={t.address}
-                    title={title}
-                    aria-label={title + ", " + face.name + ", " + status}
                     type="button"
-                    style={{ left: 50 + 35 * Math.sin(angle) + "%", top: 50 - 35 * Math.cos(angle) + "%" }}
+                    className="directory-row"
+                    key={agent.t.address}
                     onClick={() => {
                       show(false);
-                      open(t.address);
+                      open(agent.t.address);
                     }}
                   >
-                    <Avatar face={face} size={38} />
-                    <strong>{title}</strong>
-                    <small data-tone={run?.pending[t.address] ?? status}>{run?.pending[t.address] ?? status}</small>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {team && map && members.length > 6 && (
-            <div className="team-tools">
-              <button type="button" disabled={!current} onClick={() => turn(current - 1)}>
-                Previous
-              </button>
-              {current + 1} / {Math.ceil(members.length / 6)}
-              <button type="button" disabled={(current + 1) * 6 >= members.length} onClick={() => turn(current + 1)}>
-                Next
-              </button>
-            </div>
-          )}
-          {team && (
-            <>
-              {count ? (
-                <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
-                  {more && (
-                    <button
-                      className="earlier-run"
-                      type="button"
-                      onClick={() => {
-                        expand(true);
-                        showRuns((n) => n + 1);
-                      }}
-                    >
-                      Earlier request
-                    </button>
-                  )}
-                  {run?.entries.map((line, i) => (
-                    <div key={i} data-kind={line.kind}>
-                      <strong>
-                        {line.from}
-                        {line.from !== line.to && line.to !== "Team" ? " → " + line.to : ""}
-                        {line.at && (
-                          <time>
-                            {new Date(line.at).toLocaleString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                              hour: "numeric",
-                              minute: "2-digit",
-                            })}
-                          </time>
-                        )}
-                      </strong>
-                      {line.kind === "review" ? (
-                        <span>Review requested</span>
-                      ) : line.body.length > 250 && line.kind !== "answer" ? (
-                        <details>
-                          <summary>{line.body.slice(0, 110)}…</summary>
-                          {line.body}
-                        </details>
-                      ) : (
-                        <p>{line.body}</p>
+                    <Mark agent={agent} />
+                    <strong>{agent.title}</strong>
+                    <small data-state={agent.status}>
+                      {agent.status === "Working" && (
+                        <span className="equalizer">
+                          <i />
+                          <i />
+                          <i />
+                          <i />
+                        </span>
                       )}
-                    </div>
-                  ))}
+                      {agent.status === "Replied" ? "New reply" : agent.status}
+                    </small>
+                  </button>
+                ))}
+                {!members.length && <p>Start a chat to add your first agent.</p>}
+              </div>
+            )}
+            {team && !past && map && (
+              <div className="handoff-scroll">
+                <div className="constellation" style={{ minWidth: members.length * 90 }}>
+                  <div className="tracks" aria-hidden>
+                    {members.map(({ t }) => (
+                      <i key={t.address} />
+                    ))}
+                  </div>
+                  <div className="participants">
+                    {members.map(({ t, title, status }, i) => (
+                      <button
+                        key={t.address}
+                        type="button"
+                        title={title}
+                        aria-label={title + ", " + status}
+                        onClick={() => {
+                          show(false);
+                          open(t.address);
+                        }}
+                      >
+                        <Badge name={names[i] ?? title} index={i} />
+                        <strong>{title}</strong>
+                        {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
+                      </button>
+                    ))}
+                  </div>
+                  {run?.entries.map((line, i) => {
+                    const a = names.indexOf(line.from),
+                      b = names.indexOf(line.to);
+                    if (a < 0 || b < 0 || a === b || i < latestRequest) return null;
+                    const left = (100 * (Math.min(a, b) + 0.5)) / members.length,
+                      width = (100 * Math.abs(a - b)) / members.length;
+                    const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
+                    return (
+                      <button
+                        key={i}
+                        className="handoff"
+                        type="button"
+                        data-back={a > b}
+                        aria-pressed={focus === i}
+                        aria-label={label + " from " + line.from + " to " + line.to}
+                        style={{ marginLeft: left + "%", width: width + "%", color: ink(a) }}
+                        onClick={() => jump(i)}
+                      >
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : null}
-              {issue && <p role="alert">{issue}</p>}
-              {past && !active ? null : members.length < 2 && !active ? (
-                <button className="team-add" onClick={() => begin(false)} type="button">
-                  Add another agent to collaborate
-                </button>
-              ) : (
-                <form
-                  className="team-compose"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send();
-                  }}
-                >
-                  <input
-                    aria-label="Message team"
-                    placeholder={active ? "Team · " + (run?.phase || "Starting…") : "Message " + team[1] + "…"}
-                    maxLength={4000}
-                    disabled={active || !run}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                  />
-                  {active ? (
-                    <button
-                      type="button"
-                      title="Stop future handoffs"
-                      aria-label="Stop future handoffs"
-                      disabled={!run?.active}
-                      onClick={() => {
-                        if (run)
-                          void (
-                            runnerHost
-                              ? teamRPC(connection, key, "stop", members, { id: run.id })
-                              : stopTeam(connection, key, run.id)
-                          ).catch(() => warn("Team updated. Try stopping again."));
-                      }}
-                    >
-                      <Square size={13} fill="currentColor" />
-                    </button>
-                  ) : (
-                    <button type="submit" aria-label="Send to team" disabled={!draft.trim()}>
-                      <ArrowUp size={19} />
-                    </button>
-                  )}
-                </form>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </Dialog>
+              </div>
+            )}
+            {team && (
+              <>
+                {count ? (
+                  <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
+                    {more && (
+                      <button
+                        className="earlier-run"
+                        type="button"
+                        onClick={() => {
+                          highlight(-1);
+                          expand(true);
+                          showRuns((n) => n + 1);
+                        }}
+                      >
+                        Earlier request
+                      </button>
+                    )}
+                    {run?.entries.map((line, i) => (
+                      <div key={i} data-kind={line.kind} data-index={i} data-focused={focus === i}>
+                        <Badge name={line.from} index={names.indexOf(line.from)} />
+                        <section>
+                          <strong>
+                            {line.from}
+                            {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
+                            {line.at && (
+                              <time>
+                                {new Date(line.at).toLocaleString(undefined, {
+                                  hour: "numeric",
+                                  minute: "2-digit",
+                                })}
+                              </time>
+                            )}
+                          </strong>
+                          {line.kind === "review" ? (
+                            <details>
+                              <summary>Shared a report for review</summary>
+                              {line.body}
+                            </details>
+                          ) : line.body.length > 250 && line.kind !== "answer" ? (
+                            <details>
+                              <summary>{line.body.slice(0, 110)}…</summary>
+                              {line.body}
+                            </details>
+                          ) : (
+                            <p>{line.body}</p>
+                          )}
+                        </section>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {issue && <p role="alert">{issue}</p>}
+                {past && !active ? null : members.length < 2 && !active ? (
+                  <button className="team-add" onClick={() => begin(false)} type="button">
+                    Add another agent to collaborate
+                  </button>
+                ) : (
+                  <form
+                    className="team-compose"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void send();
+                    }}
+                  >
+                    <input
+                      aria-label="Message team"
+                      placeholder={active ? "Team · " + (run?.phase || "Starting…") : "Message #" + team[1]}
+                      maxLength={4000}
+                      disabled={active || !run}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                    />
+                    {active ? (
+                      <button
+                        type="button"
+                        title="Stop future handoffs"
+                        aria-label="Stop future handoffs"
+                        disabled={!run?.active}
+                        onClick={() => {
+                          if (run)
+                            void (
+                              runnerHost
+                                ? teamRPC(connection, key, "stop", members, { id: run.id })
+                                : stopTeam(connection, key, run.id)
+                            ).catch(() => warn("Team updated. Try stopping again."));
+                        }}
+                      >
+                        <Square size={13} fill="currentColor" />
+                      </button>
+                    ) : (
+                      <button type="submit" aria-label="Send to team" disabled={!draft.trim()}>
+                        <SendHorizontal size={17} />
+                      </button>
+                    )}
+                  </form>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </Dialog>
+    </>
   );
 }

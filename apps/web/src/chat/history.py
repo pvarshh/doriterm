@@ -21,9 +21,14 @@ for root in roots:
         continue
     try:
         con = sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=0.15)
-        rows = con.execute("""select id,rollout_path from threads where name=? and cwd=?
+        # Only expand truncated machine-generated titles with a complete delivery UUID.
+        # Ambiguous matches still fail closed below.
+        delivery = re.fullmatch(r'\[Team ([0-9a-f-]{36}) [A-Za-z]*\.\.\.', title)
+        prefix = '[Team ' + delivery[1] + ' ' if delivery else None
+        rows = con.execute("""select id,rollout_path from threads
+          where (name=? or instr(name,?)=1) and cwd=?
           and created_at between ? and ? and archived=0 and source in ('cli','vscode')""",
-          (title, cwd, started - 2, started + 45))
+          (title, prefix, cwd, started - 2, started + 45))
         for ident, path in rows:
             f = Path(path).resolve()
             if (root.resolve() / 'sessions' in f.parents and f.name.endswith(ident + '.jsonl') and f.is_file()):

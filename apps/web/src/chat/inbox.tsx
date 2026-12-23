@@ -148,7 +148,7 @@ function ChatHome(props: Props) {
               connection={props.connection}
               open={open}
             />
-            {working > 0 && <span>{working} working</span>}
+            <div className="dm-title">Direct messages {working > 0 && <span>{working} working</span>}</div>
           </div>
           <nav aria-label="Conversations">
             {shown.map(({ t, face, title, time }) => (

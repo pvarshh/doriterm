@@ -107,7 +107,8 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
     const { t } = member;
     const terminal = t.address;
     const who = names[i] ?? "Agent";
-    const marker = "[Team " + id + " " + step + " " + i + "]";
+    // Codex may truncate a new thread title before the member index.
+    const marker = "[Team " + crypto.randomUUID() + " " + step + " " + i + "]";
     const text =
       marker +
       " " +
@@ -188,7 +189,7 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
         "Planning",
         "Plan only. Split the request into distinct, non-overlapping assignments for these agents in order " +
           JSON.stringify(names) +
-          ". You also get one assignment. Return ONLY a JSON array with one short string per agent, no markdown. Do not execute yet.",
+          `. You are the first agent in this list. Return ONLY a JSON array of exactly ${members.length} short strings, one per listed agent including you. No markdown. Do not execute yet.`,
       ),
       members.length,
     );

@@ -105,7 +105,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await teams.click();
     await page.getByRole("button", { name: "Launch", exact: true }).click();
     await page.locator(".map-toggle").click();
-    const nodes = page.locator(".constellation button");
+    const nodes = page.locator(".participants button");
     await expect(nodes).toHaveCount(2);
     await expect(page.getByLabel("Message team")).toBeEnabled({ timeout: 3000 });
     await page.getByLabel("Message team").fill("Check the app");
@@ -138,12 +138,15 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
       await teams.click();
       await page.getByRole("button", { name: "Launch", exact: true }).click();
       await page.locator(".map-toggle").click();
-    } else await expect(page.locator(".constellation > svg > path").first()).toBeVisible({ timeout: 17000 });
+    } else await expect(page.locator(".handoff").first()).toBeVisible({ timeout: 17000 });
 
     await expect(page.getByRole("log")).toContainText("Both reviews complete", { timeout: 30000 });
     await expect(page.locator('.team-feed [data-kind="review"]')).toHaveCount(2);
     await atRest(page);
     await page.screenshot({ path: info.outputPath("review.png"), scale: "css" });
+    const handoff = page.locator(".handoff").last();
+    await handoff.click();
+    await expect(page.locator('.team-feed [data-focused="true"]')).toHaveCount(1);
     await page.getByLabel("Message team").fill("Cancel this run");
     await page.getByRole("button", { name: "Send to team" }).click();
     await page.getByRole("button", { name: "Stop future handoffs" }).click();
