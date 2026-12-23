@@ -64,7 +64,7 @@
   padding: 0.1em 0.35em;
   border-radius: var(--radius-xs);
   corner-shape: var(--control-corner);
-  background: var(--muted);
+  background: color-mix(in srgb, currentColor 9%, transparent);
   font-family: var(--font-term);
   font-size: 0.9em;
 }
@@ -111,7 +111,8 @@
   border: 1px solid var(--border);
 }
 .dt-markdown th {
-  background: var(--muted);
+  text-align: start;
+  background: color-mix(in srgb, currentColor 9%, transparent);
   font-weight: 600;
 }
 .dt-markdown .pele {

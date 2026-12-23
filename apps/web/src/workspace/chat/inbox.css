@@ -1612,7 +1612,7 @@
   color: inherit;
   font-weight: 450;
 }
-.workspace-shell[data-small="false"][data-section="Home"] .thread-detail :is(small, span + span) {
+.workspace-shell[data-small="false"]:not([data-section="DMs"]) .thread-detail :is(small, span + span) {
   display: none;
 }
 .workspace-shell .bot-face,
@@ -3421,8 +3421,8 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
     }
     .channel-links button[aria-current="page"],
     &:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
-      background: #75a5d2;
-      color: white;
+      background: #304962;
+      color: #fff;
       font-weight: 500;
     }
     .team-room {
