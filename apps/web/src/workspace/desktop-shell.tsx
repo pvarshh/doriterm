@@ -1,3 +1,4 @@
+import { DesktopVoice } from "../chat/desktop-chat.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import type { HcConnection } from "@doriface/client";
 import { cn, IconButton, Menu, MenuItem, NeedsYouPill, useToastManager, type WorkspaceTab } from "@doriface/ui";
@@ -566,35 +567,37 @@ export function DesktopShell(props: DesktopShellProps) {
                 <QuietBusy label="Restoring your tabs" text="Restoring your tabs…" className="flex-1" />
               )}
               <div className="flex min-h-0 min-w-0 flex-1">
-                <SplitPanes
-                  connection={connection}
-                  terminals={terminals}
-                  layout={layout}
-                  titles={new Map(tabList.map((tab) => [tab.id, tab.title]))}
-                  onEnd={onEnd}
-                  onSplit={onSplit}
-                  onClose={onClosePane}
-                  onEnded={onEnded}
-                  sends={sends}
-                  dock={
-                    focusedTerminal === undefined || nothingToType ? null : (
-                      <Titled terminal={focusedTerminal}>
-                        {(title) => (
-                          <VoiceDock
-                            voice={voice}
-                            target={title}
-                            onType={(text) => {
-                              sends.type(focusedTerminal.address, text);
-                              focusInPlace(document.querySelector<HTMLElement>(FOCUSED_TERMINAL_INPUT));
-                            }}
-                            onClose={() => mic.current?.focus()}
-                            className="pb-2"
-                          />
-                        )}
-                      </Titled>
-                    )
-                  }
-                />
+                <DesktopVoice.Provider value={voice}>
+                  <SplitPanes
+                    connection={connection}
+                    terminals={terminals}
+                    layout={layout}
+                    titles={new Map(tabList.map((tab) => [tab.id, tab.title]))}
+                    onEnd={onEnd}
+                    onSplit={onSplit}
+                    onClose={onClosePane}
+                    onEnded={onEnded}
+                    sends={sends}
+                    dock={
+                      focusedTerminal === undefined || nothingToType ? null : (
+                        <Titled terminal={focusedTerminal}>
+                          {(title) => (
+                            <VoiceDock
+                              voice={voice}
+                              target={title}
+                              onType={(text) => {
+                                sends.type(focusedTerminal.address, text);
+                                focusInPlace(document.querySelector<HTMLElement>(FOCUSED_TERMINAL_INPUT));
+                              }}
+                              onClose={() => mic.current?.focus()}
+                              className="pb-2"
+                            />
+                          )}
+                        </Titled>
+                      )
+                    }
+                  />
+                </DesktopVoice.Provider>
                 {panels.showInspectorInline && inspector !== null ? <InspectorColumn inspector={inspector} /> : null}
               </div>
               {/* A touch tablet types with the phone's keys, under the panes (the design photo, #3319). */}

@@ -429,3 +429,40 @@
     gap: 0;
   }
 }
+.desk-chat-top {
+  padding: 6px 16px;
+  gap: 10px;
+}
+.desk-chat-top h1 {
+  font-size: 15px;
+}
+.desk-chat-top button {
+  min-height: 36px;
+  cursor: pointer;
+}
+.desk-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.desk-chat .chat-stack {
+  max-width: 840px;
+  margin-inline: auto;
+  padding: 26px 32px;
+  gap: 24px;
+}
+.desk-chat .chat-compose {
+  width: min(calc(100% - 36px), 790px);
+  margin: 10px auto 6px;
+  padding: 14px;
+}
+.desk-chat .chat-phone button {
+  cursor: pointer;
+}
+.desk-chat .chat-phone .chat-scroll {
+  user-select: text;
+}
+.desk-chat .chat-compose textarea {
+  max-height: 180px;
+}

@@ -32,8 +32,8 @@ const buildVersion: string =
 const manifest: Partial<ManifestOptions> & { readonly version: string } = {
   // `id` pins the installed app to the origin root, so a later start_url change does not register as a second app.
   id: "/",
-  name: "Doriterm",
-  short_name: "Doriterm",
+  name: "Dori Chat",
+  short_name: "Dori Chat",
   lang: "en",
   description: "Your terminals and agents, from any device.",
   display: "standalone",

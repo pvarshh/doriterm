@@ -123,3 +123,29 @@ test("remote Codex loads chat, replies and project images on the selected machin
     endAgent("machine", address);
   }
 });
+
+test.describe("desktop chat", () => {
+  test.use({ viewport: { width: 1330, height: 870 }, isMobile: false, hasTouch: false });
+  test("desktop uses the Codex session for chat and raw terminal", async ({ page }, info) => {
+    const address = startChat("host");
+    try {
+      await page.goto("/");
+      await page
+        .getByRole("region", { name: "Agents", exact: true })
+        .getByRole("button", { name: /mobile-layout|Mobile layout/i })
+        .first()
+        .click({ timeout: 12000 });
+      const box = page.getByRole("textbox", { name: "Message Codex" });
+      await expect(page.getByText("one column on phones")).toBeVisible({ timeout: 14000 });
+      await expect(page.locator(".voice-pill")).toBeVisible();
+      await box.fill("A desktop draft");
+      await page.screenshot({ path: info.outputPath("mac-chat.png") });
+      await page.locator(".desk-chat-top").getByRole("button", { name: "Terminal", exact: true }).click();
+      await expect(page.locator('[data-terminal="' + address + '"]')).toBeVisible();
+      await page.locator(".desk-chat-top").getByRole("button", { name: "Chat", exact: true }).click();
+      await expect(box).toHaveValue("A desktop draft");
+    } finally {
+      endAgent("host", address);
+    }
+  });
+});

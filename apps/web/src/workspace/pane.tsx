@@ -1,3 +1,4 @@
+import { DesktopChat } from "../chat/desktop-chat.tsx";
 import type { HcConnection } from "@doriface/client";
 import { ContextMenu } from "@doriface/ui";
 import { SquareTerminal } from "lucide-react";
@@ -111,28 +112,36 @@ export function Pane(props: PaneProps) {
         </ContextMenu>
       )}
     >
-      {/* The terminal's own box: the answer to a waiting agent sits under its output, inside it (#3184). */}
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        <RegionBoundary
-          region={`pane:${terminal.address}`}
-          title="This terminal could not be drawn"
-          detail="The program keeps running on the host."
-        >
-          <KeepScreenOffline
-            address={terminal.address}
-            machine={machine}
-            offline={terminal.offline === true}
-            shown={shown}
+      <DesktopChat
+        key={terminal.address + terminal.created_ms}
+        connection={connection}
+        terminal={terminal}
+        title={title}
+        shown={shown}
+        dock={dock}
+      >
+        {/* The terminal's own box: the answer to a waiting agent sits under its output, inside it (#3184). */}
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <RegionBoundary
+            region={`pane:${terminal.address}`}
+            title="This terminal could not be drawn"
+            detail="The program keeps running on the host."
           >
-            {terminal.offline === true && machine === undefined ? (
-              view(null)
-            ) : (
-              <ApprovalOverlay connection={connection} terminal={terminal} output={view} />
-            )}
-          </KeepScreenOffline>
-        </RegionBoundary>
-      </div>
-      {dock}
+            <KeepScreenOffline
+              address={terminal.address}
+              machine={machine}
+              offline={terminal.offline === true}
+              shown={shown}
+            >
+              {terminal.offline === true && machine === undefined ? (
+                view(null)
+              ) : (
+                <ApprovalOverlay connection={connection} terminal={terminal} output={view} />
+              )}
+            </KeepScreenOffline>
+          </RegionBoundary>
+        </div>
+      </DesktopChat>
     </PaneFrame>
   );
 }
