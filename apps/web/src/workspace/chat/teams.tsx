@@ -107,8 +107,10 @@ export function Teams({
   const [error, report] = useState("");
   const [focus, highlight] = useState(-1);
   const [archive, setArchive] = useState<[string, string][]>([]);
+  const groups = memberships(agents);
+  const membershipKey = JSON.stringify(groups.map(([id]) => id).toSorted());
   useEffect(() => {
-    if (!runnerHost || !visible) return;
+    if (!runnerHost) return;
     let dead = false;
     void teamRPC(connection, prefix + "00000000-0000-0000-0000-000000000000", "index", [])
       .then((result) => {
@@ -119,8 +121,7 @@ export function Teams({
     return () => {
       dead = true;
     };
-  }, [connection, visible]);
-  const groups = memberships(agents);
+  }, [connection, visible, membershipKey]);
   const archived = archive.filter(([id]) => !groups.some(([live]) => live === id));
   const past = archived.some(([id]) => id === key);
   groups.push(...archived);
@@ -148,6 +149,9 @@ export function Teams({
     roster.current = members;
   }, [members]);
   const run = view?.key === selected ? view?.data : undefined;
+  const graphNames = past
+    ? [...new Set(run?.entries.flatMap((e) => [e.from, e.to]).filter((n) => n !== "You" && n !== "Team"))]
+    : names;
   const active = posting || run?.active;
   const count = run?.entries.length;
   const faces = new Map(names.map((n, i) => [n, members[i]?.face]));
@@ -165,19 +169,19 @@ export function Teams({
           warn((old) => (old.startsWith("Team unavailable") ? "" : old));
           setView({ key: selected ?? "", data: result.data });
           older("more" in result && result.more === true);
+          if (past && !result.data.active) return;
         }
       } catch {
         if (!dead) warn("Team unavailable. Reopen to reconnect.");
-      } finally {
-        if (!dead) timer = window.setTimeout(() => void refresh(), document.hidden ? 12000 : 1500);
       }
+      if (!dead) timer = window.setTimeout(() => void refresh(), document.hidden ? 12000 : 1500);
     }
     void refresh();
     return () => {
       dead = true;
       clearTimeout(timer);
     };
-  }, [connection, visible, selected, limit]);
+  }, [connection, visible, selected, limit, past]);
   useEffect(() => {
     if (feed.current && !expanded) feed.current.scrollTop = feed.current.scrollHeight;
   }, [count, visible, selected, expanded, map]);
@@ -431,7 +435,7 @@ export function Teams({
                 })}
               </div>
             )}
-            {team && !past && (
+            {team && (
               <div className="channel-bar">
                 <button type="button" aria-pressed={!map} onClick={() => setMap(false)}>
                   <MessageSquare size={15} />
@@ -481,15 +485,16 @@ export function Teams({
                 {!members.length && <p>Start a chat to add your first agent.</p>}
               </div>
             )}
-            {team && !past && map && (
+            {team && map && (
               <div className="handoff-scroll">
-                <div className="constellation" style={{ minWidth: members.length * 90 }}>
+                <div className="constellation" style={{ minWidth: graphNames.length * 90 }}>
                   <div className="tracks" aria-hidden>
-                    {members.map(({ t }) => (
-                      <i key={t.address} />
+                    {graphNames.map((n) => (
+                      <i key={n} />
                     ))}
                   </div>
                   <div className="participants">
+                    {past && graphNames.map((n) => <strong key={n}>{n}</strong>)}
                     {members.map(({ t, title, status }, i) => (
                       <button
                         key={t.address}
@@ -508,11 +513,11 @@ export function Teams({
                     ))}
                   </div>
                   {run?.entries.map((line, i) => {
-                    const a = names.indexOf(line.from),
-                      b = names.indexOf(line.to);
+                    const a = graphNames.indexOf(line.from),
+                      b = graphNames.indexOf(line.to);
                     if (a < 0 || b < 0 || a === b || i < latestRequest) return null;
-                    const left = (100 * (Math.min(a, b) + 0.5)) / members.length,
-                      width = (100 * Math.abs(a - b)) / members.length;
+                    const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
+                      width = (100 * Math.abs(a - b)) / graphNames.length;
                     const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
                     return (
                       <button

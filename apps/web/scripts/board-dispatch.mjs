@@ -61,8 +61,42 @@ async function update(c, task, phase, finished, detail = "") {
   Object.assign(row.execution, { phase, finished, detail });
   await c.call("doc.set", { ...document, version, value });
 }
+// Only release single-turn assignment workers after their final exchange is durable.
+async function releaseFinished(c, tasks, load) {
+  const finished = new Set(tasks.filter((t) => t.execution?.finished).map((t) => "dori.team." + t.execution.key));
+  if (!finished.size) return;
+  const { terminals } = await c.call("terminal.list", {});
+  await Promise.all(
+    terminals.map(async (t) => {
+      if (!["Lead", "Reviewer"].includes(t.labels["factory.role"])) return;
+      const keys = Object.keys(t.labels).filter((k) => k.startsWith("dori.team."));
+      const key = keys[0];
+      if (keys.length !== 1 || !finished.has(key)) return;
+      const { data } = load(key);
+      const answer = data.entries.at(-1);
+      if (data.active || answer?.kind !== "answer" || !answer.at) return;
+      const owns = data.roster?.some((r) => r.address === t.address && r.created === t.created_ms && r.pid === t.pid);
+      if (!owns) return;
+      const current = await c.call("terminal.get", { terminal: t.address });
+      if (
+        current.created_ms !== t.created_ms ||
+        current.pid !== t.pid ||
+        current.foreground?.pid !== t.pid ||
+        current.argv[0] !== executable ||
+        current.labels[key] !== t.labels[key] ||
+        current.turn !== 1 ||
+        current.status?.state !== "done" ||
+        current.status_ms > answer.at
+      )
+        return;
+      await c.call("terminal.kill", { terminal: t.address });
+    }),
+  );
+}
 export function watchAssignments(connect, load, begin) {
   const processing = new Set();
+  let lastSweep = 0;
+  let sweptVersion = -1;
   async function sync(task) {
     const c = await connect();
     try {
@@ -103,7 +137,14 @@ export function watchAssignments(connect, load, begin) {
   async function poll() {
     const c = await connect();
     try {
-      const { value } = await c.call("doc.get", document);
+      const { value, version } = await c.call("doc.get", document);
+      if (sweptVersion !== version || Date.now() - lastSweep > 60000) {
+        await releaseFinished(c, value?.tasks ?? [], load).catch((e) =>
+          console.error("Assignment cleanup:", e.message),
+        );
+        sweptVersion = version;
+        lastSweep = Date.now();
+      }
       const pending = (value?.tasks ?? []).filter((t) => t.execution && !t.execution.finished);
       // Already admitted assignments keep their slots across polls and restarts.
       let slots = 2 - pending.filter((t) => processing.has(t.id) || t.execution.phase !== "Queued").length;
