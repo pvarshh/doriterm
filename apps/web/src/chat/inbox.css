@@ -603,16 +603,14 @@
   aspect-ratio: 1;
   margin: 4px auto 14px;
   isolation: isolate;
-  background:
-    radial-gradient(circle, #8a72fc22, transparent 68%),
-    radial-gradient(#ffffff12 0.8px, transparent 1px) center/16px 16px;
+  max-width: 340px;
 }
 .constellation > svg {
   width: 100%;
   height: 100%;
-  stroke: #c3aeff70;
-  stroke-width: 0.4;
-  stroke-dasharray: 1.2 1;
+  stroke: #ffffff29;
+
+  stroke-width: 0.3;
 }
 .constellation button,
 .team-core {
@@ -652,14 +650,11 @@
   top: 50%;
   left: 50%;
   width: 23%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #292339;
-  border: 1px solid #9181b8;
-  box-shadow: 0 0 26px #9372ff30;
-  color: #e3d9ff;
+  background: #15151a;
   font-size: 11px;
-  gap: 3px;
+  color: #c2c2cb;
+  border-radius: 16px;
+  padding: 6px;
 }
 .teams fieldset {
   min-width: 0;
@@ -709,4 +704,179 @@
   color: #ffada7;
   display: block;
   margin: 20px auto 0;
+}
+.profile-dialog.teams {
+  border: 1px solid #ffffff14;
+  border-radius: 22px;
+  padding: 18px;
+  gap: 8px;
+}
+.team-tabs button {
+  background: none;
+  color: #96969e;
+  padding: 0 9px;
+  min-height: 36px;
+  border-radius: 10px;
+}
+.team-tabs button[aria-pressed="true"] {
+  background: #ffffff0d;
+  color: white;
+}
+.team-tabs button:last-child {
+  margin-left: auto;
+}
+.team-tabs {
+  gap: 3px;
+  padding: 0;
+}
+.constellation[data-room="true"] {
+  aspect-ratio: 1.55;
+  margin: 6px auto 8px;
+}
+.constellation > svg {
+  position: absolute;
+  inset: 0;
+}
+.constellation > svg > line[data-active="true"],
+.constellation > svg > path {
+  fill: none;
+  stroke: #98f3cd;
+  stroke-width: 0.65;
+  stroke-dasharray: 2 2;
+  animation: relay 1.1s linear infinite;
+}
+@keyframes relay {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .constellation > svg > line,
+  .constellation > svg > path {
+    animation: none !important;
+  }
+}
+.team-feed {
+  max-height: 30dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px;
+  user-select: text;
+}
+.team-feed > div {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  margin: 12px 0;
+}
+.team-feed strong {
+  font-size: 12px;
+  color: #999ba4;
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 550;
+}
+.team-feed [data-kind="answer"] strong {
+  color: #98f3cd;
+}
+.team-feed [data-kind="failure"] {
+  color: #ffb3ac;
+}
+.team-feed summary {
+  cursor: pointer;
+}
+.teams .team-compose {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #232428;
+  border-radius: 28px;
+  padding: 6px;
+  margin-top: 6px;
+}
+.teams .team-compose input:not([type="checkbox"]) {
+  min-width: 0;
+  flex: 1;
+  background: none;
+  padding: 7px 10px;
+  margin: 0;
+  outline: none;
+}
+.team-compose:focus-within {
+  box-shadow: 0 0 0 1px #ffffff38;
+}
+.team-compose button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f4f4f5;
+  color: #141518;
+}
+.team-add {
+  padding: 12px;
+  color: #babac2;
+  font-size: 14px;
+}
+.inbox .chat-compose:not([data-recording]) {
+  padding: 6px;
+  border-radius: 28px;
+  background: #1b1c20;
+  box-shadow: none;
+}
+.inbox .compose-fields:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.inbox .compose-fields .chat-actions {
+  display: contents;
+}
+.inbox .compose-fields textarea {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 2px;
+  line-height: 22px;
+}
+.inbox .compose-fields .chat-status {
+  display: none;
+}
+.inbox .compose-fields [aria-label="Attach images"] {
+  order: -1;
+  color: #b9b9c1;
+}
+.inbox .chat-actions .voice-pill {
+  background: transparent;
+  color: var(--face);
+  margin: 0;
+  padding-inline: 9px;
+  gap: 5px;
+  font-size: 14px;
+}
+.inbox .chat-actions .chat-send:disabled {
+  display: none;
+}
+.inbox .chat-stack {
+  gap: 21px;
+}
+.inbox .thread-state[data-tone="Ready"] {
+  display: none;
+}
+.inbox .team-launch {
+  padding-inline: 5px;
+  background: none;
+}
+.inbox .team-launch svg {
+  color: inherit;
+}
+.team-tabs button:disabled[aria-pressed="true"] {
+  opacity: 1;
+}
+@media (max-width: 360px) {
+  .inbox .chat-actions .voice-pill {
+    font-size: 0;
+    gap: 0;
+  }
 }

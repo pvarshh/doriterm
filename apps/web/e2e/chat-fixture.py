@@ -48,7 +48,20 @@ print('\033]2;'+name+' | workspace\007\033]7501;state=idle:app=codex\033\\Chat f
 for line in sys.stdin:
     if line.strip():
         say('user',line.strip())
-        say('assistant','Here is the **app icon**.\n\n![App icon](public/icon-192.png)' if line.strip()=='Show the app icon' else '**Received** on the same terminal.')
+        if line.startswith('[Team '):
+            payload = json.loads(line.split('] ',1)[1])
+            if ' Planning ' in line:
+                say('assistant','["Check flow","Check layout"]')
+            elif ' Working ' in line:
+                say('assistant','Report on '+payload['instruction'].split('Assignment: ')[1])
+            elif ' Review ' in line:
+                say('assistant','Verified '+payload['instruction'].split('Report: ')[1])
+            elif ' Reply ' in line:
+                say('assistant','Resolved '+payload['instruction'].split('Feedback: ')[1])
+            elif ' Summarizing ' in line and all('Resolved Verified Report on Check '+item in payload['instruction'] for item in ('flow','layout')):
+                say('assistant','Both reviews complete')
+        else:
+            say('assistant','Here is the **app icon**.\n\n![App icon](public/icon-192.png)' if line.strip()=='Show the app icon' else '**Received** on the same terminal.')
         print('\033]7501;state=working:app=codex\033\\',flush=True)
         time.sleep(.4)
-        print('\033]7501;state=idle:app=codex\033\\',flush=True)
+        print("\033]7501;state="+("done" if line.startswith("[Team ") else "idle")+":app=codex\033\\",flush=True)

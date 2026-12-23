@@ -1,3 +1,22 @@
+import { z } from "zod";
+function teamText(text: string) {
+  const match = /^\[Team [a-f0-9-]{36} (Planning|Working|Review|Reply|Summarizing) \d+\] (.+)$/.exec(text);
+  if (!match?.[2]) return text;
+  try {
+    const { request, instruction } = z
+      .object({ request: z.string(), instruction: z.string() })
+      .parse(JSON.parse(match[2]));
+    return (
+      "Team · " +
+      match[1] +
+      "\n" +
+      request +
+      (match[1] === "Working" ? "\n" + instruction.split("Assignment: ").at(-1) : "")
+    );
+  } catch {
+    return text;
+  }
+}
 import { Avatar, type Persona } from "./persona.tsx";
 import { Check, ChevronDown, Copy, FileDiff } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
@@ -83,7 +102,7 @@ export const Bubble = memo(function Bubble({
           {files?.map((file, i) => (
             <Thumbnail key={i} file={file} />
           ))}
-          {message.text}
+          {teamText(message.text)}
         </div>
       ) : (
         <Suspense fallback={<div className="whitespace-pre-wrap">{message.text}</div>}>

@@ -1,7 +1,8 @@
 import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
-import { ArrowLeft, Check, Network, Pencil, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { ArrowUp, Square, ArrowLeft, Check, Network, Pencil, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
 import { Avatar, type Persona } from "./persona.tsx";
 import type { Session } from "../workspace/model.ts";
 
@@ -38,8 +39,61 @@ export function Teams({
     .toSorted((a, b) => a.t.address.localeCompare(b.t.address));
   const current = Math.min(page, Math.max(0, Math.ceil(members.length / 6) - 1));
   const nodes = members.slice(current * 6, current * 6 + 6);
+  const [view, setView] = useState<{ key: string; data: Thread }>();
+  const [draft, setDraft] = useState("");
+  const [posting, post] = useState(false);
+  const [issue, warn] = useState("");
+  const feed = useRef<HTMLDivElement>(null);
+  const selected = team?.[0];
+  const run = view?.key === selected ? view?.data : undefined;
+  const active = posting || run?.active;
+  const count = run?.entries.length;
+  useEffect(() => {
+    if (!visible || !selected) return;
+    let dead = false;
+    let timer = 0;
+    async function refresh() {
+      try {
+        const { data } = await readThread(connection, selected ?? "");
+        if (!dead) setView({ key: selected ?? "", data });
+      } catch {
+        if (!dead) warn("Team unavailable. Reopen to reconnect.");
+      } finally {
+        if (!dead) timer = window.setTimeout(() => void refresh(), 1000);
+      }
+    }
+    void refresh();
+    return () => {
+      dead = true;
+      clearTimeout(timer);
+    };
+  }, [connection, visible, selected]);
+  useEffect(() => {
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [count, visible, selected]);
+  function switchTo(id: string) {
+    select(id);
+    turn(0);
+    warn("");
+    setDraft("");
+    setView(undefined);
+  }
+  async function send() {
+    if (!selected || !draft.trim() || active || !run) return;
+    const text = draft.trim();
+    post(true);
+    warn("");
+    setDraft("");
+    try {
+      await collaborate(connection, selected, members, text);
+    } catch {
+      warn("Run interrupted or already active. Check the thread before retrying.");
+    } finally {
+      post(false);
+    }
+  }
   function begin(create: boolean) {
-    if (create) select(prefix + crypto.randomUUID());
+    if (create) switchTo(prefix + crypto.randomUUID());
     rename(create ? "" : (team?.[1] ?? ""));
     pick(create ? [] : members.map((a) => a.t.address));
     report("");
@@ -165,10 +219,19 @@ export function Teams({
           <div className="team-tabs">
             <button
               type="button"
+              title="New team"
+              aria-label="New team"
+              disabled={!agents.length || posting}
+              onClick={() => begin(true)}
+            >
+              <Plus size={18} />
+            </button>
+            <button
+              type="button"
+              disabled={posting}
               aria-pressed={!team}
               onClick={() => {
-                select("");
-                turn(0);
+                switchTo("");
               }}
             >
               All agents
@@ -177,31 +240,60 @@ export function Teams({
               <button
                 type="button"
                 key={id}
+                disabled={posting}
                 aria-pressed={id === key}
                 onClick={() => {
-                  select(id);
-                  turn(0);
+                  switchTo(id);
                 }}
               >
                 {n}
               </button>
             ))}
+            {team && (
+              <button
+                type="button"
+                disabled={active}
+                aria-label="Edit team"
+                title="Edit team"
+                onClick={() => begin(false)}
+              >
+                <Pencil size={15} />
+              </button>
+            )}
           </div>
-          <div className="constellation">
-            <svg viewBox="0 0 100 100" aria-hidden="true">
+          <div className="constellation" data-room={!!team}>
+            <svg preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
               {nodes.map(({ t }, i) => {
-                const angle = (i * 2 * Math.PI) / nodes.length;
+                const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
                 return (
-                  <line key={t.address} x1="50" y1="50" x2={50 + 35 * Math.sin(angle)} y2={50 - 35 * Math.cos(angle)} />
+                  <line
+                    data-active={!!run?.pending[t.address] && run.phase !== "Review" && run.phase !== "Reply"}
+                    key={t.address}
+                    x1="50"
+                    y1="50"
+                    x2={50 + 35 * Math.sin(angle)}
+                    y2={50 - 35 * Math.cos(angle)}
+                  />
                 );
               })}
+              {(run?.phase === "Review" || run?.phase === "Reply") &&
+                nodes.map(({ t }, i) => {
+                  const direction = run.phase === "Review" ? 1 : -1;
+                  const next = nodes[(i + direction + nodes.length) % nodes.length];
+                  if (!next || !run.pending[next.t.address] || nodes.length !== members.length) return null;
+                  const a = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0),
+                    b = a + (direction * (2 * Math.PI)) / nodes.length;
+                  return (
+                    <path
+                      key={t.address}
+                      d={`M ${50 + 35 * Math.sin(a)} ${50 - 35 * Math.cos(a)} Q 50 ${nodes.length === 2 ? (i ? 5 : 95) : 50} ${50 + 35 * Math.sin(b)} ${50 - 35 * Math.cos(b)}`}
+                    />
+                  );
+                })}
             </svg>
-            <div className="team-core">
-              <Network size={21} />
-              {members.length} {members.length === 1 ? "agent" : "agents"}
-            </div>
+            <div className="team-core">{run?.phase || <Network size={18} />}</div>
             {nodes.map(({ t, face, title, status }, i) => {
-              const angle = (i * 2 * Math.PI) / nodes.length;
+              const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
               return (
                 <button
                   key={t.address}
@@ -216,7 +308,7 @@ export function Teams({
                 >
                   <Avatar face={face} size={38} />
                   <strong>{title}</strong>
-                  <small data-tone={status}>{status}</small>
+                  <small data-tone={run?.pending[t.address] ?? status}>{run?.pending[t.address] ?? status}</small>
                 </button>
               );
             })}
@@ -232,20 +324,73 @@ export function Teams({
               </button>
             </div>
           )}
-          <div className="team-tools">
-            {team ? (
-              <button type="button" onClick={() => begin(false)}>
-                <Pencil size={15} />
-                Edit team
-              </button>
-            ) : (
-              <small>{agents.length ? "Tap an agent to chat" : "Start a chat first"}</small>
-            )}
-            <button type="button" disabled={!agents.length} onClick={() => begin(true)}>
-              <Plus size={16} />
-              New team
-            </button>
-          </div>
+          {team && (
+            <>
+              {count ? (
+                <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
+                  {run?.entries.map((line, i) => (
+                    <div key={i} data-kind={line.kind}>
+                      <strong>
+                        {line.from}
+                        {line.from !== line.to && line.to !== "Team" ? " → " + line.to : ""}
+                      </strong>
+                      {line.kind === "review" ? (
+                        <span>Review requested</span>
+                      ) : line.body.length > 250 && line.kind !== "answer" ? (
+                        <details>
+                          <summary>{line.body.slice(0, 110)}…</summary>
+                          {line.body}
+                        </details>
+                      ) : (
+                        <p>{line.body}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {issue && <p role="alert">{issue}</p>}
+              {members.length < 2 && !active ? (
+                <button className="team-add" onClick={() => begin(false)} type="button">
+                  Add another agent to collaborate
+                </button>
+              ) : (
+                <form
+                  className="team-compose"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send();
+                  }}
+                >
+                  <input
+                    aria-label="Message team"
+                    placeholder={active ? "Team · " + (run?.phase || "Starting…") : "Message " + team[1] + "…"}
+                    maxLength={4000}
+                    disabled={active || !run}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                  />
+                  {active ? (
+                    <button
+                      type="button"
+                      title="Stop future handoffs"
+                      aria-label="Stop future handoffs"
+                      disabled={!run?.active}
+                      onClick={() => {
+                        if (run)
+                          void stopTeam(connection, key, run.id).catch(() => warn("Team updated. Try stopping again."));
+                      }}
+                    >
+                      <Square size={13} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button type="submit" aria-label="Send to team" disabled={!draft.trim()}>
+                      <ArrowUp size={19} />
+                    </button>
+                  )}
+                </form>
+              )}
+            </>
+          )}
         </>
       )}
     </Dialog>

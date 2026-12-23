@@ -75,7 +75,7 @@ for (const phone of [true, false])
     });
   });
 
-test("a team spans hosts, survives reload and opens the chosen member", async ({ page }) => {
+test("a team spans hosts, survives reload and opens the chosen member", async ({ page }, info) => {
   test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Dori Chat build");
   const a = startChat("host"),
     b = startChat("machine");
@@ -96,6 +96,17 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await page.getByRole("button", { name: "Launch", exact: true }).click();
     const nodes = page.locator(".constellation button");
     await expect(nodes).toHaveCount(2);
+    await expect(page.getByLabel("Message team")).toBeEnabled({ timeout: 3000 });
+    await page.getByLabel("Message team").fill("Check the app");
+    await page.getByRole("button", { name: "Send to team" }).click();
+    await expect(page.locator(".constellation > svg > path").first()).toBeVisible({ timeout: 17000 });
+    await page.screenshot({ path: info.outputPath("review.png"), scale: "css" });
+    await expect(page.getByRole("log")).toContainText("Both reviews complete", { timeout: 30000 });
+    await expect(page.locator('.team-feed [data-kind="review"]')).toHaveCount(2);
+    await page.getByLabel("Message team").fill("Cancel this run");
+    await page.getByRole("button", { name: "Send to team" }).click();
+    await page.getByRole("button", { name: "Stop future handoffs" }).click();
+    await expect(page.locator(".team-core")).toHaveText("Stopped");
     await page.getByRole("button", { name: "Edit team" }).click();
     await page.locator(".team-list input").first().uncheck();
     await page.getByRole("button", { name: "Save team" }).click();
