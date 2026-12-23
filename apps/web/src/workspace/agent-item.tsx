@@ -1,4 +1,4 @@
-import { Avatar, faceFor } from "../chat/persona.tsx";
+import { Avatar, faceFor } from "./chat/persona.tsx";
 import {
   AgentCard,
   AgentFold,

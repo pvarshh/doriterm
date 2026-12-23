@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { HcConnection } from "@doriface/client";
 import { z } from "zod";
-import { collaborate, empty } from "../src/chat/collaboration.ts";
+import { collaborate, empty } from "../src/workspace/chat/collaboration.ts";
 import { agentKind } from "../src/workspace/agent-kind.ts";
 process.umask(0o077);
 const root = join(homedir(), ".dori-teams");

@@ -1,4 +1,4 @@
-import { browserStorage } from "../storage/guarded.ts";
+import { browserStorage } from "../../storage/guarded.ts";
 import { Dialog } from "@doriface/ui";
 import { useState, type CSSProperties } from "react";
 import { Check, X, Aperture, Asterisk, AudioLines, Orbit, Flower } from "lucide-react";

@@ -8,7 +8,7 @@ const build = await Bun.build({
       name: "inline-history",
       setup(builder) {
         builder.onResolve({ filter: /history\.py\?raw$/ }, () => ({
-          path: join(import.meta.dir, "../src/chat/history.py"),
+          path: join(import.meta.dir, "../src/workspace/chat/history.py"),
           namespace: "history",
         }));
         builder.onLoad({ filter: /.*/, namespace: "history" }, async (args) => ({

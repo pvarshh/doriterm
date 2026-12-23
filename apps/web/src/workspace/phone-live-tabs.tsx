@@ -1,4 +1,4 @@
-import { Avatar, faceFor } from "../chat/persona.tsx";
+import { Avatar, faceFor } from "./chat/persona.tsx";
 import { agentKind } from "./agent-kind.ts";
 import { Sheet, StatusIndicator, STATUS_LABEL, statusRank, Input } from "@doriface/ui";
 import { ChevronRight, Monitor, Pin, PanelsTopLeft, Terminal, Search } from "lucide-react";

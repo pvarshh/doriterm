@@ -1,11 +1,11 @@
-import { chatApp } from "./mode.ts";
+import { chatApp } from "../../appearance/chat-mode.ts";
 import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from "react";
 import { MessageCircle, SquareTerminal } from "lucide-react";
 import type { HcConnection } from "@doriface/client";
-import type { Voice } from "../voice/use-dictation.ts";
-import { useTerminal } from "../roster/use-terminal.ts";
-import { agentKind } from "../workspace/agent-kind.ts";
-import { machineOf, type Session } from "../workspace/model.ts";
+import type { Voice } from "../../voice/use-dictation.ts";
+import { useTerminal } from "../../roster/use-terminal.ts";
+import { agentKind } from "../agent-kind.ts";
+import { machineOf, type Session } from "../model.ts";
 import { faceFor, PersonaPicker, theme } from "./persona.tsx";
 const Conversation = lazy(() => import("./phone-chat.tsx"));
 export const DesktopVoice = createContext<Voice | null>(null);

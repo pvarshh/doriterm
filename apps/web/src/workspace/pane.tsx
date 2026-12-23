@@ -1,4 +1,4 @@
-import { DesktopChat } from "../chat/desktop-chat.tsx";
+import { DesktopChat } from "./chat/desktop-chat.tsx";
 import type { HcConnection } from "@doriface/client";
 import { ContextMenu } from "@doriface/ui";
 import { SquareTerminal } from "lucide-react";

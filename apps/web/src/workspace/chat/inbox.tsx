@@ -1,8 +1,8 @@
-import { browserStorage } from "../storage/guarded.ts";
+import { browserStorage } from "../../storage/guarded.ts";
 import { Later, same, type Saved } from "./workspace.tsx";
 import { Teams } from "./teams.tsx";
-import { ConnectionLine } from "../workspace/reconnect-status.tsx";
-import { chatApp } from "./mode.ts";
+import { ConnectionLine } from "../reconnect-status.tsx";
+import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
@@ -33,13 +33,13 @@ import {
   X,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { useSoftKeyboard } from "../terminal/keyboard-inset.ts";
-import { useDictation } from "../voice/use-dictation.ts";
-import { agentKind } from "../workspace/agent-kind.ts";
-import { formatAge, terminalTitle, type Session } from "../workspace/model.ts";
-import { useNow } from "../workspace/use-now.ts";
-import { useShown } from "../workspace/use-shown.ts";
-import { useSpaceSelection } from "../workspace/space-selection.ts";
+import { useSoftKeyboard } from "../../terminal/keyboard-inset.ts";
+import { useDictation } from "../../voice/use-dictation.ts";
+import { agentKind } from "../agent-kind.ts";
+import { formatAge, terminalTitle, type Session } from "../model.ts";
+import { useNow } from "../use-now.ts";
+import { useShown } from "../use-shown.ts";
+import { useSpaceSelection } from "../space-selection.ts";
 import { Avatar, faceFor, PersonaPicker, theme, type Persona } from "./persona.tsx";
 
 const Chat = lazy(() => import("./phone-chat.tsx"));
@@ -87,7 +87,7 @@ function ChatHome(props: Props) {
   const { sessions, narrow, active, open, children } = props;
   const [dark, setDark] = useState(() => {
     try {
-      return browserStorage("localStorage").getItem("dori.dark") === "1";
+      return browserStorage("localStorage").getItem("dori.dark") !== "0";
     } catch {
       return false;
     }
@@ -125,7 +125,7 @@ function ChatHome(props: Props) {
     collapse(false);
     setFilter("");
     closeChannel((v) => v + 1);
-    if (next === "Search") search.current?.focus();
+    if (next === "Search") requestAnimationFrame(() => search.current?.focus());
   }
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -208,21 +208,21 @@ function ChatHome(props: Props) {
           ["Home", House],
           ...(narrow ? ([["DMs", MessagesSquare]] as const) : []),
           ["Activity", Bell],
-          ...(narrow ? ([["Saved", Bookmark]] as const) : []),
           ["More", Ellipsis],
+          ...(narrow ? ([["Search", Search]] as const) : []),
         ] as const
       ).map(([label, Icon]) => (
         <button
           key={label}
           type="button"
-          aria-current={page === (label === "Saved" ? "Later" : label) ? "page" : undefined}
-          onClick={() => visit(label === "Saved" ? "Later" : label)}
+          aria-current={page === label ? "page" : undefined}
+          onClick={() => visit(label)}
         >
           <span>
             <Icon size={21} strokeWidth={1.9} />
             {label === "Activity" && working > 0 && <i />}
           </span>
-          {label}
+          {narrow && label === "Search" ? <span className="sr-only">Search</span> : label}
         </button>
       ))}
       {!narrow && (
@@ -351,7 +351,8 @@ function ChatHome(props: Props) {
               <h1 aria-label="Chats">
                 {page === "Home" ? (
                   <>
-                    {narrow && <span className="workspace-logo">D</span>}Dori{!narrow && <ChevronDown size={15} />}
+                    {narrow && <span className="workspace-logo">D</span>}Dori
+                    <ChevronDown size={15} />
                   </>
                 ) : page === "DMs" ? (
                   "Direct messages"
@@ -361,11 +362,12 @@ function ChatHome(props: Props) {
               </h1>
               {narrow && (
                 <button type="button" className="you-menu" aria-label="Workspace options" onClick={() => menu(true)}>
-                  Y
+                  <Clock size={20} />
+                  <span>Y</span>
                 </button>
               )}
               <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
-                <SquarePen size={19} />
+                {narrow ? <Plus size={22} /> : <SquarePen size={19} />}
               </button>
             </div>
             <ConnectionLine />
@@ -421,7 +423,7 @@ function ChatHome(props: Props) {
                 <button type="button" onClick={() => visit("Activity")}>
                   <MessagesSquare size={18} />
                   <span>
-                    Catch up<small>{chats.filter((c) => activity(c.t) === "Replied").length} replies</small>
+                    Catch Up<small>{chats.filter((c) => activity(c.t) === "Replied").length} replies</small>
                   </span>
                 </button>
                 <button type="button" onClick={() => visit("DMs")}>

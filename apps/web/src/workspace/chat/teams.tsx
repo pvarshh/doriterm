@@ -29,7 +29,7 @@ import { useEffect, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
 import { teamRPC, runnerHost } from "./runner.ts";
 import { Avatar, type Persona } from "./persona.tsx";
-import type { Session } from "../workspace/model.ts";
+import type { Session } from "../model.ts";
 
 type Agent = { t: Session; title: string; face: Persona; status: string };
 const prefix = "dori.team.";
@@ -359,7 +359,7 @@ export function Teams({
               show(true);
             }}
           >
-            <span aria-hidden>🚀</span> Active projects <Plus size={16} />
+            Channels <Plus size={16} />
           </button>
         }
       >

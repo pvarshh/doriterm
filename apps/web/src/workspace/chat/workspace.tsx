@@ -1,17 +1,5 @@
 import { createContext, useState, use, type RefObject } from "react";
-import {
-  Smile,
-  AtSign,
-  Bold,
-  Italic,
-  Strikethrough,
-  Code,
-  Quote,
-  List,
-  ListOrdered,
-  Link2,
-  Bookmark,
-} from "lucide-react";
+import { AtSign, Bold, Italic, Strikethrough, Code, Quote, List, ListOrdered, Link2, Bookmark } from "lucide-react";
 
 export type Saved = { from: string; body: string; time: string };
 export const Later = createContext<{ items: Saved[]; toggle: (message: Saved) => void } | null>(null);
@@ -67,26 +55,20 @@ export function FormatBar({
       </button>
       <button
         type="button"
-        aria-label="Emoji"
-        aria-pressed={menu === "emoji"}
-        onClick={() => show(menu === "emoji" ? "" : "emoji")}
-      >
-        <Smile size={18} />
-      </button>
-      <button
-        type="button"
         aria-label="Mention"
         onClick={() => (names.length ? show(menu === "mention" ? "" : "mention") : insert("@"))}
       >
         <AtSign size={18} />
       </button>
-      {(menu === "emoji" || menu === "mention") && (
+      {menu === "mention" && (
         <div className="insert-options">
-          {(menu === "emoji" ? ["👍", "👀", "✅", "❤️", "🔥", "🙌"] : names.map((n) => "@" + n + " ")).map((value) => (
-            <button key={value} type="button" onClick={() => insert(value)}>
-              {value}
-            </button>
-          ))}
+          {names
+            .map((n) => "@" + n + " ")
+            .map((value) => (
+              <button key={value} type="button" onClick={() => insert(value)}>
+                {value}
+              </button>
+            ))}
         </div>
       )}
       {menu === "format" && (

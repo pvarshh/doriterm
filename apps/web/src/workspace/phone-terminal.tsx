@@ -1,5 +1,5 @@
-import { chatApp } from "../chat/mode.ts";
-import { faceFor, PersonaPicker, theme } from "../chat/persona.tsx";
+import { chatApp } from "../appearance/chat-mode.ts";
+import { faceFor, PersonaPicker, theme } from "./chat/persona.tsx";
 import { ChevronLeft, MessageCircle, SquareTerminal } from "lucide-react";
 import { agentKind } from "./agent-kind.ts";
 import { PhoneReader } from "./phone-reader.tsx";
@@ -40,7 +40,7 @@ import { useStickyKeys } from "./use-sticky-keys.ts";
 import { useEdgeSwipeBack } from "./edge-swipe-back.ts";
 import { takeTyping } from "./pending-typing.ts";
 
-const PhoneChat = lazy(() => import("../chat/phone-chat.tsx"));
+const PhoneChat = lazy(() => import("./chat/phone-chat.tsx"));
 
 export interface PhoneTerminalProps {
   readonly connection: HcConnection;

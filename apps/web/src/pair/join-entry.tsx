@@ -1,4 +1,4 @@
-import { chatApp } from "../chat/mode.ts";
+import { chatApp } from "../appearance/chat-mode.ts";
 import { Button, buttonVariants } from "@doriface/ui";
 import { lazy, Suspense, useState, useTransition } from "react";
 import { useConnection } from "../connection/store.ts";

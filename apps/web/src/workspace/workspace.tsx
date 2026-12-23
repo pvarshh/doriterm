@@ -1,4 +1,4 @@
-import { Inbox } from "../chat/inbox.tsx";
+import { Inbox } from "./chat/inbox.tsx";
 import { runParamsFor } from "./new-terminal.ts";
 import type { HcConnection } from "@doriface/client";
 import { phoneInspectorView } from "../inspector/phone-inspector.tsx";

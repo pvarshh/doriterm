@@ -1,4 +1,4 @@
-import { DesktopVoice } from "../chat/desktop-chat.tsx";
+import { DesktopVoice } from "./chat/desktop-chat.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import type { HcConnection } from "@doriface/client";
 import { cn, IconButton, Menu, MenuItem, NeedsYouPill, useToastManager, type WorkspaceTab } from "@doriface/ui";

@@ -1,7 +1,7 @@
 import type { HcConnection } from "@doriface/client";
 import { z } from "zod";
-import { agentKind } from "../workspace/agent-kind.ts";
-import { machineOf, type Session } from "../workspace/model.ts";
+import { agentKind } from "../agent-kind.ts";
+import { machineOf, type Session } from "../model.ts";
 import program from "./history.py?raw";
 
 const message = z.object({ role: z.enum(["assistant", "user"]), text: z.string(), time: z.string() });

@@ -1,4 +1,4 @@
-import { chatApp, mobileOrigin } from "../chat/mode.ts";
+import { chatApp, mobileOrigin } from "../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
 import type { Terminal } from "@doriface/protocol";
 import { Button, Dialog, Notice, QrCode, SegmentedControl, Spinner } from "@doriface/ui";

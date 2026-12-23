@@ -1,5 +1,5 @@
 import { SaveMessage } from "./workspace.tsx";
-import { chatApp } from "./mode.ts";
+import { chatApp } from "../../appearance/chat-mode.ts";
 import { z } from "zod";
 function teamText(text: string) {
   const match = /^\[Team [a-f0-9-]{36} (Planning|Working|Review|Reply|Summarizing) \d+\] (.+)$/.exec(text);
@@ -25,9 +25,9 @@ function teamText(text: string) {
 import { Avatar, type Persona } from "./persona.tsx";
 import { Check, ChevronDown, Copy, FileDiff } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
-import type { ReadImage } from "../viewer/markdown-links.ts";
+import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
-const Markdown = lazy(() => import("../viewer/markdown-view.tsx"));
+const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
 
 function Patch({ text }: { readonly text: string }) {
   const lines = text.split("\n");

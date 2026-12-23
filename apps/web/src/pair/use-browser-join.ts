@@ -1,4 +1,4 @@
-import { chatApp } from "../chat/mode.ts";
+import { chatApp } from "../appearance/chat-mode.ts";
 import { keepStorage } from "../storage/keep-storage.ts";
 import { base64urlEncode, closeCodeOf, PAIRING_TTL_MS } from "@doriface/crypto";
 import { JOINER_EXPECTS, MeshLines } from "@doriface/mesh/join";

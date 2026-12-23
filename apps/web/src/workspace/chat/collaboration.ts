@@ -1,6 +1,6 @@
 import type { HcConnection } from "@doriface/client";
 import { z } from "zod";
-import type { Session } from "../workspace/model.ts";
+import type { Session } from "../model.ts";
 import { currentCodex, transcript } from "./conversation.ts";
 
 export type Member = { t: Session; title: string };
