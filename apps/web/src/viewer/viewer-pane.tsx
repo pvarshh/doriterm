@@ -106,7 +106,8 @@ type BodyProps = {
 };
 
 function Body({ connection, on, kind, path, where, size, data, control, system }: BodyProps) {
-  const blob = useBlobUrl(kind === "image" ? data : null, imageType(path));
+  const video = /\.mp4$/i.test(path);
+  const blob = useBlobUrl(kind === "image" || video ? data : null, video ? "video/mp4" : imageType(path));
   const root = control.state?.root;
   const readImage = useCallback(
     async (image: string): Promise<Blob | null> => {
@@ -117,6 +118,8 @@ function Body({ connection, on, kind, path, where, size, data, control, system }
   );
   if (kind === "image")
     return blob === null ? null : <ImageView path={path} where={where} url={blob} size={size} control={control} />;
+  if (video && blob)
+    return <video className="min-h-0 w-full flex-1" controls playsInline aria-label={fileName(path)} src={blob} />;
   if (kind === "pdf") return <PdfView path={path} where={where} data={data} size={size} control={control} />;
   const header = (controls?: ReactNode) => (
     <ViewerHeader kind={kind} path={path} where={where} meta={formatSize(size)} place={placeOf(kind, control)}>

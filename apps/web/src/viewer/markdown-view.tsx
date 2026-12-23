@@ -106,11 +106,12 @@ export default function MarkdownView({
   const openFile = useContext(LinkedFile);
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (html === null) return;
+    const root = ref.current;
+    if (html === null || !root) return;
     function onLink(event: MouseEvent) {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!link) return;
       event.preventDefault();
-      const link = event.currentTarget;
-      if (!(link instanceof HTMLAnchorElement)) return;
       const href = link.getAttribute("href");
       if (!href) return;
       if (isExternal(href)) return openTerminalLink(href);
@@ -118,9 +119,8 @@ export default function MarkdownView({
       const file = besideFile(path, href);
       if (file) openFile?.(file);
     }
-    const links = ref.current?.querySelectorAll("a");
-    links?.forEach((link) => link.addEventListener("click", onLink));
-    return () => links?.forEach((link) => link.removeEventListener("click", onLink));
+    root.addEventListener("click", onLink);
+    return () => root.removeEventListener("click", onLink);
   }, [html, path, openFile]);
   useEffect(() => {
     const root = ref.current;
