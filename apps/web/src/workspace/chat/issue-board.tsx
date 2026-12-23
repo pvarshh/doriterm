@@ -113,6 +113,12 @@ export function IssueBoard({
             value={draft.description}
             onChange={(e) => edit({ ...draft, description: e.target.value })}
           />
+          {draft.execution && (
+            <p role="status">
+              {draft.execution.phase}
+              {draft.execution.detail && " · " + draft.execution.detail}
+            </p>
+          )}
           <div className="issue-properties">
             <label>
               Status
@@ -148,7 +154,11 @@ export function IssueBoard({
               Cancel
             </button>
             <button type="submit" disabled={busy || !draft.title.trim()}>
-              {busy ? "Saving…" : "Save task"}
+              {busy
+                ? "Saving…"
+                : draft.owner && draft.owner !== data?.tasks.find((t) => t.id === draft.id)?.owner
+                  ? "Assign and start"
+                  : "Save task"}
             </button>
           </div>
         </form>
@@ -203,6 +213,7 @@ export function IssueBoard({
                     >
                       <strong>{task.title}</strong>
                       <span className="board-owner">{owners.get(task.owner) || task.ownerName || "Unassigned"}</span>
+                      {task.execution && <small>{task.execution.phase}</small>}
                     </button>
                   </div>
                 ))}

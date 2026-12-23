@@ -146,34 +146,54 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
     await check();
     if (ended) return "";
     // The wire predicate accepts only idle or working. A completed turn reports done.
-    const verified = await live();
-    if (ended || verified.turn !== current.turn || verified.status?.state !== current.status?.state)
-      throw new Halt(who + " changed state.");
-    const sent = await c.call("terminal.send", {
-      terminal,
-      text,
-      force: false,
-      ...(verified.status?.state === "idle" ? { if: "idle" as const } : {}),
-    });
+    const readyDeadline = Date.now() + 60000;
+    async function deliver(): Promise<{ turn: number; started?: boolean | null }> {
+      await check();
+      try {
+        const verified = await live();
+        if (ended || verified.turn !== current.turn || verified.status?.state !== current.status?.state)
+          throw new Halt(who + " changed state.");
+        return await c.call("terminal.send", {
+          terminal,
+          text,
+          force: false,
+          ...(verified.status?.state === "idle" ? { if: "idle" as const } : {}),
+        });
+      } catch (error) {
+        // The core explicitly refused this send before writing any bytes.
+        if (
+          !(error instanceof Error && error.message.endsWith("its output has not settled")) ||
+          Date.now() >= readyDeadline
+        )
+          throw error;
+        await pause();
+        return deliver();
+      }
+    }
+    const sent = await deliver();
     await record(() => {
       data.pending[terminal] = step;
       if (delivery) data.entries.push(delivery);
     });
+    let known = "";
+    let idleSince = 0;
     async function reply(): Promise<string> {
       await pause();
       await check();
       const after = await waitIdle();
       if ((after.turn ?? 0) > sent.turn + 1) throw new Halt(who + " received another message.");
-      const history = await transcript(c, after, "");
-      if (!history || !("messages" in history)) throw new Halt("Can't verify " + who + "’s reply.");
+      idleSince ||= Date.now();
+      if (Date.now() - idleSince > 60000) throw new Halt("Could not verify " + who + "’s reply.");
+      const history = await transcript(c, after, known);
+      if (!history || !("messages" in history)) return reply();
+      known = history.version;
       const last = history.messages.findLast((m) => m.role === "user");
       const answer = history.messages.at(-1);
       if (last?.text.startsWith(marker) && answer?.role === "assistant" && answer.text.trim()) {
         turns.set(terminal, after.turn ?? 0);
         return answer.text.trim();
       }
-      if ((after.turn ?? 0) > sent.turn || sent.started === false)
-        throw new Halt("No matching reply from " + who + ". Check the chat.");
+      if (sent.started === false) throw new Halt("No matching reply from " + who + ". Check the chat.");
       return reply();
     }
     const result = await reply();
@@ -183,6 +203,38 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
     return result;
   }
   try {
+    if (
+      members.length === 2 &&
+      lead.t.labels["factory.role"] === "Lead" &&
+      members[1]?.t.labels["factory.role"] === "Reviewer"
+    ) {
+      const reviewer = names[1] ?? "Reviewer";
+      await record(() => {
+        data.phase = "Working";
+      });
+      const result = await ask(
+        0,
+        "Working",
+        "Complete the task. Return the deliverable and the evidence a reviewer can independently check. State any blockers.",
+        { from: "Team", to: heading, kind: "assignment", body: request },
+      );
+      await record(() => {
+        data.phase = "Review";
+        data.entries.push({ from: heading, to: reviewer, kind: "report", body: result });
+      });
+      const review = await ask(
+        1,
+        "Review",
+        "Independently check the result against the request. Begin with VERIFIED only when the evidence supports completion. Otherwise begin with BLOCKED and identify the missing evidence. No edits. Worker result: " +
+          result.slice(0, 12000),
+      );
+      await record(() => {
+        data.active = false;
+        data.phase = /^VERIFIED\b/i.test(review.trim()) ? "Done" : "Blocked";
+        data.entries.push({ from: reviewer, to: "You", kind: "answer", body: review });
+      });
+      return;
+    }
     const plan = assignments(
       await ask(
         0,
@@ -278,7 +330,7 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
   } catch (e) {
     ended = true;
     await queue;
-    const reason = e instanceof Halt ? e.message : "Delivery interrupted. Check chats before retrying.";
+    const reason = e instanceof Error ? e.message : "Delivery interrupted. Check chats before retrying.";
     await save(version, {
       ...data,
       active: false,
