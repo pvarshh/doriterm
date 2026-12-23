@@ -1,3 +1,4 @@
+import { readDirectory, updateDirectory } from "./team-directory.ts";
 import { Markdown } from "./messages.tsx";
 import { ChatLinks } from "./chat-links.tsx";
 import { machineOf } from "../model.ts";
@@ -112,11 +113,21 @@ export function Teams({
   const [error, report] = useState("");
   const [focus, highlight] = useState(-1);
   const [archive, setArchive] = useState<[string, string][]>([]);
-  const groups = memberships(agents);
+  const [directory, setDirectory] = useState<Record<string, string | null>>({});
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const groups = memberships(agents).filter(([id]) => directory[id] !== null);
   const membershipKey = JSON.stringify(groups.map(([id]) => id).toSorted());
   useEffect(() => {
-    if (!runnerHost) return;
     let dead = false;
+    void readDirectory(connection)
+      .then(({ names }) => {
+        if (!dead) setDirectory(names);
+      })
+      .catch(() => undefined);
+    if (!runnerHost)
+      return () => {
+        dead = true;
+      };
     void teamRPC(connection, prefix + "00000000-0000-0000-0000-000000000000", "index", [])
       .then((result) => {
         if (!dead) setArchive((result.archive ?? []).map((row) => [row.team, row.title]));
@@ -134,7 +145,9 @@ export function Teams({
       )
       .map(([id]) => id),
   );
-  const archived = archive.filter(([id]) => !groups.some(([live]) => live === id));
+  const archived = archive
+    .filter(([id]) => directory[id] !== null && !groups.some(([live]) => live === id))
+    .map(([id, title]): [string, string] => [id, directory[id] ?? title]);
   const past = archived.some(([id]) => id === key);
   groups.push(...archived);
   const team = groups.find(([id]) => id === key);
@@ -261,6 +274,7 @@ export function Teams({
   }
   function begin(create: boolean) {
     if (create) switchTo(prefix + crypto.randomUUID());
+    setConfirmDelete(false);
     rename(create ? "" : (team?.[1] ?? ""));
     pick(create ? [] : members.map((a) => a.t.address));
     report("");
@@ -281,11 +295,20 @@ export function Teams({
           await connection.call("terminal.label", { terminal: t.address, labels: { [key]: next } });
       }),
     );
-    saving(false);
     if (result.some((r) => r.status === "rejected")) {
+      saving(false);
       report("Some agents couldn't update. Reconnect and retry.");
       return;
     }
+    try {
+      setDirectory(await updateDirectory(connection, key, remove ? null : label));
+    } catch {
+      saving(false);
+      report("The team directory could not be updated. Retry to finish.");
+      return;
+    }
+    saving(false);
+    setConfirmDelete(false);
     if (remove) select("");
     highlight(-1);
     edit(false);
@@ -316,8 +339,25 @@ export function Teams({
         title={
           <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
             {team && !editing && <Hash aria-hidden size={20} />}
-            {editing ? (team ? "Edit team" : "New team") : (team?.[1] ?? "Channels")}
-            {!editing && team && <ChevronDown aria-hidden size={17} />}
+            {!editing && team ? (
+              <button
+                className="team-name-menu"
+                type="button"
+                disabled={!!active}
+                aria-label={"Manage team " + team[1]}
+                onClick={() => begin(false)}
+              >
+                {team[1]} <ChevronDown aria-hidden size={17} />
+              </button>
+            ) : editing ? (
+              team ? (
+                "Edit team"
+              ) : (
+                "New team"
+              )
+            ) : (
+              "Channels"
+            )}
           </span>
         }
         className={"profile-dialog teams" + (team && !editing ? " team-room" : "")}
@@ -403,49 +443,55 @@ export function Teams({
                   onChange={(e) => rename(e.target.value)}
                 />
               </label>
-              <div className="team-list">
-                {agents.map(({ t, face, title, status }) => (
-                  <label key={t.address}>
-                    <Avatar face={face} />
-                    <span>
-                      {title}
-                      <small>
-                        {face.name} · {status}
-                      </small>
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={chosen.includes(t.address)}
-                      onChange={(e) =>
-                        pick(e.target.checked ? [...chosen, t.address] : chosen.filter((v) => v !== t.address))
-                      }
-                    />
-                  </label>
-                ))}
-              </div>
+              {!past && (
+                <div className="team-list">
+                  {agents.map(({ t, face, title, status }) => (
+                    <label key={t.address}>
+                      <Avatar face={face} />
+                      <span>
+                        {title}
+                        <small>
+                          {face.name} · {status}
+                        </small>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={chosen.includes(t.address)}
+                        onChange={(e) =>
+                          pick(e.target.checked ? [...chosen, t.address] : chosen.filter((v) => v !== t.address))
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
               {error && <p role="alert">{error}</p>}
               <div className="team-tools">
                 <button type="button" onClick={() => edit(false)}>
                   <ArrowLeft size={16} />
                   Back
                 </button>
-                <button type="submit" disabled={!name.trim() || !chosen.length}>
+                <button type="submit" disabled={!name.trim() || (!past && !chosen.length)}>
                   <Check size={17} />
                   Save team
                 </button>
               </div>
-              {team && !past && (
-                <button
-                  className="team-remove"
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm("Remove this team from available agents? All chats will stay open."))
-                      void save(true);
-                  }}
-                >
-                  Remove team
-                </button>
-              )}
+              {team &&
+                (confirmDelete ? (
+                  <div role="group" aria-label="Confirm team deletion">
+                    <p>Delete #{team[1]} from the workspace? Its agents will stay available.</p>
+                    <button type="button" onClick={() => setConfirmDelete(false)}>
+                      Cancel
+                    </button>
+                    <button className="team-remove" type="button" onClick={() => void save(true)}>
+                      Confirm deletion
+                    </button>
+                  </div>
+                ) : (
+                  <button className="team-remove" type="button" onClick={() => setConfirmDelete(true)}>
+                    Delete team…
+                  </button>
+                ))}
             </fieldset>
           </form>
         ) : (

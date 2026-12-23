@@ -3796,3 +3796,15 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   color: #22252c;
   background: #eceef1;
 }
+
+.inbox-chat header h2 .agent-name-menu,
+.teams .team-name-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: auto;
+  height: auto;
+  padding: 0.2rem 0;
+  color: inherit;
+  font: inherit;
+}

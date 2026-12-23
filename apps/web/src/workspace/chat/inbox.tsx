@@ -1,3 +1,5 @@
+import { useAskSession } from "../session-context.ts";
+import { TITLE_LABEL } from "../session-actions.ts";
 import { TaskBoard } from "./task-board.tsx";
 import { beginOpen, recentOpens } from "./open-timing.ts";
 import { browserStorage } from "../../storage/guarded.ts";
@@ -167,7 +169,7 @@ function ChatHome(props: Props) {
           t.address,
           Object.keys(t.labels).some((k) => k.startsWith("dori.team.")) ? t.labels["herdr.name"] : undefined,
         ),
-      title: names.get(t.address) || subject(t),
+      title: t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
       time: t.status_ms ?? t.created_ms,
     }))
     .toSorted((a, b) => b.time - a.time);
@@ -193,7 +195,11 @@ function ChatHome(props: Props) {
   function enter(t: Session) {
     if (board) visit("Home");
     if (t.address !== selectedId)
-      beginOpen(props.connection, t.address + "#" + t.created_ms, names.get(t.address) || subject(t));
+      beginOpen(
+        props.connection,
+        t.address + "#" + t.created_ms,
+        t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
+      );
     closeChannel((v) => v + 1);
     open(t.address);
   }
@@ -362,7 +368,7 @@ function ChatHome(props: Props) {
                   }}
                 >
                   {chat ? <Avatar face={chat.face} size={24} /> : <SquareTerminal size={21} />}
-                  <span>{names.get(t.address) || subject(t)}</span>
+                  <span>{t.labels[TITLE_LABEL] || names.get(t.address) || subject(t)}</span>
                   <small>{t.offline ? "Reconnecting" : chat ? activity(t) : "Terminal"}</small>
                 </button>
               );
@@ -768,6 +774,8 @@ function OpenChat({
   back: (() => void) | undefined;
   terminal: () => void;
 }) {
+  const ask = useAskSession();
+  const [manage, setManage] = useState(false);
   const [about, info] = useState(false);
   const voice = useDictation();
   const [scope, setScope] = useState<HTMLElement | null>(null);
@@ -789,7 +797,17 @@ function OpenChat({
         )}
         <PersonaPicker address={t.address} face={face} select={select} />
         <div>
-          <h2>{title}</h2>
+          <h2>
+            <button
+              type="button"
+              className="agent-name-menu"
+              aria-label={"Manage agent " + title}
+              onClick={() => setManage(true)}
+            >
+              {title}
+              <ChevronDown size={14} aria-hidden />
+            </button>
+          </h2>
           <p>
             {face.name} <span>·</span> {activity(t)}
           </p>
@@ -810,6 +828,31 @@ function OpenChat({
           </button>
         </div>
       )}
+      <Dialog title={title} open={manage} onOpenChange={setManage} className="profile-dialog workspace-more">
+        <button
+          type="button"
+          disabled={t.offline}
+          onClick={() => {
+            setManage(false);
+            ask({ kind: "rename", address: t.address });
+          }}
+        >
+          Rename agent
+        </button>
+        <button
+          type="button"
+          disabled={t.offline}
+          onClick={() => {
+            setManage(false);
+            ask({ kind: "end", address: t.address });
+          }}
+        >
+          Delete agent…
+        </button>
+        <button type="button" onClick={() => setManage(false)}>
+          Cancel
+        </button>
+      </Dialog>
       {about && (
         <section className="about-agent">
           <Avatar face={face} size={50} />
