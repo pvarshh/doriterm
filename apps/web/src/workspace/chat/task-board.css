@@ -103,19 +103,22 @@
 }
 .board-lanes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(205px, 1fr));
-  gap: 16px;
-  padding: 18px;
+  grid-template-columns: repeat(4, minmax(218px, 1fr));
+  gap: 8px;
+  padding: 12px;
   overflow: auto;
   min-height: 0;
   flex: 1;
-  align-content: start;
+  align-content: stretch;
 }
 .board-lanes section {
   min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--board-dim) 5%, var(--board-bg));
 }
 .board-lanes h3 {
-  margin-bottom: 12px;
+  margin: 2px 4px 12px;
   gap: 7px;
   font-size: 13px;
   font-weight: 600;
@@ -152,7 +155,7 @@
   display: grid;
   gap: 6px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 10px 11px;
   text-align: left;
   cursor: pointer;
 }
@@ -169,20 +172,20 @@
 }
 .board-card strong {
   font-size: 14px;
-  font-weight: 560;
+  font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .board-team:not([open]) strong {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .board-owner {
   gap: 6px;
   min-height: 20px;
-  margin-top: 3px;
+  margin-top: 0;
 }
 .board-owner em {
   margin-left: auto;
@@ -191,7 +194,7 @@
 .board-team summary::-webkit-details-marker {
   display: none;
 }
-.board-team[open] summary small svg {
+.board-team[open] summary svg {
   transform: rotate(180deg);
 }
 .board-team p {
@@ -204,9 +207,30 @@
 .board-team p b {
   display: block;
 }
-.board-empty {
-  border-top: 1px dashed var(--board-line);
-  padding-top: 12px;
+.board-project {
+  font-size: 11px;
+  border: 1px solid var(--board-line);
+  border-radius: 4px;
+  line-height: 16px;
+  padding: 0 5px;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: auto;
+}
+.board-owner > svg:last-child {
+  margin-left: 2px;
+}
+.board-card:has(.board-agent) .board-owner {
+  justify-content: flex-end;
+}
+.task-board[data-layout="list"] .board-card {
+  border: 0;
+  border-top: 1px solid var(--board-line);
+  border-radius: 0;
+  margin-bottom: 0;
+  background: transparent;
 }
 .task-board[data-layout="list"] .board-lanes {
   display: block;
@@ -216,7 +240,7 @@
 }
 .task-board[data-layout="list"] .board-agent,
 .task-board[data-layout="list"] .board-team summary {
-  grid-template-columns: minmax(70px, 1fr) minmax(120px, 4fr) minmax(95px, 1fr);
+  grid-template-columns: minmax(120px, 2fr) minmax(120px, 1fr);
   align-items: center;
 }
 .task-board[data-layout="list"] .board-owner {

@@ -96,10 +96,10 @@ export function TaskBoard({
         lane,
         body: (
           <button className="board-agent" type="button" onClick={() => open(t)}>
-            <small>{title}</small>
             <strong>{task}</strong>
             <span className="board-owner">
-              <Avatar face={face} size={18} />
+              {title !== face.name && <span className="board-project">{title}</span>}
+              <Avatar face={face} size={16} />
               {face.name}
               {lane === "Needs attention" && <em>{status}</em>}
             </span>
@@ -114,6 +114,8 @@ export function TaskBoard({
       const entries = run?.entries ?? [];
       const from = entries.findLastIndex((entry) => entry.kind === "request");
       const request = entries[from];
+      const brief = request?.body.trim();
+      const headline = brief?.split(/(?<=[.!?])\s|\n/u, 1)[0];
       const split = entries.slice(from + 1).filter((entry) => entry.kind === "assignment");
       const members = agents.filter(({ t }) => t.labels[id]);
       if (
@@ -141,15 +143,14 @@ export function TaskBoard({
         body: (
           <details className="board-team">
             <summary>
-              <small>
-                #{name}
-                <ChevronDown size={13} />
-              </small>
-              <strong>{request?.body || (run ? "No current request" : "Team status unavailable")}</strong>
+              <strong>{headline || (run ? "No current request" : "Team status unavailable")}</strong>
               <span className="board-owner">
-                {run?.phase || "Team"} · {split.length ? `${split.length} assignments` : "Members"}
+                <span className="board-project">#{name}</span>
+                {split.length ? `${split.length} assignments` : run?.phase || "Members"}
+                <ChevronDown size={13} />
               </span>
             </summary>
+            {brief && brief !== headline && <p>{brief}</p>}
             {split.length ? (
               split.map((entry, i) => (
                 <p key={i}>
@@ -246,7 +247,6 @@ export function TaskBoard({
                   {card.body}
                 </div>
               ))}
-              {!rows.length && <p className="board-empty">No tasks</p>}
             </section>
           );
         })}
