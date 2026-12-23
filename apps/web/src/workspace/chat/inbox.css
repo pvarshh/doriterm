@@ -3852,3 +3852,24 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   width: 44px;
   min-height: 44px;
 }
+
+.workspace-shell[data-small="true"] .jump-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: auto;
+  padding: 8px 12px;
+  gap: 8px;
+}
+.workspace-shell[data-small="true"] .jump-list button {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: auto;
+  min-height: 44px;
+  padding: 6px 10px;
+}
+.workspace-shell[data-small="true"] .jump-list small {
+  display: none;
+}

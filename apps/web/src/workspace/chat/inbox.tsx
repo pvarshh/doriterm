@@ -1,6 +1,7 @@
 import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
 import { TITLE_LABEL } from "../session-actions.ts";
+import { z } from "zod";
 import { TaskBoard } from "./task-board.tsx";
 import { beginOpen, recentOpens } from "./open-timing.ts";
 import { browserStorage } from "../../storage/guarded.ts";
@@ -84,7 +85,7 @@ function activity(t: Session) {
 }
 
 export function Inbox(props: Props) {
-  return chatApp ? <ChatHome {...props} /> : props.children;
+  return chatApp ? <ChatHome key={props.connection.hello.core.id} {...props} /> : props.children;
 }
 function ChatHome(props: Props) {
   const ask = useAskSession();
@@ -102,8 +103,33 @@ function ChatHome(props: Props) {
   const [recent, record] = useState(["Home"]);
   const [cursor, move] = useState(0);
   const [dmQuery, findDM] = useState("");
-  const [starred, star] = useState<string[]>([]);
-  const [saved, save] = useState<Saved[]>([]);
+  const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
+  const [bookmarks, setBookmarks] = useState(() => {
+    try {
+      return z
+        .object({
+          starred: z.array(z.string()),
+          saved: z.array(z.object({ from: z.string(), body: z.string(), time: z.string() })),
+        })
+        .parse(JSON.parse(browserStorage("localStorage").getItem(bookmarkKey) ?? "{}"));
+    } catch {
+      return { starred: [] as string[], saved: [] as Saved[] };
+    }
+  });
+  const { starred, saved } = bookmarks;
+  function star(update: (list: string[]) => string[]) {
+    setBookmarks((old) => ({ ...old, starred: update(old.starred) }));
+  }
+  function save(update: (list: Saved[]) => Saved[]) {
+    setBookmarks((old) => ({ ...old, saved: update(old.saved) }));
+  }
+  useEffect(() => {
+    try {
+      browserStorage("localStorage").setItem(bookmarkKey, JSON.stringify(bookmarks));
+    } catch {
+      /* Keep the current session usable when storage is full. */
+    }
+  }, [bookmarks, bookmarkKey]);
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
   const board = page === "Board";
@@ -141,7 +167,7 @@ function ChatHome(props: Props) {
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+  });
   const [tabsOpen, showTabs] = useState(false);
   const [tabQuery, searchTabs] = useState("");
   const [tools, setTools] = useState(false);
@@ -262,7 +288,6 @@ function ChatHome(props: Props) {
       </>
     );
   const working = chats.filter(({ t }) => t.status?.state === "working").length;
-  const replies = chats.filter((c) => activity(c.t) === "Replied").length;
   const rail = (
     <div className="workspace-rail" role="navigation" aria-label="Workspace">
       {(
@@ -277,7 +302,7 @@ function ChatHome(props: Props) {
       ).map(([label, Icon]) => (
         <button
           key={label}
-          aria-label={label}
+          aria-label={label === "Later" ? "Saved" : label}
           type="button"
           aria-current={page === label ? "page" : undefined}
           onClick={() => visit(label)}
@@ -425,7 +450,7 @@ function ChatHome(props: Props) {
             }}
           >
             <Bookmark size={19} />
-            Later
+            Saved
           </button>
           <button
             type="button"
@@ -476,6 +501,8 @@ function ChatHome(props: Props) {
                   </>
                 ) : page === "DMs" ? (
                   "Direct messages"
+                ) : page === "Later" ? (
+                  "Saved"
                 ) : (
                   page
                 )}
@@ -528,34 +555,9 @@ function ChatHome(props: Props) {
             )}
             {(page === "Home" || board) && (
               <div className="jump-list">
-                <button type="button" onClick={() => visit("Activity")}>
-                  <MessagesSquare size={18} />
-                  <span>
-                    {narrow ? "Catch Up" : "Recap"}
-                    <small>
-                      {replies} {replies === 1 ? "reply" : "replies"}
-                    </small>
-                  </span>
-                </button>
-                <button type="button" onClick={() => visit("DMs")}>
-                  <MessageCircle size={18} />
-                  <span>
-                    Threads
-                    <small>
-                      {chats.length} {chats.length === 1 ? "chat" : "chats"}
-                    </small>
-                  </span>
-                </button>
                 <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
                   <Columns3 size={18} />
                   <span>Task board</span>
-                </button>
-                <button type="button" onClick={() => visit("Later")}>
-                  <Bookmark size={18} />
-                  <span>
-                    {narrow ? "Later" : "Saved"}
-                    <small>{saved.length} saved</small>
-                  </span>
                 </button>
                 <button
                   type="button"
@@ -747,6 +749,14 @@ function ChatHome(props: Props) {
           onOpenChange={setNewChat}
           description="Choose a project to start in."
         >
+          <button
+            type="button"
+            className="profile-close"
+            aria-label="Close new message"
+            onClick={() => setNewChat(false)}
+          >
+            <X size={18} />
+          </button>
           <div className="project-choices">
             {[...projects].map(([path, t]) => (
               <button type="button" key={path} onClick={() => choose(t)}>

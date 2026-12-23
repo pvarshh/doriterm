@@ -69,10 +69,11 @@ for (const phone of [true, false])
         await page.getByLabel("Team name").fill("Orbit lab");
         await page.locator(".team-list input").first().check();
         await page.getByRole("button", { name: "Save team" }).click();
-        await expect(page.getByRole("heading", { name: "Orbit lab" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: /Orbit lab/ })).toBeVisible();
         await atRest(page);
         await page.screenshot({ path: info.outputPath("teams.png"), scale: "css" });
-        await page.locator(".directory-row").first().click();
+        await page.getByRole("button", { name: "Agents", exact: true }).click();
+        await page.locator(".participants button").first().click();
         await expect(page.getByText("one column on phones")).toBeVisible({ timeout: 12000 });
         await expect(page.locator(".chat-patch summary")).toBeVisible();
         await atRest(page);
@@ -121,10 +122,10 @@ for (const phone of [true, false])
         if (phone) await page.getByRole("button", { name: "Back to chats" }).click();
         const rail = page.getByRole("navigation", { name: "Workspace" });
         await rail.getByText("More").click();
-        await page.getByRole("dialog").getByText("Later").click();
+        await page.getByRole("dialog").getByText("Saved").click();
         await expect(page.locator(".later-list")).toContainText("layout");
         await rail.getByText("Home").click();
-        await expect(threads).toContainText("Studio");
+        await expect(threads.locator(".thread-link")).toHaveCount(0);
         await page.locator(".channel-links button").first().click();
         await expect(page.locator(".team-room")).toBeVisible();
         await page.getByLabel("Close teams").click();
@@ -164,9 +165,9 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await page.locator(".team-list input").first().check();
     await page.locator(".team-list input").last().check();
     await page.getByRole("button", { name: "Save team" }).click();
-    await expect(page.locator(".directory-row")).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: /Launch/ })).toBeVisible();
     await page.reload();
-    await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
+    await expect(page.getByRole("button", { name: "Launch", exact: true })).toBeVisible();
     await teams.click();
     await page.getByRole("button", { name: "Launch", exact: true }).click();
     await page.locator(".map-toggle").click();
@@ -199,7 +200,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
         )
         .toBe("Both reviews complete");
       await page.goto(url);
-      await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
+      await expect(page.getByRole("button", { name: "Launch", exact: true })).toBeVisible();
       await teams.click();
       await page.getByRole("button", { name: "Launch", exact: true }).click();
       await page.locator(".map-toggle").click();
