@@ -83,7 +83,7 @@ async function connect() {
 }
 const schema = z.object({
   key: z.string().regex(/^dori\.team\.[a-f0-9-]{36}$/),
-  op: z.enum(["read", "start", "stop", "index"]),
+  op: z.enum(["read", "start", "stop", "index", "captain", "read-captain"]),
   members: z
     .array(
       z.object({
@@ -100,8 +100,10 @@ const schema = z.object({
   limit: z.number().int().positive().optional(),
 });
 const locks = new Set();
-async function begin({ key, members, request }) {
-  if (!request || members.length < 2 || load(key).data.active) throw Error("unavailable");
+async function begin({ key, members, request, op }) {
+  const captain = op === "captain";
+  const storage = captain ? "captain:" + key : key;
+  if (!request || members.length < (captain ? 1 : 2) || load(storage).data.active) throw Error("unavailable");
   const c = await connect();
   let occupied = [];
   try {
@@ -119,7 +121,10 @@ async function begin({ key, members, request }) {
       if (matches.length !== 1) throw Error("membership changed");
       return { t: matches[0], title: m.title };
     });
-    if (team.length !== terminals.filter((t) => t.labels[key] && t.state === "live" && agentKind(t) === "codex").length)
+    if (
+      !captain &&
+      team.length !== terminals.filter((t) => t.labels[key] && t.state === "live" && agentKind(t) === "codex").length
+    )
       throw Error("missing member");
     const addresses = team.map(({ t }) => t.address);
     if (new Set(addresses).size !== addresses.length || addresses.some((a) => locks.has(a))) throw Error("busy");
@@ -128,9 +133,9 @@ async function begin({ key, members, request }) {
     await new Promise((resolve, reject) => {
       let accepted = false;
       const ledger = {
-        load: async () => load(key),
+        load: async () => load(storage),
         save: async (version, data) => {
-          const result = save(key, version, {
+          const result = save(storage, version, {
             ...data,
             title: team[0].t.labels[key],
             roster: team.map(({ t }) => ({ address: t.address, created: t.created_ms, pid: t.pid })),
@@ -140,14 +145,14 @@ async function begin({ key, members, request }) {
           return result;
         },
       };
-      void collaborate(c, key, team, request, ledger)
+      void collaborate(c, key, team, request, ledger, captain)
         .catch(() => {
           if (!accepted) {
             reject(Error("refused"));
             return;
           }
-          const { version, data } = load(key);
-          if (data.active) save(key, version, { ...data, phase: "Paused", active: false, pending: {} });
+          const { version, data } = load(storage);
+          if (data.active) save(storage, version, { ...data, phase: "Paused", active: false, pending: {} });
         })
         .finally(() => {
           c.close();
@@ -166,24 +171,25 @@ async function handle(raw) {
   if (op === "index") {
     const archive = db
       .prepare(
-        "SELECT team,json_extract(data,'$.title') AS title FROM runs WHERE seq IN (SELECT MAX(seq) FROM runs GROUP BY team) ORDER BY seq DESC",
+        "SELECT team,json_extract(data,'$.title') AS title FROM runs WHERE team NOT LIKE 'captain:%' AND seq IN (SELECT MAX(seq) FROM runs GROUP BY team) ORDER BY seq DESC",
       )
       .all();
     return { archive, data: empty, stamp: 0, more: false };
   }
-  if (op === "start") await begin(args);
+  if (op === "start" || op === "captain") await begin(args);
+  const storage = op === "captain" || op === "read-captain" ? "captain:" + key : key;
   if (op === "stop") {
     const { version, data } = load(key);
     if (data.id === id && data.active) save(key, version, { ...data, active: false, phase: "Stopped", pending: {} });
   }
-  const { data, stamp } = load(key);
+  const { data, stamp } = load(storage);
   const pending = {};
   for (const member of members) {
     const match = data.roster?.find((r) => r.created === member.created && r.pid === member.pid);
     if (match && data.pending[match.address]) pending[member.address] = data.pending[match.address];
   }
   const limit = args.limit ?? 1;
-  const rows = db.prepare("SELECT data,stamp FROM runs WHERE team=? ORDER BY seq DESC LIMIT ?").all(key, limit + 1);
+  const rows = db.prepare("SELECT data,stamp FROM runs WHERE team=? ORDER BY seq DESC LIMIT ?").all(storage, limit + 1);
   const entries = rows
     .slice(0, limit)
     .toReversed()

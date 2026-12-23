@@ -122,13 +122,26 @@ export function Teams({
       dead = true;
     };
   }, [connection, visible, membershipKey]);
+  const sidebarIds = new Set(
+    groups
+      .filter(([id]) =>
+        agents.some(({ t }) => t.labels[id] && (!t.labels["factory.role"] || t.status?.state === "working")),
+      )
+      .map(([id]) => id),
+  );
   const archived = archive.filter(([id]) => !groups.some(([live]) => live === id));
   const past = archived.some(([id]) => id === key);
   groups.push(...archived);
   const team = groups.find(([id]) => id === key);
   const members = agents
     .filter(({ t }) => !team || t.labels[key])
-    .toSorted((a, b) => a.t.address.localeCompare(b.t.address));
+    .toSorted(
+      (a, b) =>
+        Number(b.t.labels["factory.role"] === "Lead") - Number(a.t.labels["factory.role"] === "Lead") ||
+        a.t.created_ms - b.t.created_ms ||
+        (a.t.pid ?? 0) - (b.t.pid ?? 0) ||
+        a.t.address.localeCompare(b.t.address),
+    );
   const names = members.map(
     (a, i) => a.title.slice(0, 60) + (members.some((b) => b !== a && a.title === b.title) ? " " + (i + 1) : ""),
   );
@@ -144,11 +157,12 @@ export function Teams({
   const [limit, showRuns] = useState(1);
   const [more, older] = useState(false);
   const [map, setMap] = useState(false);
+  const stream = selected + (map ? "/agents" : "/captain");
   const roster = useRef(members);
   useEffect(() => {
     roster.current = members;
   }, [members]);
-  const run = view?.key === selected ? view?.data : undefined;
+  const run = view?.key === stream ? view?.data : undefined;
   const graphNames = past
     ? [...new Set(run?.entries.flatMap((e) => [e.from, e.to]).filter((n) => n !== "You" && n !== "Team"))]
     : names;
@@ -163,11 +177,11 @@ export function Teams({
     async function refresh() {
       try {
         const result = runnerHost
-          ? await teamRPC(connection, selected ?? "", "read", roster.current, { limit })
-          : await readThread(connection, selected ?? "");
+          ? await teamRPC(connection, selected ?? "", map ? "read" : "read-captain", roster.current, { limit })
+          : await readThread(connection, selected ?? "", !map);
         if (!dead) {
           warn((old) => (old.startsWith("Team unavailable") ? "" : old));
-          setView({ key: selected ?? "", data: result.data });
+          setView({ key: stream, data: result.data });
           older("more" in result && result.more === true);
           if (past && !result.data.active) return;
         }
@@ -181,7 +195,7 @@ export function Teams({
       dead = true;
       clearTimeout(timer);
     };
-  }, [connection, visible, selected, limit, past]);
+  }, [connection, visible, selected, limit, past, stream, map]);
   useEffect(() => {
     if (feed.current && !expanded) feed.current.scrollTop = feed.current.scrollHeight;
   }, [count, visible, selected, expanded, map]);
@@ -198,9 +212,19 @@ export function Teams({
     setMap(false);
     highlight(-1);
     warn("");
-    drafts.current.set(key, draft);
-    setDraft(drafts.current.get(id) ?? "");
+    drafts.current.set(stream, draft);
+    setDraft(drafts.current.get(id + "/captain") ?? "");
     setView(undefined);
+  }
+  function switchStream(agentsView: boolean) {
+    if (map === agentsView) return;
+    drafts.current.set(stream, draft);
+    setDraft(drafts.current.get(selected + (agentsView ? "/agents" : "/captain")) ?? "");
+    setMap(agentsView);
+    setView(undefined);
+    showRuns(1);
+    older(false);
+    warn("");
   }
   async function send() {
     if (!selected || !draft.trim() || active || !run) return;
@@ -211,12 +235,18 @@ export function Teams({
     setDraft("");
     try {
       if (runnerHost) {
-        const result = await teamRPC(connection, selected, "start", members, { request: text });
-        setView({ key: selected, data: result.data });
+        const result = await teamRPC(
+          connection,
+          selected,
+          map ? "start" : "captain",
+          map ? members : members.slice(0, 1),
+          { request: text },
+        );
+        setView({ key: stream, data: result.data });
         older(result.more);
         showRuns(1);
         expand(false);
-      } else await collaborate(connection, selected, members, text);
+      } else await collaborate(connection, selected, map ? members : members.slice(0, 1), text, undefined, !map);
     } catch {
       setDraft(text);
       warn("Couldn’t confirm delivery. Check the team before retrying.");
@@ -259,6 +289,7 @@ export function Teams({
     <>
       <div className="channel-links">
         {groups
+          .filter(([id]) => sidebarIds.has(id) || !!filter.trim() || (visible && key === id))
           .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")))
           .map(([id, title]) => (
             <button
@@ -437,24 +468,24 @@ export function Teams({
             )}
             {team && (
               <div className="channel-bar">
-                <button type="button" aria-pressed={!map} onClick={() => setMap(false)}>
+                <button type="button" aria-pressed={!map} onClick={() => switchStream(false)}>
                   <MessageSquare size={15} />
-                  Messages
+                  Captain
                 </button>
                 <button
                   type="button"
                   className="map-toggle"
                   aria-pressed={map}
                   aria-expanded={map}
-                  onClick={() => setMap(!map)}
+                  onClick={() => switchStream(true)}
                 >
                   <Network size={16} />
-                  Graph
+                  Agents
                 </button>
                 <small className="team-core">{run?.phase || members.length + " members"}</small>
               </div>
             )}
-            {(!team || (!past && !map && !count)) && (
+            {!team && (
               <div className="directory">
                 {!team && <div className="directory-label">Agents</div>}
                 {members.map((agent) => (
@@ -539,6 +570,13 @@ export function Teams({
             )}
             {team && (
               <>
+                {!map && !count && run && (
+                  <p className="captain-empty">
+                    {past
+                      ? "This channel is archived. Open Agents for its handoffs."
+                      : "Message " + (members[0]?.title || "the captain") + " directly."}
+                  </p>
+                )}
                 {count ? (
                   <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
                     {more && (
@@ -601,7 +639,7 @@ export function Teams({
                   </div>
                 ) : null}
                 {issue && <p role="alert">{issue}</p>}
-                {past && !active ? null : members.length < 2 && !active ? (
+                {past && !active ? null : members.length < (map ? 2 : 1) && !active ? (
                   <button className="team-add" onClick={() => begin(false)} type="button">
                     Add another agent to collaborate
                   </button>
@@ -628,14 +666,20 @@ export function Teams({
                           void send();
                         }
                       }}
-                      aria-label="Message team"
-                      placeholder={active ? "Team · " + (run?.phase || "Starting…") : "Message #" + team[1]}
+                      aria-label={map ? "Message team" : "Message captain"}
+                      placeholder={
+                        active
+                          ? "Team · " + (run?.phase || "Starting…")
+                          : map
+                            ? "Message #" + team[1]
+                            : "Message captain…"
+                      }
                       maxLength={4000}
                       disabled={active || !run}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                     />
-                    {active ? (
+                    {active && map ? (
                       <button
                         type="button"
                         title="Stop future handoffs"
@@ -653,7 +697,11 @@ export function Teams({
                         <Square size={13} fill="currentColor" />
                       </button>
                     ) : (
-                      <button type="submit" aria-label="Send to team" disabled={!draft.trim()}>
+                      <button
+                        type="submit"
+                        aria-label={map ? "Send to team" : "Send to captain"}
+                        disabled={active || !draft.trim()}
+                      >
                         <SendHorizontal size={17} />
                       </button>
                     )}

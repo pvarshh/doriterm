@@ -161,7 +161,7 @@ function ChatHome(props: Props) {
   const matches = tabs.filter((t) =>
     [names.get(t.address), subject(t), t.name].join(" ").toLowerCase().includes(tabQuery.trim().toLowerCase()),
   );
-  const chats = live
+  const agents = live
     .filter((s) => s.state === "live" && agentKind(s) === "codex")
     .map((t) => ({
       t,
@@ -175,9 +175,12 @@ function ChatHome(props: Props) {
       time: t.status_ms ?? t.created_ms,
     }))
     .toSorted((a, b) => b.time - a.time);
+  const chats = agents.filter(
+    ({ t }) => !Object.entries(t.labels).some(([key, name]) => key.startsWith("dori.team.") && name),
+  );
   const [fallback, remember] = useState<string>();
   const selected =
-    chats.find(({ t }) => t.address === active) ??
+    agents.find(({ t }) => t.address === active) ??
     (narrow ? undefined : (chats.find(({ t }) => t.address === fallback) ?? chats[0]));
   const selectedId = selected?.t.address;
   useEffect(() => {
@@ -368,7 +371,7 @@ function ChatHome(props: Props) {
           </label>
           <div className="tab-results">
             {matches.map((t) => {
-              const chat = chats.find((c) => c.t.address === t.address);
+              const chat = agents.find((c) => c.t.address === t.address);
               return (
                 <button
                   type="button"
@@ -620,7 +623,7 @@ function ChatHome(props: Props) {
                 target={narrow ? null : target}
                 filter={filter}
                 closeSignal={closeSignal}
-                agents={chats.map((c) => ({ t: c.t, title: c.title, face: c.face, status: activity(c.t) }))}
+                agents={agents.map((c) => ({ t: c.t, title: c.title, face: c.face, status: activity(c.t) }))}
                 connection={props.connection}
                 open={open}
               />
@@ -724,7 +727,7 @@ function ChatHome(props: Props) {
         {!narrow && <div className="channel-slot" ref={setTarget} />}
         {board ? (
           <TaskBoard
-            agents={chats.map((c) => ({
+            agents={agents.map((c) => ({
               t: c.t,
               title: c.title,
               face: c.face,

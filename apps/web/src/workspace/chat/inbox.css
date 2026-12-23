@@ -2566,7 +2566,6 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room {
   right: 53px;
   border: 0;
 }
-.channel-slot .team-room .channel-bar button:first-child,
 .channel-slot .team-room .channel-bar .team-core {
   display: none;
 }

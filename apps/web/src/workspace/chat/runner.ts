@@ -20,7 +20,7 @@ with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as client:
 export async function teamRPC(
   c: HcConnection,
   key: string,
-  op: "start" | "read" | "stop" | "index",
+  op: "start" | "read" | "stop" | "index" | "captain" | "read-captain",
   members: Member[],
   options: { request?: string; id?: string; limit?: number } = {},
 ) {

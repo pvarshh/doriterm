@@ -22,14 +22,14 @@ export type Thread = z.infer<typeof thread>;
 type Entry = z.infer<typeof entry>;
 export const empty: Thread = { id: "", active: false, phase: "", entries: [], pending: {} };
 const documentName = (key: string) => "dt-" + key.slice("dori.team.".length).replaceAll("-", "").slice(0, 26);
-export async function readThread(c: HcConnection, key: string) {
-  const { version, value } = await c.call("doc.get", { name: documentName(key) });
+export async function readThread(c: HcConnection, key: string, captainOnly = false) {
+  const { version, value } = await c.call("doc.get", { name: (captainOnly ? "cp-" : "") + documentName(key) });
   return { version, data: value === null ? empty : thread.parse(value) };
 }
-async function write(c: HcConnection, key: string, version: number, data: Thread) {
+async function write(c: HcConnection, key: string, version: number, data: Thread, captainOnly = false) {
   return (
     await c.call("doc.set", {
-      name: documentName(key),
+      name: (captainOnly ? "cp-" : "") + documentName(key),
       version,
       value: {
         ...data,
@@ -59,11 +59,18 @@ export interface Ledger {
   load: () => Promise<{ data: Thread; version: number }>;
   save: (version: number, data: Thread) => Promise<number>;
 }
-export async function collaborate(c: HcConnection, key: string, members: Member[], request: string, ledger?: Ledger) {
+export async function collaborate(
+  c: HcConnection,
+  key: string,
+  members: Member[],
+  request: string,
+  ledger?: Ledger,
+  captainOnly = false,
+) {
   const [lead] = members;
-  if (!lead || members.length < 2) throw Error("Choose at least two agents.");
-  const load = ledger?.load ?? (() => readThread(c, key));
-  const save = ledger?.save ?? ((version: number, data: Thread) => write(c, key, version, data));
+  if (!lead || (!captainOnly && members.length < 2)) throw Error("Choose at least two agents.");
+  const load = ledger?.load ?? (() => readThread(c, key, captainOnly));
+  const save = ledger?.save ?? ((version: number, data: Thread) => write(c, key, version, data, captainOnly));
   const previous = await load();
   if (previous.data.active) throw Error("This team already has an active request.");
   const id = crypto.randomUUID();
@@ -78,7 +85,7 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
     pending: {},
     entries: [
       ...(ledger ? [] : previous.data.entries.slice(-20)),
-      { kind: "request", from: "You", to: "Team", body: request },
+      { kind: "request", from: "You", to: captainOnly ? heading : "Team", body: request },
     ],
   };
   let version = await save(previous.version, data);
@@ -203,6 +210,19 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
     return result;
   }
   try {
+    if (captainOnly) {
+      const body = await ask(
+        0,
+        "Captain",
+        "Reply directly to the user as team captain. This is a one-to-one conversation. Do not contact other agents.",
+      );
+      await record(() => {
+        data.entries.push({ kind: "answer", from: heading, to: "You", body });
+        data.phase = "Done";
+        data.active = false;
+      });
+      return;
+    }
     if (
       members.length === 2 &&
       lead.t.labels["factory.role"] === "Lead" &&
