@@ -725,7 +725,9 @@ function ChatHome(props: Props) {
         {board ? (
           <TaskBoard
             agents={chats.map((c) => ({
-              ...c,
+              t: c.t,
+              title: c.title,
+              face: c.face,
               task: c.t.title?.startsWith("[Team ")
                 ? "Team conversation"
                 : c.t.title
