@@ -1628,9 +1628,9 @@
   background: #46b889;
   border: 2px solid var(--side);
   bottom: -2px;
-  right: -3px;
-  width: 11px;
-  height: 11px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
 }
 .workspace-shell .portrait i[data-tone="Reconnecting"] {
   background: gray;
@@ -2164,7 +2164,8 @@ button.save-message[aria-pressed="true"] {
 .workspace-shell[data-small="false"] .inbox-chat header p {
   display: none;
 }
-.workspace-shell[data-small="false"] .inbox-chat header button {
+.workspace-shell[data-small="false"] .inbox-chat header > button {
+  height: 30px;
   width: 30px;
 }
 .workspace-shell[data-small="false"] .inbox-chat header .bot-face {
@@ -2202,9 +2203,9 @@ button.save-message[aria-pressed="true"] {
   display: none;
 }
 .pinned-agent {
-  color: #e8ab30;
-  float: left;
-  margin: 4px;
+  flex: none;
+  color: currentColor;
+  opacity: 0.75;
 }
 .jump-list {
   display: flex;
@@ -3807,4 +3808,18 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   padding: 0.2rem 0;
   color: inherit;
   font: inherit;
+}
+
+.inbox-chat header h2 .agent-name-menu {
+  max-width: 100%;
+  justify-content: flex-start;
+  border-radius: 4px;
+}
+.agent-name-menu > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-name-menu > svg {
+  flex: none;
 }

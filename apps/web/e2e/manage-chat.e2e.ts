@@ -18,6 +18,15 @@ for (const phone of [false, true])
         await page.getByLabel("Name", { exact: true }).fill("Atlas");
         await page.getByRole("button", { name: "Rename", exact: true }).click();
         await expect(page.getByRole("button", { name: "Manage agent Atlas", exact: true })).toBeVisible();
+        const title = page.locator(".agent-name-menu > span");
+        expect(await title.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
+        if (!phone) {
+          const row = page.locator(".thread-link").filter({ hasText: "Atlas" });
+          const before = await row.locator("strong").boundingBox();
+          await page.getByRole("button", { name: "Star conversation" }).click();
+          await expect(row.locator(".pinned-agent")).toBeVisible();
+          expect((await row.locator("strong").boundingBox())?.x).toBe(before?.x);
+        }
         if (phone) await page.getByRole("button", { name: "Back to chats" }).click();
         await page.getByRole("button", { name: "Teams", exact: true }).click();
         await page.getByRole("button", { name: "New team" }).click();

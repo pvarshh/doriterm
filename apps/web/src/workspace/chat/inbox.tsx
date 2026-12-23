@@ -627,7 +627,6 @@ function ChatHome(props: Props) {
                     <i data-tone={activity(t)} />
                   </span>
                   <span className="thread-detail">
-                    {starred.includes(t.address) && <Star className="pinned-agent" size={12} fill="currentColor" />}
                     <span>
                       <strong>{title}</strong>
                       <small>{formatAge(time, now)}</small>
@@ -642,6 +641,7 @@ function ChatHome(props: Props) {
                       </span>
                     </span>
                   </span>
+                  {starred.includes(t.address) && <Star aria-label="Starred" className="pinned-agent" size={12} />}
                 </button>
               ))}
               {shown.length === 0 && (
@@ -804,7 +804,7 @@ function OpenChat({
               aria-label={"Manage agent " + title}
               onClick={() => setManage(true)}
             >
-              {title}
+              <span>{title}</span>
               <ChevronDown size={14} aria-hidden />
             </button>
           </h2>
