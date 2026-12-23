@@ -74,7 +74,7 @@ function PhoneInvite({ connection, open }: { readonly connection: HcConnection; 
     return (
       <section className="invite-panel">
         <QrCode modules={modules} label="Invite QR code" className="w-52 max-w-full rounded-xl bg-white p-2" />
-        <strong>Scan in Dori Chat</strong>
+        <strong>Scan in Nodus Factory</strong>
         <p>
           Open the app on the other device and tap Scan the QR code. Compare the code on both screens before approving.
         </p>
@@ -143,7 +143,7 @@ function QuickAdd({ connection, open }: { connection: HcConnection; open: boolea
         <section className="invite-panel">
           <QrCode
             modules={qrModules(origin + "/")}
-            label="Install Dori Chat"
+            label="Install Nodus Factory"
             className="w-48 rounded-xl bg-white p-2"
           />
           <strong>Install on your phone</strong>

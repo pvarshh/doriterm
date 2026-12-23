@@ -208,11 +208,17 @@ function ChatHome(props: Props) {
       </>
     );
   const working = chats.filter(({ t }) => t.status?.state === "working").length;
+  const replies = chats.filter((c) => activity(c.t) === "Replied").length;
   const rail = (
     <div className="workspace-rail" role="navigation" aria-label="Workspace">
       {!narrow && (
-        <button className="workspace-logo" type="button" onClick={() => visit("Home")} aria-label="Dori workspace">
-          D
+        <button
+          className="workspace-logo"
+          type="button"
+          onClick={() => visit("Home")}
+          aria-label="Nodus Factory workspace"
+        >
+          <img alt="" src="/icon.svg" />
         </button>
       )}
       {(
@@ -402,7 +408,12 @@ function ChatHome(props: Props) {
               <h1 aria-label="Chats">
                 {page === "Home" ? (
                   <>
-                    {narrow && <span className="workspace-logo">D</span>}Dori
+                    {narrow && (
+                      <span className="workspace-logo">
+                        <img alt="" src="/icon.svg" />
+                      </span>
+                    )}
+                    Nodus Factory
                     <ChevronDown size={15} />
                   </>
                 ) : page === "DMs" ? (
@@ -444,7 +455,7 @@ function ChatHome(props: Props) {
                 <Search size={17} />
                 <input
                   ref={search}
-                  placeholder={narrow ? "Jump to or search…" : "Search Dori"}
+                  placeholder={narrow ? "Jump to or search…" : "Search Nodus Factory"}
                   aria-label="Search chats"
                   value={filter}
                   onChange={(e) => {
@@ -474,7 +485,10 @@ function ChatHome(props: Props) {
                 <button type="button" onClick={() => visit("Activity")}>
                   <MessagesSquare size={18} />
                   <span>
-                    Catch Up<small>{chats.filter((c) => activity(c.t) === "Replied").length} replies</small>
+                    Catch Up
+                    <small>
+                      {replies} {replies === 1 ? "reply" : "replies"}
+                    </small>
                   </span>
                 </button>
                 <button type="button" onClick={() => visit("DMs")}>

@@ -44,7 +44,7 @@ export function JoinEntry({ onOffer }: { readonly onOffer: (offer: PairingOffer)
       className="mx-auto flex min-h-dvh w-full max-w-[calc(var(--container-measure)+3rem)] flex-col justify-center gap-5 px-4 py-10 text-base md:px-6"
     >
       <div className="flex items-center gap-3 text-lg font-semibold md:hidden">
-        <img alt="" src="/icon.svg" width="40" height="40" /> {chatApp ? "Dori Chat" : "Doriterm"}
+        <img alt="" src="/icon.svg" width="40" height="40" /> {chatApp ? "Nodus Factory" : "Doriterm"}
       </div>
       <h1 className="text-2xl font-semibold text-balance">{chatApp ? "Connect your chats" : "Join a mesh"}</h1>
       <p className="max-w-measure text-base text-muted-foreground">

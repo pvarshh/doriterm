@@ -18,7 +18,7 @@ for (const phone of [true, false])
       serviceWorkers: "block",
     });
     test("shared inbox, chat profile, dictation, tools and adding devices", async ({ page }, info) => {
-      test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Dori Chat build");
+      test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Nodus Factory build");
       const speech = await stubSpeech(page);
       const addr = startChat("machine");
       const shell = startShell("host", "forward-hidden");
@@ -110,7 +110,7 @@ for (const phone of [true, false])
   });
 
 test("a team spans hosts, survives reload and opens the chosen member", async ({ page }, info) => {
-  test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Dori Chat build");
+  test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Nodus Factory build");
   const service = process.env["DORI_TEAM_TEST"];
   const worker = service
     ? spawn(process.execPath, [service], {
