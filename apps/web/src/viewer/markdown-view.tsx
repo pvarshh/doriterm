@@ -1,5 +1,4 @@
 import { File as PierreFile } from "@pierre/diffs";
-import { Spinner } from "@doriface/ui";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CODE_CLASS, CODE_OPTIONS } from "../code/code-theme.ts";
 import { besideFile, isExternal, type ReadImage } from "./markdown-links.ts";
@@ -128,13 +127,7 @@ export default function MarkdownView({
       release();
     };
   }, [html, path, readImage]);
-  if (html === null && fullWidth) return <div className="whitespace-pre-wrap">{text}</div>;
-  if (html === null)
-    return (
-      <p role="status" className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-        <Spinner /> Rendering…
-      </p>
-    );
+  if (html === null) return <div className="whitespace-pre-wrap break-words">{text}</div>;
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-card" tabIndex={0}>
       {/* oxlint-disable-next-line react/no-danger -- Words' output: raw HTML dropped, unsafe URL schemes rejected */}
