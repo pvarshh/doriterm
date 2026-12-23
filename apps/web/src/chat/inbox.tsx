@@ -6,6 +6,15 @@ import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
   House,
+  ArrowRight,
+  PanelLeft,
+  Layers,
+  Info,
+  Bot,
+  CircleCheck,
+  Settings,
+  Star,
+  CircleHelp,
   Bell,
   MessagesSquare,
   Bookmark,
@@ -75,13 +84,34 @@ export function Inbox(props: Props) {
 }
 function ChatHome(props: Props) {
   const { sessions, narrow, active, open, children } = props;
+  const [more, menu] = useState(false);
+  const [split, setSplit] = useState(false);
+  const [recent, record] = useState(["Home"]);
+  const [cursor, move] = useState(0);
+  const [dmQuery, findDM] = useState("");
+  const [starred, star] = useState<string[]>([]);
   const [saved, save] = useState<Saved[]>([]);
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
   const [closeSignal, closeChannel] = useState(0);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
-  function visit(next: string) {
+  function visit(next: string, at?: number) {
+    if (next === "More") {
+      menu(true);
+      return;
+    }
+    if (next === "Agents & tools") {
+      menu(true);
+      return;
+    }
+    if (at !== undefined) move(at);
+    else if (next !== page) {
+      record([...recent.slice(0, cursor + 1), next]);
+      move(cursor + 1);
+    }
+    findDM("");
+    setSplit(false);
     navigate(next);
     collapse(false);
     setFilter("");
@@ -133,11 +163,14 @@ function ChatHome(props: Props) {
   useEffect(() => {
     if (selectedId) remember(selectedId);
   }, [selectedId]);
-  const shown = chats.filter(
-    ({ title, face, t }) =>
-      (page !== "Activity" || !["Ready"].includes(activity(t))) &&
-      [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
-  );
+  const shown = chats
+    .filter((c) => !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()))
+    .toSorted((a, b) => Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address)))
+    .filter(
+      ({ title, face, t }) =>
+        (page !== "Activity" || !["Ready"].includes(activity(t))) &&
+        [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
+    );
   const projects = new Map<string, Session>();
   for (const { t } of chats) if (!t.offline && !projects.has(t.cwd)) projects.set(t.cwd, t);
   const choose = (near?: Session) => {
@@ -166,8 +199,12 @@ function ChatHome(props: Props) {
           ["Home", House],
           ["DMs", MessagesSquare],
           ["Activity", Bell],
-          ["Later", Bookmark],
-          ["Search", Search],
+          ...(narrow
+            ? ([["More", Ellipsis]] as const)
+            : ([
+                ["Later", CircleCheck],
+                ["Agents & tools", Layers],
+              ] as const)),
         ] as const
       ).map(([label, Icon]) => (
         <button
@@ -180,9 +217,31 @@ function ChatHome(props: Props) {
             <Icon size={21} strokeWidth={1.9} />
             {label === "Activity" && working > 0 && <i />}
           </span>
-          {label}
+          {label === "Later" ? "To-dos" : label}
         </button>
       ))}
+      {!narrow && (
+        <>
+          <button className="rail-admin" type="button" onClick={() => menu(true)}>
+            <span>
+              <Settings size={20} />
+            </span>
+            Settings
+          </button>
+          <button
+            type="button"
+            className="rail-new"
+            title="Create"
+            onClick={() => setNewChat(true)}
+            disabled={props.disabled}
+          >
+            <Plus size={21} />
+          </button>
+          <button className="rail-you" type="button" aria-label="Account and devices" onClick={() => menu(true)}>
+            Y
+          </button>
+        </>
+      )}
     </div>
   );
   return (
@@ -193,8 +252,69 @@ function ChatHome(props: Props) {
           save((list) => (list.some((x) => same(x, item)) ? list.filter((x) => !same(x, item)) : [item, ...list])),
       }}
     >
-      <div className="inbox workspace-shell" data-section={page} data-small={narrow}>
+      <div className="inbox workspace-shell" data-folded={split && !narrow} data-section={page} data-small={narrow}>
         {!narrow && rail}
+        {!narrow && (
+          <div className="workspace-history">
+            <button onClick={() => setSplit(!split)} type="button" aria-label="Toggle sidebar">
+              <PanelLeft size={18} />
+            </button>
+            <button
+              type="button"
+              disabled={!cursor}
+              aria-label="Previous section"
+              onClick={() => visit(recent[cursor - 1] ?? "Home", cursor - 1)}
+            >
+              <ArrowLeft size={19} />
+            </button>
+            <button
+              type="button"
+              disabled={cursor === recent.length - 1}
+              aria-label="Next section"
+              onClick={() => visit(recent[cursor + 1] ?? "Home", cursor + 1)}
+            >
+              <ArrowRight size={19} />
+            </button>
+            <button type="button" aria-label="Workspace options" onClick={() => menu(true)}>
+              <CircleHelp size={20} />
+            </button>
+          </div>
+        )}
+        <Dialog title="More" className="profile-dialog workspace-more" open={more} onOpenChange={menu}>
+          <button className="profile-close" aria-label="Close menu" type="button" onClick={() => menu(false)}>
+            <X size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              menu(false);
+              visit("Later");
+            }}
+          >
+            <Bookmark size={19} />
+            Later
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              menu(false);
+              props.connect();
+            }}
+          >
+            <Smartphone size={19} />
+            Add device
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              menu(false);
+              setTools(true);
+            }}
+          >
+            <SquareTerminal size={19} />
+            Advanced workspace
+          </button>
+        </Dialog>
         {(!narrow || !selected) && (
           <aside aria-label="Chats">
             <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
@@ -212,6 +332,12 @@ function ChatHome(props: Props) {
               </button>
             </div>
             <ConnectionLine />
+            {page === "DMs" && (
+              <label className="dm-find">
+                <Search size={15} />
+                <input value={dmQuery} onChange={(e) => findDM(e.target.value)} placeholder="Find a DM…" />
+              </label>
+            )}
             {!narrow && (
               <button
                 type="button"
@@ -227,7 +353,7 @@ function ChatHome(props: Props) {
               <Search size={17} />
               <input
                 ref={search}
-                placeholder="Search channels and DMs"
+                placeholder={narrow ? "Search" : "Search Dori"}
                 aria-label="Search chats"
                 value={filter}
                 onChange={(e) => {
@@ -242,6 +368,34 @@ function ChatHome(props: Props) {
                 </button>
               )}
             </label>
+            {page === "Home" && (
+              <div className="jump-list">
+                <button type="button" onClick={() => visit("Activity")}>
+                  <MessagesSquare size={18} />
+                  <span>
+                    Catch up<small>{chats.filter((c) => activity(c.t) === "Replied").length} replies</small>
+                  </span>
+                </button>
+                <button type="button" onClick={() => visit("DMs")}>
+                  <MessageCircle size={18} />
+                  <span>
+                    DMs<small>{chats.length} chats</small>
+                  </span>
+                </button>
+                <button type="button" onClick={() => visit("Later")}>
+                  <Bookmark size={18} />
+                  <span>
+                    Later<small>{saved.length} saved</small>
+                  </span>
+                </button>
+                <button type="button" onClick={() => menu(true)}>
+                  <Bot size={18} />
+                  <span>
+                    Tools<small>Devices</small>
+                  </span>
+                </button>
+              </div>
+            )}
             <div className="inbox-count">
               <Teams
                 target={narrow ? null : target}
@@ -297,16 +451,20 @@ function ChatHome(props: Props) {
                   }}
                 >
                   <span className="portrait">
-                    <Avatar face={face} size={narrow ? 32 : 24} />
+                    <Avatar face={face} size={page === "DMs" ? 36 : narrow ? 26 : 20} />
                     <i data-tone={activity(t)} />
                   </span>
                   <span className="thread-detail">
+                    {starred.includes(t.address) && <Star className="pinned-agent" size={12} fill="currentColor" />}
                     <span>
                       <strong>{title}</strong>
                       <small>{formatAge(time, now)}</small>
                     </span>
                     <span>
-                      {face.name !== title && <span>{face.name}</span>}
+                      {page === "DMs" && (
+                        <span>{t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}</span>
+                      )}
+                      {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
                       <span className="thread-state" data-tone={activity(t)}>
                         {activity(t)}
                       </span>
@@ -326,21 +484,23 @@ function ChatHome(props: Props) {
                 </p>
               )}
             </nav>
-            <footer>
-              <button type="button" onClick={props.connect}>
-                <Smartphone size={18} />
-                Add device
-                <Plus size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setTools(true)}
-                aria-label="Advanced workspace"
-                title="Advanced workspace"
-              >
-                <Ellipsis size={20} />
-              </button>
-            </footer>
+            {!narrow && (
+              <footer>
+                <button type="button" onClick={props.connect}>
+                  <Smartphone size={18} />
+                  Add device
+                  <Plus size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTools(true)}
+                  aria-label="Advanced workspace"
+                  title="Advanced workspace"
+                >
+                  <Ellipsis size={20} />
+                </button>
+              </footer>
+            )}
             {narrow && rail}
           </aside>
         )}
@@ -349,6 +509,14 @@ function ChatHome(props: Props) {
           <OpenChat
             key={selected.t.address + ":" + selected.t.created_ms}
             {...selected}
+            favorite={starred.includes(selected.t.address)}
+            toggleStar={() =>
+              star((list) =>
+                list.includes(selected.t.address)
+                  ? list.filter((a) => a !== selected.t.address)
+                  : [...list, selected.t.address],
+              )
+            }
             connection={props.connection}
             back={narrow ? props.back : undefined}
             select={(face) => change((old) => ({ ...old, [selected.t.address]: face }))}
@@ -394,6 +562,8 @@ function ChatHome(props: Props) {
 }
 
 function OpenChat({
+  favorite,
+  toggleStar,
   t,
   face,
   title,
@@ -402,6 +572,8 @@ function OpenChat({
   back,
   terminal,
 }: {
+  favorite: boolean;
+  toggleStar: () => void;
   t: Session;
   face: Persona;
   title: string;
@@ -410,6 +582,7 @@ function OpenChat({
   back: (() => void) | undefined;
   terminal: () => void;
 }) {
+  const [about, info] = useState(false);
   const voice = useDictation();
   const [scope, setScope] = useState<HTMLElement | null>(null);
   const keyboard = useSoftKeyboard(scope);
@@ -423,6 +596,11 @@ function OpenChat({
             <ArrowLeft size={20} />
           </button>
         )}
+        {!back && (
+          <button type="button" onClick={toggleStar} aria-label="Star conversation" aria-pressed={favorite}>
+            <Star size={19} fill={favorite ? "currentColor" : "none"} />
+          </button>
+        )}
         <PersonaPicker address={t.address} face={face} select={select} />
         <div>
           <h2>{title}</h2>
@@ -434,6 +612,30 @@ function OpenChat({
           <SquareTerminal size={19} />
         </button>
       </header>
+      {!back && (
+        <div className="channel-bar dm-tabs">
+          <button aria-pressed={!about} onClick={() => info(false)} type="button">
+            <MessageCircle size={15} fill="currentColor" />
+            Messages
+          </button>
+          <button aria-pressed={about} onClick={() => info(!about)} type="button">
+            <Info size={15} />
+            About
+          </button>
+        </div>
+      )}
+      {about && (
+        <section className="about-agent">
+          <Avatar face={face} size={50} />
+          <h3>{title}</h3>
+          <p>
+            {face.name} · Codex · {activity(t)}
+          </p>
+          <button type="button" onClick={terminal}>
+            Open terminal
+          </button>
+        </section>
+      )}
       <Suspense fallback={<p>Opening chat…</p>}>
         <Chat
           connection={connection}

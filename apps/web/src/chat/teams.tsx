@@ -600,7 +600,7 @@ export function Teams({
                       void send();
                     }}
                   >
-                    <FormatBar field={field} change={setDraft} />
+                    <FormatBar names={names} field={field} change={setDraft} />
                     <textarea
                       ref={field}
                       rows={1}
