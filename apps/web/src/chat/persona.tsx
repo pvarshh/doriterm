@@ -1,6 +1,6 @@
 import { browserStorage } from "../storage/guarded.ts";
 import { Dialog } from "@doriface/ui";
-import { useId, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Check, X } from "lucide-react";
 
 // A machine-qualified and a local view of the same terminal share its default face.
@@ -52,60 +52,20 @@ export function theme(face: Persona) {
 }
 
 export function Avatar({ face, size = 34 }: { face: Persona; size?: number }) {
-  const id = useId();
-  const { color, index: i } = face;
-  const warm = [
-    "#e7b2ff",
-    "#fa7976",
-    "#b499ff",
-    "#6bb9ff",
-    "#ff8659",
-    "#66e6c2",
-    "#ffcf69",
-    "#ff91a5",
-    "#fee389",
-    "#7786ff",
-    "#edf5ff",
-    "#ff8f6c",
-    "#93c9ff",
-  ][i];
-  const x = 22 + ((i * 13) % 38);
-  const y = 23 + ((i * 7) % 16);
   return (
-    <svg className="bot-face" width={size} height={size} viewBox="0 0 80 80" aria-hidden>
-      <defs>
-        <linearGradient id={id} x2="0" y2="1">
-          <stop stopColor={color} />
-          <stop offset=".8" stopColor={warm} />
-        </linearGradient>
-      </defs>
-      <rect width="80" height="80" fill={"url(#" + id + ")"} />
-      <circle cx={x} cy={y} r={14 + (i % 6)} fill="#fffbef" />
-      {i % 3 === 0 ? (
-        <ellipse
-          cx={x}
-          cy={y}
-          rx="24"
-          ry="5"
-          stroke="#fff"
-          strokeWidth="1.6"
-          transform={`rotate(-22 ${x} ${y})`}
-          fill="none"
-        />
-      ) : null}
-      <path
-        d={[`M0 55L20 34 34 46 59 28 80 54V80H0`, `M0 35Q24 65 80 29V80H0`, `M0 53Q25 21 48 43T80 30V80H0`][i % 3]}
-        opacity=".4"
-        fill="#20223b"
-      />
-      <path
-        d={i % 2 === 0 ? "M0 41Q19 43 43 57T80 46V80H0" : "M0 60Q24 56 47 44T80 43V80H0"}
-        fill="#242438"
-        opacity=".78"
-      />
-      <path d={`M0 68Q24 ${40 + i} 47 62T80 51V80H0`} fill="#141423" />
-      <path d={`M${x > 40 ? 18 : 61} 13v8m-4-4h8`} stroke="white" strokeLinecap="round" strokeWidth="1.8" />
-    </svg>
+    <span
+      aria-hidden="true"
+      className="bot-face"
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.round(size * 0.43),
+        color: face.color,
+        backgroundColor: face.color + "17",
+      }}
+    >
+      {Array.from(face.name.trim())[0]?.toUpperCase() ?? "·"}
+    </span>
   );
 }
 export function PersonaPicker({

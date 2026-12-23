@@ -3,6 +3,7 @@ import { Dialog } from "@doriface/ui";
 import { ArrowUp, Square, ArrowLeft, Check, Network, Pencil, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
+import { teamRPC, runnerHost } from "./runner.ts";
 import { Avatar, type Persona } from "./persona.tsx";
 import type { Session } from "../workspace/model.ts";
 
@@ -32,7 +33,24 @@ export function Teams({
   const [busy, saving] = useState(false);
   const [error, report] = useState("");
   const [page, turn] = useState(0);
+  const [archive, setArchive] = useState<[string, string][]>([]);
+  useEffect(() => {
+    if (!runnerHost || !visible) return;
+    let dead = false;
+    void teamRPC(connection, prefix + "00000000-0000-0000-0000-000000000000", "index", [])
+      .then((result) => {
+        if (!dead) setArchive((result.archive ?? []).map((row) => [row.team, row.title]));
+        return undefined;
+      })
+      .catch(() => undefined);
+    return () => {
+      dead = true;
+    };
+  }, [connection, visible]);
   const groups = memberships(agents);
+  const archived = archive.filter(([id]) => !groups.some(([live]) => live === id));
+  const past = archived.some(([id]) => id === key);
+  groups.push(...archived);
   const team = groups.find(([id]) => id === key);
   const members = agents
     .filter(({ t }) => !team || t.labels[key])
@@ -45,6 +63,14 @@ export function Teams({
   const [issue, warn] = useState("");
   const feed = useRef<HTMLDivElement>(null);
   const selected = team?.[0];
+  const [expanded, expand] = useState(false);
+  const [limit, showRuns] = useState(1);
+  const [more, older] = useState(false);
+  const [map, setMap] = useState(true);
+  const roster = useRef(members);
+  useEffect(() => {
+    roster.current = members;
+  }, [members]);
   const run = view?.key === selected ? view?.data : undefined;
   const active = posting || run?.active;
   const count = run?.entries.length;
@@ -54,12 +80,18 @@ export function Teams({
     let timer = 0;
     async function refresh() {
       try {
-        const { data } = await readThread(connection, selected ?? "");
-        if (!dead) setView({ key: selected ?? "", data });
+        const result = runnerHost
+          ? await teamRPC(connection, selected ?? "", "read", roster.current, { limit })
+          : await readThread(connection, selected ?? "");
+        if (!dead) {
+          warn((old) => (old.startsWith("Team unavailable") ? "" : old));
+          setView({ key: selected ?? "", data: result.data });
+          older("more" in result && result.more === true);
+        }
       } catch {
         if (!dead) warn("Team unavailable. Reopen to reconnect.");
       } finally {
-        if (!dead) timer = window.setTimeout(() => void refresh(), 1000);
+        if (!dead) timer = window.setTimeout(() => void refresh(), document.hidden ? 12000 : 1500);
       }
     }
     void refresh();
@@ -67,12 +99,16 @@ export function Teams({
       dead = true;
       clearTimeout(timer);
     };
-  }, [connection, visible, selected]);
+  }, [connection, visible, selected, limit]);
   useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
-  }, [count, visible, selected]);
+    if (feed.current && !expanded) feed.current.scrollTop = feed.current.scrollHeight;
+  }, [count, visible, selected, expanded]);
   function switchTo(id: string) {
     select(id);
+    showRuns(1);
+    older(false);
+    expand(false);
+    setMap(true);
     turn(0);
     warn("");
     setDraft("");
@@ -85,9 +121,16 @@ export function Teams({
     warn("");
     setDraft("");
     try {
-      await collaborate(connection, selected, members, text);
+      if (runnerHost) {
+        const result = await teamRPC(connection, selected, "start", members, { request: text });
+        setView({ key: selected, data: result.data });
+        older(result.more);
+        showRuns(1);
+        expand(false);
+      } else await collaborate(connection, selected, members, text);
     } catch {
-      warn("Run interrupted or already active. Check the thread before retrying.");
+      setDraft(text);
+      warn("Couldn’t confirm delivery. Check the team before retrying.");
     } finally {
       post(false);
     }
@@ -126,7 +169,7 @@ export function Teams({
   return (
     <Dialog
       title="Teams"
-      className="profile-dialog teams"
+      className={"profile-dialog teams" + (team && !editing ? " team-room" : "")}
       open={visible}
       onOpenChange={(next) => {
         if (!busy) {
@@ -200,7 +243,7 @@ export function Teams({
                 Save team
               </button>
             </div>
-            {team && (
+            {team && !past && (
               <button
                 className="team-remove"
                 type="button"
@@ -247,9 +290,10 @@ export function Teams({
                 }}
               >
                 {n}
+                {archived.some(([old]) => old === id) ? " · History" : ""}
               </button>
             ))}
-            {team && (
+            {team && !past && (
               <button
                 type="button"
                 disabled={active}
@@ -261,7 +305,13 @@ export function Teams({
               </button>
             )}
           </div>
-          <div className="constellation" data-room={!!team}>
+          {team && !past && (
+            <button type="button" className="map-toggle" aria-expanded={map} onClick={() => setMap(!map)}>
+              <Network size={15} />
+              {members.length} agents <span>{map ? "Hide map" : "Show map"}</span>
+            </button>
+          )}
+          <div hidden={past || (!!team && !map)} className="constellation" data-room={!!team}>
             <svg preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
               {nodes.map(({ t }, i) => {
                 const angle = (i * 2 * Math.PI) / nodes.length + (nodes.length === 2 ? Math.PI / 2 : 0);
@@ -328,11 +378,33 @@ export function Teams({
             <>
               {count ? (
                 <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
+                  {more && (
+                    <button
+                      className="earlier-run"
+                      type="button"
+                      onClick={() => {
+                        expand(true);
+                        showRuns((n) => n + 1);
+                      }}
+                    >
+                      Earlier request
+                    </button>
+                  )}
                   {run?.entries.map((line, i) => (
                     <div key={i} data-kind={line.kind}>
                       <strong>
                         {line.from}
                         {line.from !== line.to && line.to !== "Team" ? " → " + line.to : ""}
+                        {line.at && (
+                          <time>
+                            {new Date(line.at).toLocaleString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </time>
+                        )}
                       </strong>
                       {line.kind === "review" ? (
                         <span>Review requested</span>
@@ -349,7 +421,7 @@ export function Teams({
                 </div>
               ) : null}
               {issue && <p role="alert">{issue}</p>}
-              {members.length < 2 && !active ? (
+              {past && !active ? null : members.length < 2 && !active ? (
                 <button className="team-add" onClick={() => begin(false)} type="button">
                   Add another agent to collaborate
                 </button>
@@ -377,7 +449,11 @@ export function Teams({
                       disabled={!run?.active}
                       onClick={() => {
                         if (run)
-                          void stopTeam(connection, key, run.id).catch(() => warn("Team updated. Try stopping again."));
+                          void (
+                            runnerHost
+                              ? teamRPC(connection, key, "stop", members, { id: run.id })
+                              : stopTeam(connection, key, run.id)
+                          ).catch(() => warn("Team updated. Try stopping again."));
                       }}
                     >
                       <Square size={13} fill="currentColor" />

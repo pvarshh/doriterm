@@ -1,3 +1,6 @@
+import { spawn, execFileSync } from "node:child_process";
+import { E2E_HOST_ENV } from "./config.ts";
+import { readSavedEnv } from "./saved-env.ts";
 import { test, expect } from "./fixtures.ts";
 import { PHONE } from "./phone-key-bar.ts";
 import { startChat } from "./start-chat.ts";
@@ -77,6 +80,13 @@ for (const phone of [true, false])
 
 test("a team spans hosts, survives reload and opens the chosen member", async ({ page }, info) => {
   test.skip(process.env["VITE_DORI_CHAT"] !== "1", "Installed Dori Chat build");
+  const service = process.env["DORI_TEAM_TEST"];
+  const worker = service
+    ? spawn(process.execPath, [service], {
+        env: { ...process.env, ...readSavedEnv(E2E_HOST_ENV).env },
+        stdio: "inherit",
+      })
+    : undefined;
   const a = startChat("host"),
     b = startChat("machine");
   try {
@@ -99,14 +109,48 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await expect(page.getByLabel("Message team")).toBeEnabled({ timeout: 3000 });
     await page.getByLabel("Message team").fill("Check the app");
     await page.getByRole("button", { name: "Send to team" }).click();
-    await expect(page.locator(".constellation > svg > path").first()).toBeVisible({ timeout: 17000 });
-    await page.screenshot({ path: info.outputPath("review.png"), scale: "css" });
+    if (service) {
+      await expect(page.locator(".team-core")).toHaveText("Planning", { timeout: 5000 });
+      const url = page.url();
+      await page.goto("about:blank");
+      // Read the worker database while no web client is running.
+      const home = readSavedEnv(E2E_HOST_ENV).env["HOME"];
+      if (!home || !home.endsWith("/home")) throw Error("Expected the test core's private home");
+      await expect
+        .poll(
+          () =>
+            execFileSync(
+              "python3",
+              [
+                "-I",
+                "-c",
+                "import json,sqlite3,sys; d=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(json.loads(d.execute('select data from runs order by seq desc limit 1').fetchone()[0])['entries'][-1]['body'])",
+                home + "/.dori-teams/teams.sqlite",
+              ],
+              { encoding: "utf8" },
+            ).trim(),
+          { timeout: 30000 },
+        )
+        .toBe("Both reviews complete");
+      await page.goto(url);
+      await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
+      await teams.click();
+      await page.getByRole("button", { name: "Launch", exact: true }).click();
+    } else await expect(page.locator(".constellation > svg > path").first()).toBeVisible({ timeout: 17000 });
+
     await expect(page.getByRole("log")).toContainText("Both reviews complete", { timeout: 30000 });
     await expect(page.locator('.team-feed [data-kind="review"]')).toHaveCount(2);
+    await atRest(page);
+    await page.screenshot({ path: info.outputPath("review.png"), scale: "css" });
     await page.getByLabel("Message team").fill("Cancel this run");
     await page.getByRole("button", { name: "Send to team" }).click();
     await page.getByRole("button", { name: "Stop future handoffs" }).click();
     await expect(page.locator(".team-core")).toHaveText("Stopped");
+    if (service) {
+      await page.getByRole("button", { name: "Earlier request" }).click();
+      await expect(page.getByRole("log")).toContainText("Both reviews complete");
+      await expect(page.getByRole("log")).toContainText("Cancel this run");
+    }
     await page.getByRole("button", { name: "Edit team" }).click();
     await page.locator(".team-list input").first().uncheck();
     await page.getByRole("button", { name: "Save team" }).click();
@@ -115,6 +159,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await nodes.first().click();
     await expect(page.locator(".inbox-chat h2").first()).toHaveText(title);
   } finally {
+    worker?.kill();
     endAgent("host", a);
     endAgent("machine", b);
   }

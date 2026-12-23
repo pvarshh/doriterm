@@ -880,3 +880,211 @@
     gap: 0;
   }
 }
+
+/* Conversation and team surfaces share the same neutral ink and type scale. */
+.inbox,
+.profile-dialog {
+  --base: #121212;
+  --side: #181818;
+  --surface: #202020;
+  --muted: #989898;
+  --high: #222;
+  --foreground: #eee;
+}
+.inbox .bot-face,
+.profile-dialog .bot-face {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 550;
+  line-height: 1;
+}
+.inbox .portrait i {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+  border: none;
+}
+.inbox .portrait i[data-tone="Working"] {
+  background: #80d3a4;
+  border: 2px solid var(--side);
+}
+.inbox .portrait i[data-tone="Needs you"] {
+  background: #efbc6b;
+}
+.inbox .thread-link {
+  padding: 10px;
+  border-radius: 10px;
+}
+.inbox .thread-link[aria-current="page"] {
+  background: #ffffff0c;
+}
+.inbox .thread-detail strong {
+  font-weight: 500;
+}
+.inbox .chat-phone {
+  --chat-sky: #292929;
+}
+.inbox .chat-bubble {
+  border-radius: 18px;
+  padding: 10px 15px;
+  font-size: 16px;
+}
+.inbox .chat-actions .voice-pill,
+.inbox .face-name {
+  color: #dedede;
+  font-weight: 500;
+}
+.inbox .chat-compose:not([data-recording]) {
+  background: #222;
+  border-color: #ffffff12;
+}
+.inbox .chat-by .bot-face {
+  display: none;
+}
+.inbox .chat-by {
+  gap: 8px;
+  font-size: 13px;
+}
+.inbox .chat-stack {
+  gap: 23px;
+}
+.inbox .chat-by time {
+  font-size: 11px;
+}
+.inbox .chat-other .dt-markdown {
+  line-height: 1.52;
+}
+.inbox .chat-other + .chat-other {
+  margin-top: -7px;
+}
+.inbox .chat-other + .chat-other .chat-by {
+  float: right;
+  margin: 0 0 0 8px;
+}
+.inbox .chat-other + .chat-other .chat-by :is(.face-name, time) {
+  display: none;
+}
+.inbox .chat-other .chat-by button {
+  opacity: 0.5;
+}
+.inbox .chat-other:hover .chat-by button {
+  opacity: 1;
+}
+.profile-dialog.teams {
+  background: #171717;
+  border-radius: 16px;
+  width: min(540px, calc(100% - 18px));
+  padding: 18px 22px;
+}
+.teams .team-tabs {
+  gap: 5px;
+  align-items: center;
+  scrollbar-width: none;
+}
+.teams .team-tabs button {
+  min-height: 32px;
+  font-weight: 450;
+}
+.teams .team-tabs button[aria-pressed="true"] {
+  background: none;
+  box-shadow: inset 0 -1px #eee;
+  border-radius: 0;
+}
+.map-toggle,
+.earlier-run {
+  color: #ababab;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+}
+.map-toggle {
+  width: 100%;
+  border-block: 1px solid var(--edge);
+}
+.map-toggle span {
+  margin-left: auto;
+}
+.earlier-run {
+  margin: auto;
+}
+.teams .team-core,
+.teams .constellation button :is(strong, small) {
+  background: #171717;
+}
+.teams .constellation[data-room="true"] {
+  aspect-ratio: 1.86;
+  margin: 0 auto;
+  max-width: 380px;
+}
+.teams .constellation strong {
+  font-weight: 500;
+}
+.teams .constellation button .bot-face {
+  width: 32px !important;
+  height: 32px !important;
+  font-size: 14px !important;
+}
+.teams .team-feed {
+  max-height: 36dvh;
+  padding: 0 4px;
+  scrollbar-width: thin;
+}
+.teams .team-feed strong {
+  font-size: 13px;
+  color: #c4c4c4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.teams .team-feed time {
+  font-weight: 400;
+  font-size: 11px;
+  color: #8b8b8b;
+}
+.teams .team-feed > div {
+  margin: 15px 0;
+  font-size: 15px;
+}
+.teams .team-feed [data-kind="request"] {
+  border-top: 1px solid #ffffff14;
+  padding-top: 12px;
+}
+.teams .team-feed [data-kind="request"] p {
+  font-weight: 550;
+}
+.teams .team-feed [data-kind="review"] {
+  font-size: 13px;
+  color: #aaa;
+}
+.teams .team-feed [data-kind="answer"] strong {
+  color: #dedede;
+}
+.teams .team-compose {
+  position: sticky;
+  bottom: 0;
+  background: #262626;
+  box-shadow: 0 12px 0 5px #171717;
+}
+.teams .team-tools button:last-child,
+.profile-save {
+  background: #eee;
+  color: #111;
+}
+@media (max-width: 600px) {
+  .profile-dialog.teams {
+    padding: 15px;
+    max-height: 94dvh;
+  }
+  .inbox[data-small="true"] .thread-link {
+    padding-block: 12px;
+  }
+  .inbox[data-small="true"] .chat-other .dt-markdown {
+    font-size: 16px;
+  }
+  .teams .constellation[data-room="true"] {
+    aspect-ratio: 1.5;
+  }
+}
