@@ -81,8 +81,6 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
   );
 }
 export function Teams({
-  banner,
-  dismiss,
   target,
   filter,
   closeSignal,
@@ -90,8 +88,6 @@ export function Teams({
   connection,
   open,
 }: {
-  banner: boolean;
-  dismiss: () => void;
   target: HTMLElement | null;
   filter: string;
   closeSignal: number;
@@ -99,7 +95,6 @@ export function Teams({
   connection: HcConnection;
   open: (address: string) => void;
 }) {
-  const [hideStrip, hide] = useState(false);
   const [visible, show] = useState(false);
   useEffect(() => {
     show(false);
@@ -192,7 +187,6 @@ export function Teams({
     feed.current?.querySelector('[data-index="' + i + '"]')?.scrollIntoView({ block: "start" });
   }
   function switchTo(id: string) {
-    hide(false);
     select(id);
     showRuns(1);
     older(false);
@@ -259,53 +253,6 @@ export function Teams({
   }
   return (
     <>
-      {banner && groups[0] && (
-        <div className="resume-team">
-          <button
-            type="button"
-            onClick={() => {
-              if (groups[0]) {
-                switchTo(groups[0][0]);
-                show(true);
-              }
-            }}
-          >
-            <Network size={21} />
-            <span>
-              <b>#{groups[0][1]}</b>Open team conversation
-            </span>
-          </button>
-          <button type="button" aria-label="Dismiss shortcut" onClick={dismiss}>
-            <X size={19} />
-          </button>
-        </div>
-      )}
-      {target && visible && team && !editing && !past && !hideStrip && members.length > 1 && (
-        <div className="agent-tray">
-          <div>
-            {members.slice(0, 3).map(({ t, title, face }) => (
-              <button
-                type="button"
-                key={t.address}
-                title={title}
-                aria-label={"Open chat with " + title}
-                onClick={() => {
-                  show(false);
-                  open(t.address);
-                }}
-              >
-                <Avatar face={face} size={62} />
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => setMap(!map)}>
-            <Network size={17} /> {map ? "Messages" : "Graph"}
-          </button>
-          <button type="button" aria-label="Hide team panel" onClick={() => hide(true)}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
       <div className="channel-links">
         {groups
           .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")))
@@ -321,14 +268,6 @@ export function Teams({
             >
               <Hash size={17} />
               {title}
-              <span className="mini-faces">
-                {agents
-                  .filter((a) => a.t.labels[id])
-                  .slice(0, 3)
-                  .map((a) => (
-                    <Avatar key={a.t.address} face={a.face} size={18} />
-                  ))}
-              </span>
             </button>
           ))}
       </div>
@@ -656,20 +595,6 @@ export function Teams({
                     ))}
                   </div>
                 ) : null}
-                {target && !map && !past && count && !hideStrip ? (
-                  <div className="team-strip">
-                    <button type="button" onClick={() => setMap(true)}>
-                      <Network size={22} />
-                      <span>
-                        <b>View handoffs</b> <small>{run?.phase}</small>
-                        <span>{names.join(", ")}</span>
-                      </span>
-                    </button>
-                    <button type="button" onClick={() => hide(true)} aria-label="Dismiss handoffs">
-                      <X size={18} />
-                    </button>
-                  </div>
-                ) : null}
                 {issue && <p role="alert">{issue}</p>}
                 {past && !active ? null : members.length < 2 && !active ? (
                   <button className="team-add" onClick={() => begin(false)} type="button">
@@ -683,7 +608,7 @@ export function Teams({
                       void send();
                     }}
                   >
-                    <FormatBar names={names} field={field} change={setDraft} />
+                    <FormatBar expanded={!!target} names={names} field={field} change={setDraft} />
                     <textarea
                       ref={field}
                       rows={1}

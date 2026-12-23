@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { createContext, useState, use, type RefObject } from "react";
 import { AtSign, Bold, Italic, Strikethrough, Code, Quote, List, ListOrdered, Link2, Bookmark } from "lucide-react";
 
@@ -23,25 +24,27 @@ export function same(a: Saved, b: Saved) {
   return a.time === b.time && a.body === b.body && a.from === b.from;
 }
 export function FormatBar({
+  expanded = false,
   names = [],
   field,
   change,
 }: {
+  expanded?: boolean;
   names?: string[];
   field: RefObject<HTMLTextAreaElement | null>;
   change: (s: string) => void;
 }) {
-  const [menu, show] = useState("");
+  const [menu, show] = useState(expanded ? "format" : "");
   function insert(value: string) {
     const node = field.current;
     if (!node || node.disabled) return;
     const at = node.selectionStart;
     const next = node.value.slice(0, at) + value + node.value.slice(node.selectionEnd);
     if (node.maxLength > 0 && next.length > node.maxLength) return;
-    change(next);
+    flushSync(() => change(next));
     show("");
     node.focus();
-    requestAnimationFrame(() => node.setSelectionRange(at + value.length, at + value.length));
+    node.setSelectionRange(at + value.length, at + value.length);
   }
   return (
     <div className="compose-tools">
@@ -97,9 +100,9 @@ export function FormatBar({
                 const { value, selectionStart: start, selectionEnd: end } = el;
                 const next = value.slice(0, start) + before + value.slice(start, end) + after + value.slice(end);
                 if (el.maxLength > 0 && next.length > el.maxLength) return;
-                change(next);
+                flushSync(() => change(next));
                 el.focus();
-                requestAnimationFrame(() => el.setSelectionRange(start + before.length, end + before.length));
+                el.setSelectionRange(start + before.length, end + before.length);
               }}
             >
               <Icon size={16} />

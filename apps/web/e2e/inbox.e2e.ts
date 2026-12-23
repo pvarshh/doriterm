@@ -28,7 +28,23 @@ for (const phone of [true, false])
         await expect(threads.locator(".thread-link")).toHaveCount(1, { timeout: 12000 });
         await expect(page.getByText("forward-hidden")).toHaveCount(0);
         await expect(page.locator(".inbox")).not.toContainText("build-box");
+        const mark = page.locator(".workspace-logo");
+        await expect(mark).toHaveCSS("overflow", "hidden");
+        await expect(mark).toHaveCSS("background-color", "rgb(16, 17, 20)");
+        await expect(page.locator(".inbox-top h1")).toHaveCSS("white-space", "nowrap");
+        if (!phone) {
+          const find = page.getByLabel("Find a conversation", { exact: true });
+          await find.fill("unmatched text");
+          await expect(threads.locator(".thread-link")).toHaveCount(0);
+          await find.fill("");
+          await expect(threads.locator(".thread-link")).toHaveCount(1);
+        }
+        await page.screenshot({ path: info.outputPath("home.png"), scale: "css" });
         const allTabs = page.getByRole("button", { name: "All tabs", exact: true });
+        if (phone) {
+          await expect(allTabs).toBeInViewport({ ratio: 0.99 });
+          await expect(page.locator(".inbox-top")).toContainText("Nodus Factory");
+        }
         await allTabs.click();
         const list = page.getByRole("dialog", { name: "All tabs" });
         await expect(list.locator(".tab-results button")).toHaveCount(2);
@@ -69,6 +85,7 @@ for (const phone of [true, false])
           await page.getByRole("button", { name: "Bold", exact: true }).click();
           await expect(box).toHaveValue("****");
           await box.fill("");
+          await expect(box).toHaveValue("");
         }
         await page.getByRole("button", { name: "Save for later" }).first().click();
         await page.locator(".voice-pill").click();

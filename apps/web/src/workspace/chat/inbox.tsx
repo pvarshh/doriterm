@@ -7,6 +7,8 @@ import type { HcConnection } from "@doriface/client";
 import { Dialog } from "@doriface/ui";
 import {
   House,
+  Settings,
+  SearchCode,
   ListFilter,
   SunMoon,
   PanelsTopLeft,
@@ -91,7 +93,7 @@ function ChatHome(props: Props) {
       return false;
     }
   });
-  const [dismissed, dismiss] = useState(false);
+
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(false);
   const [recent, record] = useState(["Home"]);
@@ -224,8 +226,9 @@ function ChatHome(props: Props) {
       {(
         [
           ["Home", House],
-          ...(narrow ? ([["DMs", MessagesSquare]] as const) : []),
+          ["DMs", MessagesSquare],
           ["Activity", Bell],
+          ...(!narrow ? ([["Later", Bookmark]] as const) : []),
           ["More", Ellipsis],
           ...(narrow ? ([["Search", Search]] as const) : []),
         ] as const
@@ -241,7 +244,7 @@ function ChatHome(props: Props) {
             <Icon size={21} strokeWidth={1.9} />
             {label === "Activity" && working > 0 && <i />}
           </span>
-          {narrow && label === "Search" ? <span className="sr-only">Search</span> : label}
+          {narrow && label === "Search" ? <span className="sr-only">Search</span> : label === "Later" ? "Saved" : label}
         </button>
       ))}
       {!narrow && (
@@ -422,6 +425,11 @@ function ChatHome(props: Props) {
                   page
                 )}
               </h1>
+              {!narrow && (
+                <button type="button" aria-label="Sidebar options" onClick={() => menu(true)}>
+                  <Settings size={16} />
+                </button>
+              )}
               {narrow && (
                 <button type="button" className="you-menu" aria-label="Workspace options" onClick={() => menu(true)}>
                   <Clock size={20} />
@@ -480,12 +488,26 @@ function ChatHome(props: Props) {
                 </button>
               )}
             </div>
+            {!narrow && page === "Home" && (
+              <label className="sidebar-find">
+                <SearchCode size={17} />
+                <input
+                  aria-label="Find a conversation"
+                  placeholder="Find a conversation…"
+                  value={filter}
+                  onChange={(e) => {
+                    setFilter(e.target.value);
+                    collapse(false);
+                  }}
+                />
+              </label>
+            )}
             {page === "Home" && (
               <div className="jump-list">
                 <button type="button" onClick={() => visit("Activity")}>
                   <MessagesSquare size={18} />
                   <span>
-                    Catch Up
+                    {narrow ? "Catch Up" : "Recap"}
                     <small>
                       {replies} {replies === 1 ? "reply" : "replies"}
                     </small>
@@ -494,13 +516,17 @@ function ChatHome(props: Props) {
                 <button type="button" onClick={() => visit("DMs")}>
                   <MessageCircle size={18} />
                   <span>
-                    Threads<small>{chats.length} chats</small>
+                    Threads
+                    <small>
+                      {chats.length} {chats.length === 1 ? "chat" : "chats"}
+                    </small>
                   </span>
                 </button>
                 <button type="button" onClick={() => visit("Later")}>
                   <Bookmark size={18} />
                   <span>
-                    Later<small>{saved.length} saved</small>
+                    {narrow ? "Later" : "Saved"}
+                    <small>{saved.length} saved</small>
                   </span>
                 </button>
                 <button
@@ -520,13 +546,17 @@ function ChatHome(props: Props) {
             )}
             {narrow && page === "Home" && working > 0 && (
               <div className="now-working">
-                <strong>Working</strong>
+                <strong>
+                  <MessagesSquare size={17} />
+                  Working
+                  <ChevronRight size={14} />
+                </strong>
                 {chats
                   .filter((c) => activity(c.t) === "Working")
                   .slice(0, 2)
                   .map((c) => (
                     <button key={c.t.address} type="button" onClick={() => open(c.t.address)}>
-                      <PanelsTopLeft size={17} />
+                      <Avatar face={c.face} size={24} />
                       {c.title}
                     </button>
                   ))}
@@ -534,8 +564,6 @@ function ChatHome(props: Props) {
             )}
             <div className="inbox-count">
               <Teams
-                banner={narrow && page === "Home" && !dismissed}
-                dismiss={() => dismiss(true)}
                 target={narrow ? null : target}
                 filter={filter}
                 closeSignal={closeSignal}
@@ -551,7 +579,6 @@ function ChatHome(props: Props) {
               >
                 <ChevronDown size={15} />
                 {page === "Activity" ? "Recent activity" : page === "DMs" ? "Conversations" : "Direct messages"}{" "}
-                {working > 0 && <span>{working} working</span>}
               </button>
             </div>
             {page === "Later" && (
@@ -589,7 +616,7 @@ function ChatHome(props: Props) {
                   }}
                 >
                   <span className="portrait">
-                    <Avatar face={face} size={page === "DMs" ? 36 : narrow ? 26 : 20} />
+                    <Avatar face={face} size={page === "DMs" ? 36 : narrow ? 24 : 17} />
                     <i data-tone={activity(t)} />
                   </span>
                   <span className="thread-detail">
