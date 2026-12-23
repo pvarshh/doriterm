@@ -355,7 +355,12 @@ function ChatHome(props: Props) {
           <TaskBoard
             agents={chats.map((c) => ({
               ...c,
-              task: c.t.title?.startsWith("[Team ") ? c.title : subject(c.t),
+              task: c.t.title?.startsWith("[Team ")
+                ? "Team conversation"
+                : c.t.title
+                    ?.split(" | ")[0]
+                    ?.replace(/^[⠀-⣿]+\s*/u, "")
+                    .trim() || subject(c.t),
               status: activity(c.t),
             }))}
             connection={props.connection}
