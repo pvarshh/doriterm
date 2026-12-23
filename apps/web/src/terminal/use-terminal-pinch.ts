@@ -5,7 +5,7 @@ import { type RefObject, useEffect } from "react";
 import { fitGrid, type HostSize } from "./host-size.ts";
 import { fontPixels } from "../ghostty/values.ts";
 import { applyFontMetrics } from "./font-metrics.ts";
-import { pinchFontStore } from "./pinch-font-store.ts";
+import { pinchFontStore, usePinchLocked } from "./pinch-font-store.ts";
 import { showPinchReadout } from "./pinch-readout.ts";
 import { attachPinchZoom } from "./pinch-zoom.ts";
 
@@ -35,9 +35,10 @@ export function useTerminalPinch(
   drawnSize: number,
   host: { readonly size: HostSize; readonly stream: RefObject<TerminalStream | null> },
 ): void {
+  const locked = usePinchLocked();
   const size = useCommittedRef(drawnSize);
   useEffect(() => {
-    if (wt === null) return undefined;
+    if (locked || wt === null) return undefined;
     const element = wt.element;
     // A reconnect can replace the stream mid-gesture. Release the settled grid to the live stream.
     const releasePinch = (): void => host.size.release(host.stream.current, "pinch");
@@ -90,5 +91,5 @@ export function useTerminalPinch(
       clearPreview();
       releasePinch();
     };
-  }, [wt, address, host, size]);
+  }, [wt, address, host, size, locked]);
 }

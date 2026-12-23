@@ -1,8 +1,9 @@
-import { StatusIndicator } from "@doriface/ui";
-import { ChevronRight, Monitor, Pin } from "lucide-react";
+import { Sheet, StatusIndicator, STATUS_LABEL, statusRank, Input } from "@doriface/ui";
+import { ChevronRight, Monitor, Pin, PanelsTopLeft, Terminal, Search } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { agentStatus } from "./attention.ts";
-import { machineOf, terminalTitle, type Session } from "./model.ts";
+import { useNow } from "./use-now.ts";
+import { formatAge, machineOf, terminalTitle, type Session } from "./model.ts";
 import { useSpaceSelection } from "./space-selection.ts";
 import { rowDetail, tabLabel } from "./phone-space-rows.ts";
 import { useShown } from "./use-shown.ts";
@@ -39,6 +40,9 @@ function useLiveTabs({ terminals, host }: Props) {
       const label = place?.label ?? "";
       return {
         address,
+        offline: session.offline === true,
+        time: session.status_ms ?? session.created_ms,
+        folder: (session.foreground?.cwd ?? session.cwd)?.split("/").at(-1),
         machine: machineOf(address) ?? host,
         space: place?.space ?? "",
         name: tabLabel(label, session) + (place?.suffix ?? ""),
@@ -52,19 +56,38 @@ function useLiveTabs({ terminals, host }: Props) {
 
 export function PhoneLiveTabs(props: Props & { readonly query: string }) {
   const tabs = useLiveTabs(props);
+  const now = useNow();
+  const [priority, setPriority] = useState(false);
   const machines = [...new Set(tabs.map((t) => t.machine))];
   const [choice, setChoice] = useState<string | null>(null);
   const current = choice !== null && machines.includes(choice) ? choice : null;
+  const waiting = tabs.filter((t) => t.status === "blocked" && (current === null || current === t.machine)).length;
   const words = props.query.toLowerCase().trim().split(/\s+/);
   const filtered = tabs.filter((t) => {
-    const text = [t.name, t.machine, t.space, t.title, t.detail, t.address].join(" ").toLowerCase();
-    return words.every((word) => text.includes(word));
+    const text = [
+      t.name,
+      t.machine,
+      t.space,
+      t.title,
+      t.detail,
+      t.folder,
+      t.address,
+      t.offline ? "offline" : STATUS_LABEL[t.status],
+    ]
+      .join(" ")
+      .toLowerCase();
+    return (!priority || t.status === "blocked") && words.every((word) => text.includes(word));
   });
   const groups = machines
     .filter((m) => current === null || m === current)
     .map((machine) => ({
       machine,
-      rows: filtered.filter((t) => t.machine === machine).toSorted((a, b) => Number(b.pinned) - Number(a.pinned)),
+      rows: filtered
+        .filter((t) => t.machine === machine)
+        .toSorted(
+          (a, b) =>
+            Number(b.pinned) - Number(a.pinned) || statusRank(a.status) - statusRank(b.status) || b.time - a.time,
+        ),
     }))
     .filter((group) => group.rows.length > 0);
   return (
@@ -84,21 +107,48 @@ export function PhoneLiveTabs(props: Props & { readonly query: string }) {
           ))}
         </div>
       ) : null}
+      {waiting > 0 || priority ? (
+        <button
+          type="button"
+          className="phone-attention"
+          aria-pressed={priority}
+          onClick={() => setPriority(!priority)}
+        >
+          <StatusIndicator status="blocked" decorative />
+          {waiting === 1 ? "1 needs attention" : waiting + " need attention"}
+          <span>{priority ? "Show everything" : "Filter"}</span>
+        </button>
+      ) : null}
       {groups.map(({ machine, rows }) => (
         <section key={machine}>
           <h2>
             <Monitor aria-hidden size={16} />
-            {machine}
+            {machine}{" "}
+            <span className="ml-auto text-xs" data-numeric>
+              {rows.length}
+            </span>
           </h2>
           <div className="phone-tab-list">
             {rows.map((t) => (
               <button type="button" key={t.address} onClick={() => props.onOpen(t.address)}>
-                <StatusIndicator status={t.status} />
+                <span className="phone-state-icon" data-state={t.status}>
+                  {t.status === "idle" && !t.offline ? (
+                    <Terminal size={17} aria-hidden />
+                  ) : (
+                    <StatusIndicator status={t.status} decorative />
+                  )}
+                </span>
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate">{t.name}</strong>
                   <span className="block truncate text-sm text-muted-foreground">
-                    {[t.space, t.detail || t.address].filter(Boolean).join(" · ")}
+                    {[t.space, t.detail || (t.folder === t.space ? null : t.folder) || t.address]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
+                </span>
+                <span className="phone-state-label" data-state={t.status}>
+                  {t.offline ? "Offline" : STATUS_LABEL[t.status]}
+                  <span data-numeric>{formatAge(t.time, now)}</span>
                 </span>
                 {t.pinned ? <Pin aria-label="Pinned" size={14} /> : null}
                 <ChevronRight aria-hidden size={16} />
@@ -118,6 +168,8 @@ export function PhoneLiveTabs(props: Props & { readonly query: string }) {
 
 export function PhoneTabRail(props: Props & { readonly active: string }) {
   const tabs = useLiveTabs(props);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const selected = useRef<HTMLButtonElement>(null);
   const count = tabs.length;
   useLayoutEffect(() => {
@@ -127,25 +179,68 @@ export function PhoneTabRail(props: Props & { readonly active: string }) {
   }, [props.active, count]);
   if (count < 2) return null;
   return (
-    <nav aria-label="Live terminals" className="phone-rail phone-terminal-tabs">
-      {tabs.map((t) => (
-        <button
-          type="button"
-          key={t.address}
-          ref={t.address === props.active ? selected : null}
-          aria-current={t.address === props.active ? "page" : undefined}
-          aria-label={`${t.name}, ${t.machine}, ${t.space || t.address}`}
-          onClick={() => {
-            if (t.address !== props.active) props.onOpen(t.address);
-          }}
-        >
-          <StatusIndicator status={t.status} />
-          <span className="min-w-0 text-left">
-            <strong className="block truncate">{t.name}</strong>
-            <span className="block truncate text-xs">{t.machine}</span>
-          </span>
-        </button>
-      ))}
-    </nav>
+    <div className="phone-switcher">
+      <Sheet
+        title="Switch terminal"
+        side="bottom"
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
+          <button type="button" aria-label="Find a terminal" className="phone-find">
+            <PanelsTopLeft size={19} aria-hidden />
+            <span data-numeric>{count}</span>
+          </button>
+        }
+      >
+        {open ? (
+          <div className="phone-picker">
+            <label className="relative block">
+              <Search size={16} aria-hidden className="absolute left-3 top-3.5 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label="Search live terminals"
+                className="h-11 pl-10 text-base"
+                placeholder="Tab, machine, folder or status"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <PhoneLiveTabs
+              terminals={props.terminals}
+              host={props.host}
+              query={query}
+              onOpen={(address) => {
+                setOpen(false);
+                setQuery("");
+                if (address !== props.active) props.onOpen(address);
+              }}
+            />
+          </div>
+        ) : null}
+      </Sheet>
+      <nav aria-label="Live terminals" className="phone-rail phone-terminal-tabs">
+        {tabs.map((t) => (
+          <button
+            type="button"
+            key={t.address}
+            ref={t.address === props.active ? selected : null}
+            aria-current={t.address === props.active ? "page" : undefined}
+            aria-label={`${t.name}, ${t.machine}, ${t.space || t.address}`}
+            onClick={() => {
+              if (t.address !== props.active) props.onOpen(t.address);
+            }}
+          >
+            <StatusIndicator status={t.status} />
+            <span className="min-w-0 text-left">
+              <strong className="block truncate">{t.name}</strong>
+              <span className="block truncate text-xs">{t.machine}</span>
+            </span>
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }

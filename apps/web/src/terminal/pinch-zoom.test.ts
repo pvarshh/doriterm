@@ -88,3 +88,22 @@ test("detaching stops listening", () => {
   send("touchend", []);
   expect(calls).toEqual([]);
 });
+
+test("system cancellation discards a pinch without committing or counting it as a reset tap", () => {
+  const { send, calls } = pinchable();
+  send("touchstart", pair(100));
+  send("touchmove", pair(113));
+  send("touchcancel", []);
+  send("touchstart", pair(100));
+  send("touchend", []);
+  expect(calls).toEqual(["preview 14", "release", "release"]);
+});
+
+test("a third finger releases the held preview", () => {
+  const { send, calls } = pinchable();
+  send("touchstart", pair(100));
+  send("touchmove", pair(107));
+  send("touchstart", [...pair(107), { x: 120, y: 150 }]);
+  send("touchend", []);
+  expect(calls).toEqual(["preview 13.5", "release"]);
+});

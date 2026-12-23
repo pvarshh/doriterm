@@ -135,3 +135,36 @@ test("a phone only watching leaves the size of the device typing; asking for the
     endAgent("host", address);
   }
 });
+
+test("phone reader enlarges output without resizing the grid and pinch lock protects the terminal", async ({
+  page,
+}) => {
+  const terminal = await openPhoneTerminal(page, 390, "resize");
+  await settledGrid(page, terminal);
+  const before = await gridSize(terminal);
+  await page.keyboard.type("echo reader-ready");
+  await page.keyboard.press("Enter");
+  await expect(terminal).toContainText("reader-ready");
+  const read = page.getByRole("button", { name: "Reading view and zoom" });
+  await read.click();
+  const output = page.getByRole("region", { name: "Recent terminal output" });
+  await expect(output).toContainText("reader-ready");
+  await page.getByRole("button", { name: "Larger reading text" }).click();
+  await expect(output).toHaveCSS("font-size", "18px");
+  await expect.poll(() => gridSize(terminal)).toBe(before);
+  await page.getByRole("button", { name: "Terminal zoom" }).click();
+  await page.getByRole("button", { name: /Lock pinch zoom/ }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Reading view" })).toHaveCount(0);
+  await expect(page.locator("[data-base-ui-inert]")).toHaveCount(0);
+  const original = await fontSize(terminal);
+  await pinch(page, terminal, 80, 160);
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  await expect.poll(() => fontSize(terminal)).toBe(original);
+  await read.click();
+  await page.getByRole("button", { name: "Larger terminal text" }).click();
+  await expect.poll(() => fontSize(terminal)).toBeGreaterThan(original);
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+  await expect.poll(() => fontSize(terminal)).toBe(original);
+});

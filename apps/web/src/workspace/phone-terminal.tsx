@@ -1,3 +1,4 @@
+import { PhoneReader } from "./phone-reader.tsx";
 import { PhoneTabRail } from "./phone-live-tabs.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import { useConnectionSettings } from "../connection/store.ts";
@@ -98,12 +99,17 @@ export function PhoneTerminal(props: PhoneTerminalProps) {
       <div
         ref={setScope}
         {...(arrive ? {} : { "data-arrived": "" })}
-        className="motion-arrive relative isolate flex h-dvh min-h-0 flex-col bg-card pr-(--safe-right) pl-(--safe-left) motion-push"
+        className="phone-terminal-screen motion-arrive relative isolate flex h-dvh min-h-0 flex-col bg-card pr-(--safe-right) pl-(--safe-left) motion-push"
       >
         {/* With no room for both, the terminal takes the header's place until the keyboard closes (#4745). */}
         {cramped ? null : <SessionHeader {...controls} split={split} />}
-        {!cramped && panes.length <= 1 ? (
-          <PhoneTabRail terminals={props.terminals} host={host} active={terminal.address} onOpen={onOpen} />
+        {!cramped ? (
+          <div className="phone-tools">
+            <PhoneReader key={terminal.address} connection={connection} address={terminal.address} />
+            {panes.length <= 1 ? (
+              <PhoneTabRail terminals={props.terminals} host={host} active={terminal.address} onOpen={onOpen} />
+            ) : null}
+          </div>
         ) : null}
         {!cramped && (pair === null || panes.length > 2) ? (
           <PaneSwitcher panes={panes} open={terminal.address} onOpen={onOpen} />

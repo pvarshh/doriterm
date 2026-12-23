@@ -32,7 +32,7 @@ const apart = ([a, b]: readonly Finger[]): number =>
  */
 export function attachPinchZoom(element: EventTarget, hooks: PinchHooks): () => void {
   const now = hooks.now ?? (() => performance.now());
-  const taps = new TwoFingerDoubleTap();
+  let taps = new TwoFingerDoubleTap();
   let pinch: { readonly from: number; readonly start: number; size: number } | null = null;
   const followed = new Set<EventTarget>();
   const release = (): void => {
@@ -51,6 +51,11 @@ export function attachPinchZoom(element: EventTarget, hooks: PinchHooks): () => 
     target.addEventListener("touchcancel", onEnd);
   };
   const onStart = (event: Event): void => {
+    if (pinch !== null) {
+      pinch = null;
+      hooks.release();
+      taps = new TwoFingerDoubleTap();
+    }
     if (fingersOf(event).length === 1) release();
     follow(event.target);
     const fingers = fingersOf(event);
@@ -75,6 +80,14 @@ export function attachPinchZoom(element: EventTarget, hooks: PinchHooks): () => 
   function onEnd(event: Event): void {
     if (heard.has(event)) return;
     heard.add(event);
+    // System interruptions and extra fingers invalidate the preview. Never save it as a device preference.
+    if (event.type === "touchcancel") {
+      release();
+      if (pinch !== null) hooks.release();
+      pinch = null;
+      taps = new TwoFingerDoubleTap();
+      return;
+    }
     const remaining = fingersOf(event).length;
     if (remaining === 0) release();
     const doubleTapped = taps.end(remaining, now());

@@ -541,3 +541,229 @@ html[data-status-bar-rest] body::after {
     border-radius: 13px;
   }
 }
+.phone-switcher {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  background: var(--chrome);
+}
+.phone-switcher .phone-terminal-tabs {
+  flex: 1;
+  min-width: 0;
+}
+.phone-find {
+  flex: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--brand);
+  width: 48px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.phone-picker {
+  margin-inline: -8px;
+}
+.phone-picker label {
+  margin: 0 10px 12px;
+}
+.phone-attention {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: color-mix(in srgb, var(--status-blocked) 9%, var(--surface));
+  color: var(--status-blocked-text);
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 550;
+  min-height: 46px;
+  margin: 10px 12px 0;
+  padding: 0 14px;
+  width: calc(100% - 24px);
+}
+.phone-attention[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.phone-attention span:last-child {
+  margin-left: auto;
+  font-size: 13px;
+}
+.phone-state-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--selected);
+  color: var(--muted-foreground);
+}
+.phone-state-icon[data-state="blocked"] {
+  background: color-mix(in srgb, var(--status-blocked) 13%, transparent);
+}
+.phone-state-icon[data-state="working"] {
+  background: color-mix(in srgb, var(--status-working) 13%, transparent);
+}
+.phone-state-label {
+  display: grid;
+  justify-items: end;
+  font-weight: 550;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.phone-state-label[data-state="blocked"] {
+  color: var(--status-blocked-text);
+}
+.phone-state-label[data-state="working"] {
+  color: var(--status-working-text);
+}
+.phone-state-label[data-state="done"] {
+  color: var(--status-done-text);
+}
+.phone-state-label span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.phone-tab-list button {
+  gap: 9px;
+}
+@media (max-height: 540px) {
+  .phone-switcher {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .phone-tab-list button > svg {
+    display: none;
+  }
+  .phone-tab-list button {
+    padding-inline: 9px;
+  }
+}
+.phone-tools {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  min-height: 44px;
+  background: var(--chrome);
+}
+.phone-tools .phone-switcher {
+  flex: 1;
+}
+.phone-read {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 52px;
+  flex: none;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--brand);
+  border-bottom: 1px solid var(--border);
+}
+.phone-read:only-child {
+  width: 100%;
+  flex-direction: row;
+  gap: 8px;
+  font-size: 14px;
+}
+.reader-actions,
+.reader-lock {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+.reader-lock,
+.reader-actions button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 46px;
+  min-height: 46px;
+  gap: 8px;
+  border-radius: 13px;
+  background: var(--selected);
+  font-weight: 550;
+  padding-inline: 14px;
+  touch-action: manipulation;
+}
+.reader-lock {
+  width: 100%;
+  margin-block: 18px 8px;
+}
+.reader-lock span {
+  margin-left: auto;
+}
+.reader-lock[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+.reader-actions button:disabled {
+  opacity: 0.5;
+}
+.reader-copy {
+  height: clamp(140px, 47dvh, 560px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--background);
+  color: var(--foreground);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: pan-y;
+}
+.reader-copy[data-size="14"] {
+  font-size: 14px;
+}
+.reader-copy[data-size="15"] {
+  font-size: 15px;
+}
+.reader-copy[data-size="16"] {
+  font-size: 16px;
+}
+.reader-copy[data-size="17"] {
+  font-size: 17px;
+}
+.reader-copy[data-size="18"] {
+  font-size: 18px;
+}
+.reader-copy[data-size="19"] {
+  font-size: 19px;
+}
+.reader-copy[data-size="20"] {
+  font-size: 20px;
+}
+.reader-copy[data-size="21"] {
+  font-size: 21px;
+}
+.reader-copy[data-size="22"] {
+  font-size: 22px;
+}
+.reader-copy[data-size="23"] {
+  font-size: 23px;
+}
+.reader-copy[data-size="24"] {
+  font-size: 24px;
+}
+.reader-copy[data-size="25"] {
+  font-size: 25px;
+}
+.reader-copy[data-size="26"] {
+  font-size: 26px;
+}
+/* Focus can arrive before the entry animation ends. Never focus a keyboard field offscreen. */
+.phone-terminal-screen.motion-push {
+  --arrive-from: translateX(0);
+  --arrive-opacity: .85;
+  --arrive-duration: 120ms;
+}

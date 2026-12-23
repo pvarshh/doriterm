@@ -79,3 +79,35 @@ void terminalConfigStore.loaded.then(() => followConfiguredSize(pinchFontStore, 
 export function usePinchFontSize(store: PinchFontStore = pinchFontStore): number | null {
   return useSyncExternalStore(store.subscribe, () => store.size);
 }
+
+// A device preference. A phone resting against another finger should not resize every session.
+const lockListeners = new Set<() => void>();
+let locked = false;
+let chosen = false;
+const lockKey = "terminal-pinch-locked";
+if (typeof indexedDB !== "undefined")
+  void deviceStore.get(lockKey).then(
+    (value) => {
+      if (!chosen && value === true) {
+        locked = true;
+        for (const notify of lockListeners) notify();
+      }
+      return undefined;
+    },
+    () => undefined,
+  );
+export function setPinchLocked(next: boolean): void {
+  chosen = true;
+  locked = next;
+  for (const notify of lockListeners) notify();
+  void deviceStore.put(lockKey, next).catch(() => undefined);
+}
+function subscribeLock(notify: () => void) {
+  lockListeners.add(notify);
+  return () => {
+    lockListeners.delete(notify);
+  };
+}
+export function usePinchLocked(): boolean {
+  return useSyncExternalStore(subscribeLock, () => locked);
+}
