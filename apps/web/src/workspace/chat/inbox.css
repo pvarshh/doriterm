@@ -2138,26 +2138,6 @@ button.save-message[aria-pressed="true"] {
 .workspace-shell[data-section="DMs"] .inbox-count {
   display: none;
 }
-.workspace-shell[data-section="DMs"] .thread-link {
-  padding: 13px 16px;
-  gap: 10px;
-  min-height: 72px;
-  border-radius: 0;
-  border-bottom: 1px solid #ffffff27;
-  align-items: flex-start;
-}
-.workspace-shell[data-section="DMs"]:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
-  background: #ffffff10;
-  color: white;
-}
-.workspace-shell[data-section="DMs"] .thread-detail strong {
-  font-size: 16px;
-  font-weight: 650;
-}
-.workspace-shell[data-section="DMs"] .thread-detail > span + span {
-  font-size: 14px;
-  color: #d2c8d4;
-}
 .workspace-shell[data-small="false"] .inbox-chat header {
   border: 0;
   gap: 4px;
@@ -3746,5 +3726,46 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
 @media (hover: hover) and (pointer: fine) {
   .workspace-shell .chat-stack article:not(:hover):not(:focus-within) .chat-by button:not([aria-pressed="true"]) {
     opacity: 0;
+  }
+}
+
+/* DM previews need two lines even when the surrounding sidebar uses compact rows. */
+.workspace-shell.inbox[data-section="DMs"] {
+  .dm-find {
+    margin-inline: 12px;
+    margin-bottom: 8px;
+  }
+  nav[aria-label="Conversations"] {
+    padding: 0 6px;
+  }
+  .thread-link {
+    height: auto;
+    min-height: 58px;
+    padding: 9px 10px;
+    gap: 10px;
+    border: 0;
+    border-radius: 8px;
+    align-items: center;
+  }
+  .thread-detail strong {
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 600;
+  }
+  .thread-detail small {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .thread-detail > span + span {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+  }
+  .portrait i,
+  .thread-state:is([data-tone="Replied"], [data-tone="Ready"]) {
+    display: none;
   }
 }

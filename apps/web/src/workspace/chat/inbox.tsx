@@ -650,7 +650,7 @@ function ChatHome(props: Props) {
                   }}
                 >
                   <span className="portrait">
-                    <Avatar face={face} size={page === "DMs" ? 36 : narrow ? 24 : 17} />
+                    <Avatar face={face} size={page === "DMs" ? 30 : narrow ? 24 : 17} />
                     <i data-tone={activity(t)} />
                   </span>
                   <span className="thread-detail">
