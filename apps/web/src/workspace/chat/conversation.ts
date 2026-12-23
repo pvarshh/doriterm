@@ -13,7 +13,7 @@ const snapshot = z.union([
 ]);
 
 // The command is fixed. All session fields are separate arguments, never shell source.
-export async function transcript(connection: HcConnection, terminal: Session, known: string) {
+export async function transcript(connection: HcConnection, terminal: Session, known: string, marker = "") {
   const on = machineOf(terminal.address);
   const result = await connection.call("machine.exec", {
     argv: [
@@ -26,6 +26,7 @@ export async function transcript(connection: HcConnection, terminal: Session, kn
       String(terminal.created_ms),
       known,
       String(terminal.pid ?? terminal.foreground?.pid ?? 0),
+      marker,
     ],
     timeout: 6,
     ...(on === undefined ? {} : { on }),

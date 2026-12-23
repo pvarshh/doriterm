@@ -184,7 +184,7 @@ export async function collaborate(c: HcConnection, key: string, members: Member[
       if ((after.turn ?? 0) > sent.turn + 1) throw new Halt(who + " received another message.");
       idleSince ||= Date.now();
       if (Date.now() - idleSince > 60000) throw new Halt("Could not verify " + who + "’s reply.");
-      const history = await transcript(c, after, known);
+      const history = await transcript(c, after, known, t.labels["factory.role"] && !turns.has(terminal) ? marker : "");
       if (!history || !("messages" in history)) return reply();
       known = history.version;
       const last = history.messages.findLast((m) => m.role === "user");

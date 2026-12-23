@@ -8,7 +8,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-title, cwd, started, known, pid = sys.argv[1:]
+title, cwd, started, known, pid = sys.argv[1:6]
+marker = sys.argv[6] if len(sys.argv) > 6 else ""
 title = re.sub(r'^[⠀-⣿]+\s*', '', title).rsplit(' | ', 1)[0].strip()
 started = int(started) / 1000
 home = Path.home().resolve()
@@ -29,6 +30,10 @@ for root in roots:
           where (name=? or instr(name,?)=1) and cwd=?
           and created_at between ? and ? and archived=0 and source in ('cli','vscode')""",
           (title, prefix, cwd, started - 2, started + 45))
+        if marker and re.fullmatch(r'\[Team [0-9a-f-]{36} (Working|Review) [01]\]', marker):
+            rows = con.execute("""select id,rollout_path from threads where cwd=? and archived=0
+              and created_at>=? and source in ('cli','vscode') and instr(first_user_message,?)=1""",
+              (cwd, started - 2, marker + ' '))
         for ident, path in rows:
             f = Path(path).resolve()
             if (root.resolve() / 'sessions' in f.parents and f.name.endswith(ident + '.jsonl') and f.is_file()):
