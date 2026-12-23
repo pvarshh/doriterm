@@ -3764,3 +3764,23 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
     height: 30px;
   }
 }
+
+/* Keep long conversations readable on wide screens. */
+.workspace-shell[data-small="false"] .inbox-chat header {
+  min-height: 40px;
+  height: 40px;
+}
+.workspace-shell[data-small="false"] .dm-tabs button {
+  min-height: 30px;
+}
+.workspace-shell .chat-stack article :is(.chat-bubble, .dt-markdown) {
+  max-width: 78ch;
+}
+.workspace-shell .chat-stack .chat-other + .chat-other {
+  padding-top: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-shell .chat-stack article:not(:hover):not(:focus-within) .chat-by button:not([aria-pressed="true"]) {
+    opacity: 0;
+  }
+}
