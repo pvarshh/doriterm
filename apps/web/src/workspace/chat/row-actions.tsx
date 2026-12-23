@@ -1,6 +1,6 @@
 import { Menu, MenuItem } from "@doriface/ui";
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSessionMenuFocus } from "../session-menu.tsx";
 
 export function RowActions({
@@ -19,14 +19,34 @@ export function RowActions({
   remove: () => void;
 }) {
   const focus = useSessionMenuFocus();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { popupRef } = focus;
+  useEffect(() => {
+    if (!open) return;
+    // Assistive activation can send a click without the pointerdown used for outside dismissal.
+    function closeOutside(event: MouseEvent) {
+      const path = event.composedPath();
+      if (popupRef.current && path.includes(popupRef.current)) return;
+      if (trigger.current && path.includes(trigger.current)) return;
+      setOpen(false);
+    }
+    document.addEventListener("click", closeOutside, true);
+    return () => document.removeEventListener("click", closeOutside, true);
+  }, [open, popupRef]);
   return (
     <div className="factory-action-row">
       {children}
       <Menu
+        open={open}
+        onOpenChange={setOpen}
+        modal={false}
+        disabled={disabled ?? false}
         align="end"
         {...focus}
         trigger={
           <button
+            ref={trigger}
             type="button"
             className="factory-row-more"
             disabled={disabled}

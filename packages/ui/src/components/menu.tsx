@@ -26,6 +26,7 @@ export interface MenuProps {
   readonly children: ReactNode;
   readonly align?: "start" | "center" | "end";
   readonly className?: string;
+  readonly open?: boolean;
   readonly defaultOpen?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
   /** Before an enabled item handles a pointer or keyboard activation, including in a submenu. */
@@ -79,6 +80,7 @@ export function Menu(props: MenuProps) {
   return (
     <BaseMenu.Root
       actionsRef={actions}
+      {...(props.open === undefined ? {} : { open: props.open })}
       {...(defaultOpen === undefined ? {} : { defaultOpen })}
       {...(modal === undefined ? {} : { modal })}
       {...(onOpenChange === undefined ? {} : { onOpenChange: (open: boolean) => onOpenChange(open) })}

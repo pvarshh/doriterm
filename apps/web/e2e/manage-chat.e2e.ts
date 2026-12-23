@@ -38,6 +38,11 @@ for (const phone of [false, true])
         await page.getByRole("button", { name: "Save team" }).click();
         if (phone) await page.getByRole("button", { name: "Close teams" }).click();
         await page.getByRole("button", { name: "Actions for team Delivery" }).click();
+        await expect(page.getByRole("menuitem", { name: "Delete team…" })).toBeVisible();
+        await page.getByRole("button", { name: "Delivery", exact: true }).dispatchEvent("click");
+        await expect(page.getByRole("menu")).toHaveCount(0);
+        if (phone) await page.getByRole("button", { name: "Close teams" }).click();
+        await page.getByRole("button", { name: "Actions for team Delivery" }).click();
         await page.getByRole("menuitem", { name: "Rename team" }).click();
         await page.getByLabel("Team name").fill("Review");
         await page.getByRole("button", { name: "Rename", exact: true }).click();
