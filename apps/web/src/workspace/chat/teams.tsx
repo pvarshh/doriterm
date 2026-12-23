@@ -122,6 +122,7 @@ export function Teams({
     void readDirectory(connection)
       .then(({ names }) => {
         if (!dead) setDirectory(names);
+        return undefined;
       })
       .catch(() => undefined);
     if (!runnerHost)
