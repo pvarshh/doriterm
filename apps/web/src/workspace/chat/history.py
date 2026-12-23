@@ -11,7 +11,7 @@ from pathlib import Path
 title, cwd, started, known, pid = sys.argv[1:]
 title = re.sub(r'^[⠀-⣿]+\s*', '', title).rsplit(' | ', 1)[0].strip()
 started = int(started) / 1000
-home = Path.home()
+home = Path.home().resolve()
 roots = [home / '.codex']
 
 matches = set()
@@ -43,8 +43,24 @@ if not matches and pid.isdigit() and int(pid)>1 and sys.platform == 'darwin':
     table = subprocess.check_output(['/bin/ps','-axo','pid=,ppid=,comm='],text=True)
     family = {pid}
     processes = [r.split(None,2) for r in table.splitlines()]
-    for _ in range(2):
-        family.update({r[0] for r in processes if len(r)==3 and r[1] in family})
+    # Follow the terminal's launcher chain, stopping at Codex itself so its
+    # tool subprocesses cannot be mistaken for the owning session.
+    children = {}
+    commands = {}
+    for row in processes:
+        if len(row) == 3:
+            child, parent, command = row
+            children.setdefault(parent, []).append(child)
+            commands[child] = Path(command).name
+    waiting = [pid]
+    while waiting:
+        parent = waiting.pop()
+        if commands.get(parent) == 'codex':
+            continue
+        for child in children.get(parent, []):
+            if child not in family:
+                family.add(child)
+                waiting.append(child)
     codex = [r[0] for r in processes if len(r)==3 and r[0] in family and Path(r[2]).name=='codex']
     if len(codex)==1:
         files = subprocess.run(['/usr/sbin/lsof','-nP','-Ffan','-p',codex[0]],capture_output=True,text=True)

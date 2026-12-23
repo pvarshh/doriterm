@@ -15,9 +15,12 @@ def read(descriptors):
     out = io.StringIO()
     with patch.object(sys, 'platform', 'darwin'), patch.object(sys, 'argv', [
         'history.py', 'index', '/project', '1000000', '', '11',
-    ]), patch('subprocess.check_output', return_value='11 1 bun\n12 11 python\n13 12 codex'), \
+    ]), patch('subprocess.check_output', return_value='11 1 zsh\n12 11 bun\n13 12 python\n14 13 codex'), \
             patch('subprocess.run', return_value=SimpleNamespace(stdout=descriptors)), redirect_stdout(out):
-        runpy.run_path(str(Path(__file__).parents[1] / 'src/workspace/chat/history.py'))
+        try:
+            runpy.run_path(str(Path(__file__).parents[1] / 'src/workspace/chat/history.py'))
+        except SystemExit as end:
+            assert end.code in (0, None)
     return json.loads(out.getvalue())
 
 

@@ -25,7 +25,7 @@ export async function transcript(connection: HcConnection, terminal: Session, kn
       terminal.cwd,
       String(terminal.created_ms),
       known,
-      String(terminal.foreground?.pid ?? 0),
+      String(terminal.pid ?? terminal.foreground?.pid ?? 0),
     ],
     timeout: 6,
     ...(on === undefined ? {} : { on }),
