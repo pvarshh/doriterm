@@ -6,7 +6,6 @@ import type { Session } from "../model.ts";
 import { readThread, type Thread } from "./collaboration.ts";
 import { Avatar, type Persona } from "./persona.tsx";
 import { runnerHost, teamRPC } from "./runner.ts";
-import "./task-board.css";
 
 const lanes = [
   ["In progress", CircleDot],
@@ -35,7 +34,7 @@ export function TaskBoard({
     for (const [id, name] of Object.entries(t.labels)) {
       if (id.startsWith("dori.team.") && name) groups.set(id, name);
     }
-  const keys = JSON.stringify([...groups.keys()].sort());
+  const keys = JSON.stringify([...groups.keys()].toSorted());
   const [teams, setTeams] = useState<Record<string, Thread | null>>({});
   useEffect(() => {
     const ids: string[] = JSON.parse(keys);

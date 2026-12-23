@@ -8,6 +8,7 @@
 @import "./devices/devices-map.css";
 @import "./workspace/chat/chat.css";
 @import "./workspace/chat/inbox.css";
+@import "./workspace/chat/task-board.css";
 @source "../../../packages/ui/src";
 
 :root {
