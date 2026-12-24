@@ -652,7 +652,7 @@
   white-space: pre-wrap;
   margin: 12px 0;
 }
-.team-feed strong {
+.team-feed section > strong {
   font-size: 12px;
   color: #999ba4;
   display: block;
@@ -880,7 +880,7 @@
   padding: 0 4px;
   scrollbar-width: thin;
 }
-.teams .team-feed strong {
+.teams .team-feed section > strong {
   font-size: 13px;
   color: #c4c4c4;
   display: flex;
@@ -1231,7 +1231,22 @@
   min-width: 0;
   flex: 1;
 }
-.team-room .team-feed strong {
+.team-feed .bg-card {
+  background: transparent;
+}
+.team-feed .dt-markdown {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+}
+.team-feed .dt-markdown p {
+  margin: 0 0 0.5em;
+}
+.team-feed .dt-markdown > :last-child {
+  margin-bottom: 0;
+}
+.team-room .team-feed section > strong {
   color: #fff;
   gap: 6px;
   flex-wrap: wrap;
@@ -1244,7 +1259,7 @@
   color: #9f9ba9;
   font-size: 12px;
 }
-.team-room .team-feed em {
+.team-room .team-feed section > strong > em {
   color: #bda7ff;
   font-weight: 500;
   font-style: normal;
@@ -1676,7 +1691,7 @@
   color: #d6d6d7;
   line-height: 1.46;
 }
-.team-room .team-feed strong,
+.team-room .team-feed section > strong,
 .workspace-shell .chat-by .face-name {
   font-size: 15px;
   color: #f4f4f5;
@@ -1685,7 +1700,7 @@
 .team-room .channel-face {
   border-radius: 6px;
 }
-.team-room .team-feed em {
+.team-room .team-feed section > strong > em {
   color: #69bafa;
   background: #1d394b;
   font-size: 14px;
@@ -2593,7 +2608,7 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room {
   font-size: 17px;
   line-height: 1.38;
 }
-.channel-slot .team-room .team-feed strong {
+.channel-slot .team-room .team-feed section > strong {
   font-size: 17px;
 }
 .channel-slot .team-room .team-feed .bot-face,
@@ -2638,7 +2653,7 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room {
 body:has(.workspace-shell[data-scheme="light"])
   :is(
     .team-room .team-feed > div,
-    .team-room .team-feed strong,
+    .team-room .team-feed section > strong,
     .team-room .channel-bar button,
     .team-room .directory-edit,
     .inbox-chat .chat-stack article,
@@ -2662,7 +2677,7 @@ body:has(.workspace-shell[data-scheme="light"])
   ) {
   color: #616061;
 }
-body:has(.workspace-shell[data-scheme="light"]) .team-room .team-feed em {
+body:has(.workspace-shell[data-scheme="light"]) .team-room .team-feed section > strong > em {
   background: #e8f5fa;
   color: #1264a3;
 }
@@ -3000,10 +3015,10 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   padding: 16px 30px;
   gap: 17px;
 }
-.channel-slot .team-room .team-feed strong {
+.channel-slot .team-room .team-feed section > strong {
   font-size: 19px;
 }
-.channel-slot .team-room .team-feed em {
+.channel-slot .team-room .team-feed section > strong > em {
   font-size: 17px;
 }
 .channel-slot .team-room .team-feed .bot-face {
@@ -3104,7 +3119,7 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   padding: 10px 20px;
   gap: 10px;
 }
-.workspace-shell[data-small="false"] .team-room .team-feed strong {
+.workspace-shell[data-small="false"] .team-room .team-feed section > strong {
   font-size: 15px;
 }
 .workspace-shell[data-small="false"] .team-room .team-feed .bot-face {
@@ -3494,10 +3509,10 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
       gap: 8px;
       line-height: 1.47;
     }
-    .team-feed strong {
+    .team-feed section > strong {
       font-size: 15px;
     }
-    .team-feed em {
+    .team-feed section > strong > em {
       background: none;
       padding: 0;
       color: #51b9e1;
