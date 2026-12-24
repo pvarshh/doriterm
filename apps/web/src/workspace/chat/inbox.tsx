@@ -438,8 +438,8 @@ function ChatHome(props: Props) {
     .toSorted((a, b) => b.time - a.time);
   // Background routes run the captain and team conversations for existing members.
   // Keep their sessions addressable through All tabs, outside the workspace roster.
-  const roster = agents.filter(({ t }) => !isTeamRoute(t));
-  const chats = roster.filter(
+  const workspaceAgents = agents.filter(({ t }) => !isTeamRoute(t));
+  const chats = workspaceAgents.filter(
     ({ t }) => !Object.entries(t.labels).some(([key, name]) => key.startsWith("dori.team.") && name),
   );
   const lastChatKey = "factory.desktop.last-chat." + props.connection.hello.core.id;
@@ -1602,7 +1602,7 @@ function ChatHome(props: Props) {
                     title: "#" + title,
                   });
                 }}
-                agents={roster.map((c) => ({
+                agents={workspaceAgents.map((c) => ({
                   t: c.t,
                   title: c.title,
                   face: c.face,
@@ -2018,7 +2018,7 @@ function ChatHome(props: Props) {
               rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title }, taskId);
               return true;
             }}
-            agents={roster.map((c) => ({
+            agents={workspaceAgents.map((c) => ({
               t: c.t,
               title: c.title,
               face: c.face,
