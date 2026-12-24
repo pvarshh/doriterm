@@ -1418,6 +1418,11 @@ function OpenChat({
   const ask = useAskSession();
   const [manage, setManage] = useState(false);
   const [tab, setTab] = useState<"messages" | "files" | "about">("messages");
+  function openFiles() {
+    setTab("files");
+    findInChat(null);
+  }
+
   const [findText, findInChat] = useState<string | null>(null);
   const findInput = useRef<HTMLInputElement>(null);
   const findButton = useRef<HTMLButtonElement>(null);
@@ -1518,14 +1523,7 @@ function OpenChat({
             <MessageCircle size={15} fill="currentColor" />
             Messages
           </button>
-          <button
-            aria-pressed={tab === "files"}
-            onClick={() => {
-              setTab("files");
-              findInChat(null);
-            }}
-            type="button"
-          >
+          <button aria-pressed={tab === "files"} onClick={openFiles} type="button">
             <Files size={15} />
             Files
           </button>
@@ -1611,6 +1609,7 @@ function OpenChat({
           title={title}
           face={face}
           filesOpen={tab === "files"}
+          openFiles={back ? undefined : openFiles}
           savedTarget={savedTarget}
           searchText={findText ?? ""}
           closeSearch={closeFind}

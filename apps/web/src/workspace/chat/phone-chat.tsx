@@ -9,7 +9,18 @@ import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
-import { ArrowDown, ChevronDown, SendHorizontal, Plus, X, Check, Square, AudioLines } from "lucide-react";
+import {
+  ArrowDown,
+  ChevronDown,
+  SendHorizontal,
+  Upload,
+  Files,
+  Plus,
+  X,
+  Check,
+  Square,
+  AudioLines,
+} from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApprovalOverlay } from "../../approval/approval-overlay.tsx";
 import { sendFiles } from "../../terminal/file-send.ts";
@@ -32,6 +43,7 @@ interface Props {
   readonly savedTarget?: Saved | undefined;
   readonly onDraftOpen?: (() => void) | undefined;
   readonly filesOpen?: boolean;
+  readonly openFiles?: (() => void) | undefined;
   readonly searchText?: string;
   readonly closeSearch?: () => void;
   readonly title: string;
@@ -608,6 +620,18 @@ export default function PhoneChat(props: Props) {
                     } else if (chatApp) pasteLink(e, update);
                   }}
                   onKeyDown={(e) => {
+                    if (
+                      props.openFiles &&
+                      !locked &&
+                      (e.metaKey || e.ctrlKey) &&
+                      !e.shiftKey &&
+                      !e.altKey &&
+                      e.key.toLowerCase() === "o"
+                    ) {
+                      e.preventDefault();
+                      if (!e.repeat) input.current?.click();
+                      return;
+                    }
                     if (chatApp) formatShortcut(e, update);
                     if (
                       e.key === "Enter" &&
@@ -633,14 +657,33 @@ export default function PhoneChat(props: Props) {
                       e.target.value = "";
                     }}
                   />
-                  <button
-                    type="button"
-                    aria-label="Attach images"
-                    disabled={locked}
-                    onClick={() => input.current?.click()}
-                  >
-                    <Plus size={21} />
-                  </button>
+                  {props.openFiles ? (
+                    <Menu
+                      disabled={locked}
+                      modal={false}
+                      trigger={
+                        <button type="button" aria-label="Attach images" title="Attach">
+                          <Plus size={21} />
+                        </button>
+                      }
+                    >
+                      <MenuItem icon={<Upload />} keys={["⌘", "O"]} onClick={() => input.current?.click()}>
+                        Upload images from your computer
+                      </MenuItem>
+                      <MenuItem icon={<Files />} onClick={props.openFiles}>
+                        Browse files in this conversation
+                      </MenuItem>
+                    </Menu>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label="Attach images"
+                      disabled={locked}
+                      onClick={() => input.current?.click()}
+                    >
+                      <Plus size={21} />
+                    </button>
+                  )}
                   <span className="chat-status">
                     {sending
                       ? "Sending…"
