@@ -284,6 +284,7 @@ export default function PhoneChat(props: Props) {
         }
         newer.push(cursor);
         cursor = page.before;
+        // oxlint-disable-next-line no-await-in-loop -- Each response supplies the cursor for the next page.
         page = await earlierTranscript(connection, terminal, cursor);
       }
       if (ticket !== request.current) return;
