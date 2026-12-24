@@ -14,7 +14,7 @@ import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from ".
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Button, Dialog, Input, Menu, MenuItem } from "@doriface/ui";
+import { Button, Dialog, Input, Menu, MenuItem, Tabs, TabList, Tab, TabPanel } from "@doriface/ui";
 import {
   EllipsisVertical,
   Trash2,
@@ -60,37 +60,69 @@ function Sender({ face, name }: { face: Persona | undefined; name: string }) {
     </span>
   );
 }
-function ChannelMembers({ name, members }: { name: string; members: Agent[] }) {
+type DetailTab = "about" | "members";
+function ChannelDetails({
+  name,
+  members,
+  initialTab,
+  close,
+  edit,
+  disabled,
+  returnFocus,
+}: {
+  name: string;
+  members: Agent[];
+  initialTab: DetailTab;
+  close: () => void;
+  edit: () => void;
+  disabled: boolean;
+  returnFocus: () => HTMLElement | true;
+}) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const matches = members.filter(({ title }) => title.toLowerCase().includes(term));
   return (
     <Dialog
-      title={"Members of #" + name}
-      onOpenChange={() => setQuery("")}
-      trigger={
-        <button type="button" aria-label={`View ${members.length} team members`}>
-          <Users size={16} /> {members.length}
-        </button>
-      }
+      open
+      title={"# " + name}
+      onOpenChange={(shown) => {
+        if (!shown) close();
+      }}
+      finalFocus={returnFocus}
     >
-      <Input
-        type="search"
-        aria-label="Find members"
-        placeholder="Find members"
-        value={query}
-        onValueChange={setQuery}
-      />
-      <ul aria-label="Channel members" className="factory-members">
-        {matches.map(({ t, title, face, status }) => (
-          <li key={t.address}>
-            <Avatar face={face} size={32} />
-            <strong>{title}</strong>
-            <small>{status}</small>
-          </li>
-        ))}
-      </ul>
-      {!matches.length && <p role="status">No matching members</p>}
+      <Tabs defaultValue={initialTab}>
+        <TabList aria-label={"Details for #" + name}>
+          <Tab value="about">About</Tab>
+          <Tab value="members">Members {members.length}</Tab>
+        </TabList>
+        <TabPanel value="about" className="py-3">
+          <strong>Channel name</strong>
+          <p>#{name}</p>
+          {members[0] && <p>Captain · {members[0].title}</p>}
+          <Button variant="secondary" disabled={disabled} onClick={edit}>
+            Edit team
+          </Button>
+        </TabPanel>
+        <TabPanel value="members" className="py-3">
+          <Input
+            type="search"
+            aria-label="Find members"
+            placeholder="Find members"
+            value={query}
+            onValueChange={setQuery}
+          />
+          <ul aria-label="Channel members" className="factory-members">
+            {matches.map(({ t, title, face, status }) => (
+              <li key={t.address}>
+                <Avatar face={face} size={32} />
+                <strong>{title}</strong>
+                <small>{status}</small>
+              </li>
+            ))}
+          </ul>
+          {!matches.length && <p role="status">No matching members</p>}
+        </TabPanel>
+      </Tabs>
     </Dialog>
   );
 }
@@ -164,6 +196,12 @@ export function Teams({
 }) {
   const [channelsCollapsed, collapseChannels] = useState(false);
   const channelsExpanded = !!filter.trim() || !channelsCollapsed;
+  const [details, setDetails] = useState<DetailTab | null>(null);
+  const detailTrigger = useRef<HTMLButtonElement | null>(null);
+  function openDetails(tab: DetailTab, trigger: HTMLButtonElement) {
+    detailTrigger.current = trigger;
+    setDetails(tab);
+  }
   const display = useMessageDisplay();
   const customSection = (id: string) => sections.find((section) => section.channels.includes(id));
   const pressedChannel = useRef<{ id: string; pointerId: number } | null>(null);
@@ -489,6 +527,7 @@ export function Teams({
     seekSaved(undefined);
   }, [visible, run, savedTarget, selected, map, more]);
   function switchTo(id: string) {
+    setDetails(null);
     searchPage.current = null;
     setFind(null);
     setResume(null);
@@ -846,9 +885,9 @@ export function Teams({
               <button
                 className="team-name-menu"
                 type="button"
-                disabled={!!active}
+                disabled={!target && !!active}
                 aria-label={"Manage team " + team[1]}
-                onClick={() => begin(false)}
+                onClick={(e) => (target ? openDetails("about", e.currentTarget) : begin(false))}
               >
                 {team[1]} <ChevronDown aria-hidden size={17} />
               </button>
@@ -886,7 +925,30 @@ export function Teams({
       >
         {target && team && !editing ? (
           <div className="channel-header-actions" role="toolbar" aria-label="Channel actions">
-            {!past && <ChannelMembers key={team[0]} name={team[1]} members={members} />}
+            {!past && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`View ${members.length} team members`}
+                onClick={(e) => openDetails("members", e.currentTarget)}
+              >
+                <Users size={16} /> {members.length}
+              </button>
+            )}
+            {details && (
+              <ChannelDetails
+                name={team[1]}
+                members={members}
+                initialTab={details}
+                close={() => setDetails(null)}
+                disabled={!!active}
+                returnFocus={() => detailTrigger.current ?? true}
+                edit={() => {
+                  setDetails(null);
+                  begin(false);
+                }}
+              />
+            )}
             {searchButton}
             <Menu
               key={team[0]}
