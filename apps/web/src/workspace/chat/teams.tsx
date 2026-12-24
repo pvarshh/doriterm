@@ -109,6 +109,7 @@ export function Teams({
   open: (session: Session) => void;
 }) {
   const display = useMessageDisplay();
+  const droppedRow = useRef<string | null>(null);
   const [key, select] = useState("");
   const [editing, edit] = useState(false);
   const [name, rename] = useState("");
@@ -586,14 +587,25 @@ export function Teams({
         remove={() => actions(id, title, true)}
       >
         <button
-          draggable={!!starredSlot}
-          onDragStart={(event) => {
-            event.dataTransfer.setData("application/x-factory-conversation", id);
-            event.dataTransfer.effectAllowed = "move";
+          onPointerDown={(event) => {
+            droppedRow.current = null;
+            if (starredSlot && event.pointerType === "mouse" && event.button === 0)
+              event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={(event) => {
+            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+            const section = starredSlot?.closest(".starred-section");
+            if (section?.contains(document.elementFromPoint(event.clientX, event.clientY)) && !starred.includes(id)) {
+              droppedRow.current = id;
+              moveChannel(id, true);
+            }
           }}
           aria-current={visible && key === id ? "page" : undefined}
           type="button"
-          onClick={() => openChannel(id, title)}
+          onClick={() => {
+            if (droppedRow.current !== id) openChannel(id, title);
+            droppedRow.current = null;
+          }}
         >
           <Hash size={17} />
           {title}
