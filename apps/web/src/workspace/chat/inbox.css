@@ -4951,9 +4951,15 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
     background: linear-gradient(160deg, #101b33, #0d192c 55%, #0a1524);
     color: #c9d0dc;
   }
-  .thread-link[aria-current="page"] {
-    background: #304961;
+  .jump-list button[aria-current="page"],
+  .channel-links button[aria-current="page"],
+  &:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
+    background: #7da3ce;
     color: #fff;
+    font-weight: 500;
+  }
+  .channel-links button[aria-current="page"] {
+    border-radius: 6px;
   }
 }
 .workspace-shell.inbox[data-small="false"][data-section="DMs"] .thread-detail > span + span > span:first-child {
