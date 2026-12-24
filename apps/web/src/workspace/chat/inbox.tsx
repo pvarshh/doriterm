@@ -1057,6 +1057,7 @@ function ChatHome(props: Props) {
                     "Direct messages"
                   ) : (
                     <Menu
+                      className="dm-header-menu"
                       modal={false}
                       trigger={
                         <button className="workspace-name" type="button">

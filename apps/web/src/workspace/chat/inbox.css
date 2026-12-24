@@ -4583,3 +4583,13 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     font-size: 13px;
   }
 }
+
+.dm-header-menu[role="menu"] {
+  width: min(308px, var(--available-width));
+  padding-block: 10px;
+  border-radius: 6px;
+}
+body:has(.workspace-shell[data-scheme="dark"]) .dm-header-menu[role="menu"] {
+  background: #222327;
+  color: #eeeef0;
+}
