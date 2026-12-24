@@ -73,7 +73,15 @@ function readHistory(connection: HcConnection, terminal: Session): Promise<Histo
       if (!chatApp && !data.messages.length) return null;
       if (chatApp) {
         const last = data.messages.findLast((message) => message.text.trim() || message.images?.length);
-        const text = last ? teamText(last.text).trim().slice(0, 320).replace(/\s+/g, " ") || "Image" : "";
+        const text = last
+          ? teamText(last.text)
+              .trim()
+              .slice(0, 2048)
+              .replace(/\[([^\]]+)\]\((?:https?:\/\/)[^\s)]+\)/g, "$1")
+              .replace(/\*\*([^*]+)\*\*/g, "$1")
+              .replace(/\s+/g, " ")
+              .slice(0, 320) || "Image"
+          : "";
         dmPreviews(connection).set(key, last?.role === "user" ? "You: " + text : text);
       }
       pages.delete(key);
