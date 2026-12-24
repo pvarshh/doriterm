@@ -5628,3 +5628,10 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .dm-choose-recipient:hover {
   background: var(--hover);
 }
+
+.dm-recipient-results kbd {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+}

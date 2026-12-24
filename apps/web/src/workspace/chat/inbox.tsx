@@ -348,7 +348,6 @@ function ChatHome(props: Props) {
   }, [launching]);
   const [newChat, setNewChat] = useState(false);
   const [pickProject, setPickProject] = useState(false);
-  const [showRecipients, setShowRecipients] = useState(true);
   const [recipient, setRecipient] = useState("");
   const unsentKey = "factory.unaddressed." + props.connection.hello.core.id;
   const [unsent, setUnsent] = useState(() => guardedLocalStorage().getItem(unsentKey) ?? "");
@@ -359,7 +358,6 @@ function ChatHome(props: Props) {
   }
   function newMessage() {
     if (!narrow) visit("DMs");
-    setShowRecipients(true);
     setRecipient("");
     setJumpIndex(0);
     setPickProject(false);
@@ -942,12 +940,7 @@ function ChatHome(props: Props) {
         <X size={18} />
       </button>
       {!pickProject && (
-        <div
-          className="dm-recipient-picker"
-          onBlur={(event) => {
-            if (!narrow && !event.currentTarget.contains(event.relatedTarget)) setShowRecipients(false);
-          }}
-        >
+        <div className="dm-recipient-picker">
           <label>
             To:{" "}
             <input
@@ -956,10 +949,9 @@ function ChatHome(props: Props) {
               role="combobox"
               aria-autocomplete="list"
               ref={recipientField}
-              onFocus={() => setShowRecipients(true)}
-              aria-expanded={showRecipients}
+              aria-expanded="true"
               aria-controls="recipient-results"
-              aria-activedescendant={showRecipients && highlighted >= 0 ? "recipient-option-" + highlighted : undefined}
+              aria-activedescendant={highlighted >= 0 ? "recipient-option-" + highlighted : undefined}
               value={recipient}
               placeholder="Find an agent or channel"
               onChange={(event) => {
@@ -975,7 +967,7 @@ function ChatHome(props: Props) {
               }}
             />
           </label>
-          <div className="dm-recipient-menu" hidden={!showRecipients}>
+          <div className="dm-recipient-menu">
             <div className="dm-recipient-results" role="listbox" id="recipient-results" aria-label="Recipients">
               {destinations.map((item, i) => (
                 <button
@@ -990,6 +982,7 @@ function ChatHome(props: Props) {
                   {item.face ? <Avatar face={item.face} size={24} /> : <Hash size={20} aria-hidden />}
                   <span>{item.face ? item.name : item.name.slice(1)}</span>
                   {item.face && item.face.name !== item.name && <small>{item.face.name}</small>}
+                  {!narrow && highlighted === i && <kbd aria-hidden="true">Enter</kbd>}
                 </button>
               ))}
               {destinations.length === 0 && <p role="status">No matching conversations</p>}
