@@ -3770,11 +3770,11 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
 
 /* Desktop conversation headers. */
 .workspace-shell[data-small="false"] .inbox-chat header {
-  min-height: 40px;
-  height: 40px;
+  min-height: 50px;
+  height: 50px;
 }
 .workspace-shell[data-small="false"] .dm-tabs button {
-  min-height: 30px;
+  min-height: 37px;
 }
 .workspace-shell .chat-stack .chat-other + .chat-other {
   padding-top: 3px;
@@ -4306,4 +4306,80 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .dm-shared-files small {
   display: block;
   opacity: 0.72;
+}
+
+.workspace-shell[data-small="false"] .desktop-search-trigger {
+  display: flex;
+  justify-content: flex-start;
+  left: 27.45%;
+  width: 43%;
+  font-size: 14px;
+  font-weight: 450;
+}
+.profile-dialog.tab-browser.desktop-jump {
+  top: 3px;
+  left: clamp(8px, 27%, calc(100% - 468px));
+  translate: none;
+  transform: none;
+  width: min(max(43vw, 460px), calc(100vw - 16px));
+  max-height: min(68dvh, 480px);
+  padding: 0;
+  gap: 0;
+  border-radius: 8px;
+  box-shadow: 0 8px 28px #0005;
+}
+.desktop-jump h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.desktop-jump > div {
+  margin: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.desktop-jump label {
+  flex: none;
+  height: 44px;
+  border-bottom: 1px solid #8884;
+  border-radius: 0;
+  background: transparent;
+}
+.desktop-jump input,
+.desktop-jump .tab-results button {
+  font-size: 15px;
+}
+.desktop-jump .tab-results {
+  padding-block: 4px;
+}
+.desktop-jump .tab-results button {
+  border-radius: 0;
+  min-height: 34px;
+  padding: 5px 16px;
+}
+.desktop-jump kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.65;
+}
+.desktop-jump .jump-group,
+.desktop-jump p {
+  padding: 7px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desktop-jump .jump-search-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 10px 16px;
+  border-top: 1px solid #8884;
+}
+[data-base-ui-portal]:has(.desktop-jump) > .fixed.inset-0 {
+  background: transparent;
 }

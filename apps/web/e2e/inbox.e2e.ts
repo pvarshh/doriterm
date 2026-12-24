@@ -67,7 +67,9 @@ for (const phone of [true, false])
           await expect(jump).toHaveCount(0);
           await expect(page.getByRole("textbox", { name: "Message Codex" })).toBeVisible();
           await page.getByRole("button", { name: "DMs", exact: true }).click();
-          await page.getByLabel("Search chats").fill("fixture");
+          await page.getByRole("button", { name: "Jump to a conversation" }).click();
+          await jump.fill("fixture");
+          await page.getByRole("button", { name: "Search workspace for “fixture”" }).click();
           await page.getByRole("button", { name: "Show history" }).click();
           await expect(page.getByRole("menuitem", { name: "Search", exact: true })).toBeVisible();
           await page.getByRole("menuitem", { name: "Home", exact: true }).click();

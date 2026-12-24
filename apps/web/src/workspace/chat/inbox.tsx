@@ -43,7 +43,7 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSoftKeyboard } from "../../terminal/keyboard-inset.ts";
 import { useDictation } from "../../voice/use-dictation.ts";
 import { agentKind } from "../agent-kind.ts";
@@ -303,7 +303,7 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
-  const destinations =
+  const candidates =
     jump === null
       ? []
       : [
@@ -326,6 +326,16 @@ function ChatHome(props: Props) {
             choose: () => enter(chat.t),
           })),
         ].filter((item) => item.search.toLowerCase().includes(jump.trim().toLowerCase()));
+  const recentIds = recent
+    .slice(0, cursor + 1)
+    .toReversed()
+    .flatMap((entry) =>
+      entry.channel ? [entry.channel] : entry.session ? [entry.session.slice(0, entry.session.lastIndexOf("#"))] : [],
+    );
+  const recentDestinations = !jump?.trim()
+    ? [...new Set(recentIds)].flatMap((id) => candidates.filter((item) => item.id === id)).slice(0, 6)
+    : [];
+  const destinations = [...recentDestinations, ...candidates.filter((item) => !recentDestinations.includes(item))];
   const highlighted = Math.min(jumpIndex, destinations.length - 1);
   function goToDestination(index: number) {
     const item = destinations[index];
@@ -587,18 +597,6 @@ function ChatHome(props: Props) {
             collapse(false);
           }}
         />
-        {!narrow && !filter && (
-          <button
-            type="button"
-            className="jump-shortcut"
-            title="Jump to a conversation (⌘K)"
-            aria-label="Jump to a conversation"
-            aria-keyshortcuts="Meta+K"
-            onClick={openJump}
-          >
-            <kbd>⌘K</kbd>
-          </button>
-        )}
         {filter && (
           <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
             <X size={15} />
@@ -624,7 +622,20 @@ function ChatHome(props: Props) {
         data-small={narrow}
       >
         {!narrow && rail}
-        {!narrow && searchField}
+        {!narrow && (
+          <div className="query-row">
+            <button
+              className="inbox-search desktop-search-trigger"
+              type="button"
+              aria-label="Jump to a conversation"
+              aria-keyshortcuts="Meta+K Control+K"
+              onClick={openJump}
+            >
+              <Search size={16} />
+              Search Nodus Factory
+            </button>
+          </div>
+        )}
         {!narrow && (
           <div className="workspace-history">
             <button
@@ -687,7 +698,7 @@ function ChatHome(props: Props) {
           <Dialog
             open
             title="Jump to a conversation"
-            className="profile-dialog tab-browser"
+            className="profile-dialog tab-browser desktop-jump"
             onOpenChange={(opened) => {
               if (!opened) setJump(null);
             }}
@@ -701,7 +712,7 @@ function ChatHome(props: Props) {
                 aria-expanded="true"
                 aria-controls="jump-results"
                 aria-activedescendant={highlighted >= 0 ? "jump-option-" + highlighted : undefined}
-                placeholder="Find a channel or DM"
+                placeholder="Search conversations and channels"
                 value={jump}
                 onChange={(e) => {
                   setJump(e.target.value);
@@ -719,7 +730,7 @@ function ChatHome(props: Props) {
                   const next =
                     (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
                   setJumpIndex(next);
-                  jumpList.current?.children[next]?.scrollIntoView({ block: "nearest" });
+                  jumpList.current?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
                 }}
               />
             </label>
@@ -731,21 +742,47 @@ function ChatHome(props: Props) {
               ref={jumpList}
             >
               {destinations.map((item, i) => (
-                <button
-                  type="button"
-                  role="option"
-                  key={item.id}
-                  id={"jump-option-" + i}
-                  aria-selected={i === highlighted}
-                  tabIndex={-1}
-                  onClick={() => goToDestination(i)}
-                >
-                  {item.name.startsWith("#") ? <Hash size={18} /> : <MessageCircle size={18} />}
-                  <span>{item.name}</span>
-                </button>
+                <Fragment key={item.id}>
+                  {i === 0 && recentDestinations.length > 0 && (
+                    <div role="presentation" className="jump-group">
+                      Recent places
+                    </div>
+                  )}
+                  {i === recentDestinations.length && (
+                    <div role="presentation" className="jump-group">
+                      {jump?.trim() ? "Matching conversations" : "Conversations"}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    role="option"
+                    key={item.id}
+                    id={"jump-option-" + i}
+                    aria-selected={i === highlighted}
+                    tabIndex={-1}
+                    onClick={() => goToDestination(i)}
+                  >
+                    {item.name.startsWith("#") ? <Hash size={18} /> : <MessageCircle size={18} />}
+                    <span>{item.name}</span>
+                    {i === highlighted && <kbd aria-hidden>Enter</kbd>}
+                  </button>
+                </Fragment>
               ))}
             </div>
             {!destinations.length && <p role="status">No matching conversations</p>}
+            {jump.trim() && (
+              <button
+                type="button"
+                className="jump-search-all"
+                onClick={() => {
+                  visit("Search");
+                  setFilter(jump.trim());
+                  setJump(null);
+                }}
+              >
+                <Search size={15} /> Search workspace for “{jump.trim()}”
+              </button>
+            )}
           </Dialog>
         )}
         <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
