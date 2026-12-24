@@ -59,7 +59,7 @@ interface Props {
   disabled: boolean;
   open: (address: string) => void;
   back: () => void;
-  start: (near: Session | undefined, name: string) => void;
+  start: (near: Session | undefined, name: string, failed: () => void) => void;
   connect: () => void;
   children: ReactNode;
 }
@@ -181,8 +181,7 @@ function ChatHome(props: Props) {
   const [tools, setTools] = useState(false);
   const [launchName, trackLaunch] = useState("");
   const launching = launchName ? sessions.find((session) => session.name === launchName) : undefined;
-  const setup =
-    !narrow && launching?.address === active && launching?.state === "live" && launching.status?.app !== "codex";
+  const setup = !!launchName && !narrow;
   useEffect(() => {
     if (launching && (launching.state !== "live" || launching.status?.app === "codex")) trackLaunch("");
   }, [launching]);
@@ -316,7 +315,7 @@ function ChatHome(props: Props) {
       visit("Home");
       trackLaunch(name);
     }
-    props.start(near, name);
+    props.start(near, name, () => trackLaunch((current) => (current === name ? "" : current)));
   };
   const groupStars = !narrow && (page === "Home" || board || mailbox);
   const pinned = groupStars ? shown.filter(({ t }) => starred.includes(t.address)) : [];
