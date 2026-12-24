@@ -106,6 +106,17 @@ interface Props {
   connect: () => void;
   children: ReactNode;
 }
+function isTeamRoute(t: Session): boolean {
+  const owner = t.labels["factory.route.owner"];
+  if (!owner) return false;
+  try {
+    const route: unknown = JSON.parse(owner);
+    return Array.isArray(route) && typeof route[0] === "string" && route[0].startsWith("dori.team.");
+  } catch {
+    return false;
+  }
+}
+
 function subject(t: Session) {
   return (
     terminalTitle(t)
@@ -425,7 +436,10 @@ function ChatHome(props: Props) {
       time: t.status_ms ?? t.created_ms,
     }))
     .toSorted((a, b) => b.time - a.time);
-  const chats = agents.filter(
+  // Background routes run the captain and team conversations for existing members.
+  // Keep their sessions addressable through All tabs, outside the workspace roster.
+  const roster = agents.filter(({ t }) => !isTeamRoute(t));
+  const chats = roster.filter(
     ({ t }) => !Object.entries(t.labels).some(([key, name]) => key.startsWith("dori.team.") && name),
   );
   const lastChatKey = "factory.desktop.last-chat." + props.connection.hello.core.id;
@@ -1588,7 +1602,7 @@ function ChatHome(props: Props) {
                     title: "#" + title,
                   });
                 }}
-                agents={agents.map((c) => ({
+                agents={roster.map((c) => ({
                   t: c.t,
                   title: c.title,
                   face: c.face,
@@ -2004,7 +2018,7 @@ function ChatHome(props: Props) {
               rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title }, taskId);
               return true;
             }}
-            agents={agents.map((c) => ({
+            agents={roster.map((c) => ({
               t: c.t,
               title: c.title,
               face: c.face,
