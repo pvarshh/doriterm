@@ -60,6 +60,24 @@ if (import.meta.main) {
   if (pushed.length > 0) {
     const refusal = pushRefusal(pushed, head, status !== "");
     if (refusal !== undefined) refuse(refusal);
+    if (/github\.com[:/]pvarshh\/doriterm(?:\.git)?\/?$/i.test(process.argv[3] ?? "")) {
+      const result = Bun.spawn(
+        [
+          "gh",
+          "api",
+          `repos/pvarshh/doriterm/actions/workflows/factory-fast-check.yml/runs?head_sha=${head}&event=push&per_page=1`,
+          "--jq",
+          ".workflow_runs[0].conclusion",
+        ],
+        { stdout: "pipe", stderr: "inherit" },
+      );
+      const conclusion = await new Response(result.stdout).text();
+      if ((await result.exited) !== 0 || conclusion.trim() !== "success") {
+        refuse(`publish HEAD to refs/tags/factory-check-${head} and wait for its GitHub check`);
+      }
+      console.error(`pre-push: GitHub passed ${FAST_CHECK} for ${head}`);
+      process.exit(0);
+    }
     console.error(`pre-push: ${FAST_CHECK}`);
     // The checks call bun again by name, so the bun running this hook leads their PATH (it may not be on the caller's).
     const shell =
