@@ -6,7 +6,7 @@ import { TaskBoard } from "./task-board.tsx";
 import { beginOpen, recentOpens } from "./open-timing.ts";
 import { browserStorage } from "../../storage/guarded.ts";
 import { Later, same, type Saved } from "./workspace.tsx";
-import { Teams } from "./teams.tsx";
+import { Teams, type ChannelNavigation } from "./teams.tsx";
 import { ConnectionLine } from "../reconnect-status.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
@@ -88,6 +88,12 @@ function activity(t: Session) {
 export function Inbox(props: Props) {
   return chatApp ? <ChatHome key={props.connection.hello.core.id} {...props} /> : props.children;
 }
+interface HistoryEntry {
+  section: string;
+  session?: string;
+  channel?: string;
+  title?: string;
+}
 function ChatHome(props: Props) {
   const ask = useAskSession();
   const { sessions, narrow, active, open, children } = props;
@@ -101,7 +107,7 @@ function ChatHome(props: Props) {
 
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(false);
-  const [recent, record] = useState(["Home"]);
+  const [recent, record] = useState<HistoryEntry[]>([{ section: "Home" }]);
   const [cursor, move] = useState(0);
   const [dmQuery, findDM] = useState("");
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
@@ -134,7 +140,7 @@ function ChatHome(props: Props) {
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
   const board = page === "Board";
-  const [closeSignal, closeChannel] = useState(0);
+  const channelNavigation = useRef<ChannelNavigation>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
   function visit(next: string, at?: number) {
@@ -147,16 +153,13 @@ function ChatHome(props: Props) {
       return;
     }
     if (at !== undefined) move(at);
-    else if (next !== page) {
-      record([...recent.slice(0, cursor + 1), next]);
-      move(cursor + 1);
-    }
+    else rememberVisit({ section: next });
     findDM("");
     setSplit(false);
     navigate(next);
     collapse(false);
     setFilter("");
-    closeChannel((v) => v + 1);
+    channelNavigation.current?.close();
     if (next === "Search") requestAnimationFrame(() => search.current?.focus());
   }
   useEffect(() => {
@@ -221,15 +224,42 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+  function rememberVisit(entry: HistoryEntry) {
+    const current = recent[cursor];
+    if (current?.section === entry.section && current.session === entry.session && current.channel === entry.channel)
+      return;
+    const history = [...recent.slice(0, cursor + 1), entry].slice(-100);
+    record(history);
+    move(history.length - 1);
+  }
+  const historyChats = new Map(agents.map((chat) => [chat.t.address + "#" + chat.t.created_ms, chat]));
+  const available = (entry: HistoryEntry) => !entry.session || historyChats.has(entry.session);
+  const previousVisit = recent.findLastIndex((entry, at) => at < cursor && available(entry));
+  const nextVisit = recent.findIndex((entry, at) => at > cursor && available(entry));
+  function restoreVisit(at: number) {
+    const entry = recent[at];
+    if (!entry) return;
+    visit(entry.section, at);
+    const chat = entry.session && historyChats.get(entry.session);
+    if (chat) open(chat.t.address);
+    if (entry.channel) channelNavigation.current?.reopen(entry.channel);
+  }
   function enter(t: Session) {
-    if (board) visit("Home");
+    if (board) navigate("Home");
+    if (agentKind(t) === "codex") {
+      rememberVisit({
+        section: board ? "Home" : page,
+        session: t.address + "#" + t.created_ms,
+        title: t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
+      });
+    }
     if (t.address !== selectedId)
       beginOpen(
         props.connection,
         t.address + "#" + t.created_ms,
         t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
       );
-    closeChannel((v) => v + 1);
+    channelNavigation.current?.close();
     open(t.address);
   }
   useEffect(() => {
@@ -351,17 +381,17 @@ function ChatHome(props: Props) {
             </button>
             <button
               type="button"
-              disabled={!cursor}
+              disabled={previousVisit < 0}
               aria-label="Previous section"
-              onClick={() => visit(recent[cursor - 1] ?? "Home", cursor - 1)}
+              onClick={() => restoreVisit(previousVisit)}
             >
               <ArrowLeft size={19} />
             </button>
             <button
               type="button"
-              disabled={cursor === recent.length - 1}
+              disabled={nextVisit < 0}
               aria-label="Next section"
-              onClick={() => visit(recent[cursor + 1] ?? "Home", cursor + 1)}
+              onClick={() => restoreVisit(nextVisit)}
             >
               <ArrowRight size={19} />
             </button>
@@ -374,13 +404,16 @@ function ChatHome(props: Props) {
               }
             >
               {recent
-                .map((section, at) => (
+                .map((entry, at) => (
                   <MenuItem
                     key={at}
+                    disabled={!available(entry)}
                     aria-current={cursor === at ? "page" : undefined}
-                    onClick={() => visit(section, at)}
+                    onClick={() => restoreVisit(at)}
                   >
-                    {section === "Later" ? "Saved" : section === "Board" ? "Task board" : section}
+                    {(entry.session ? historyChats.get(entry.session)?.title : undefined) ??
+                      entry.title ??
+                      (entry.section === "Later" ? "Saved" : entry.section === "Board" ? "Task board" : entry.section)}
                   </MenuItem>
                 ))
                 .toReversed()}
@@ -599,7 +632,8 @@ function ChatHome(props: Props) {
               <Teams
                 target={narrow ? null : target}
                 filter={filter}
-                closeSignal={closeSignal}
+                navigation={channelNavigation}
+                onVisit={(channel, title) => rememberVisit({ section: page, channel, title: "#" + title })}
                 agents={agents.map((c) => ({
                   t: c.t,
                   title: c.title,
@@ -607,7 +641,7 @@ function ChatHome(props: Props) {
                   status: activity(c.t),
                 }))}
                 connection={props.connection}
-                open={open}
+                open={enter}
               />
               <button
                 className="dm-title"

@@ -31,7 +31,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
 import { teamRPC, runnerHost } from "./runner.ts";
 import { Avatar, type Persona } from "./persona.tsx";
@@ -87,25 +87,29 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
     </>
   );
 }
+export interface ChannelNavigation {
+  close(): void;
+  reopen(id: string): void;
+}
 export function Teams({
   target,
   filter,
-  closeSignal,
+  navigation,
+  onVisit,
   agents,
   connection,
   open,
 }: {
   target: HTMLElement | null;
   filter: string;
-  closeSignal: number;
+  navigation: Ref<ChannelNavigation>;
+  onVisit: (id: string, title: string) => void;
   agents: Agent[];
   connection: HcConnection;
-  open: (address: string) => void;
+  open: (session: Session) => void;
 }) {
   const [visible, show] = useState(false);
-  useEffect(() => {
-    show(false);
-  }, [closeSignal]);
+
   const [key, select] = useState("");
   const [editing, edit] = useState(false);
   const [name, rename] = useState("");
@@ -237,6 +241,20 @@ export function Teams({
     setDraft(drafts.current.get(id + "/captain") ?? "");
     setView(undefined);
   }
+  useImperativeHandle(navigation, () => ({
+    close: () => show(false),
+    reopen(id) {
+      if (!groups.some(([group]) => group === id)) return;
+      switchTo(id);
+      edit(false);
+      show(true);
+    },
+  }));
+  function openChannel(id: string, title: string) {
+    if (key !== id) switchTo(id);
+    show(true);
+    onVisit(id, title);
+  }
   function switchStream(agentsView: boolean) {
     if (map === agentsView) return;
     drafts.current.set(stream, draft);
@@ -363,10 +381,7 @@ export function Teams({
               <button
                 aria-current={visible && key === id ? "page" : undefined}
                 type="button"
-                onClick={() => {
-                  if (key !== id) switchTo(id);
-                  show(true);
-                }}
+                onClick={() => openChannel(id, title)}
               >
                 <Hash size={17} />
                 {title}
@@ -593,7 +608,7 @@ export function Teams({
                       rename={() => actions(id, n, false)}
                       remove={() => actions(id, n, true)}
                     >
-                      <button type="button" className="directory-row" aria-label={n} onClick={() => switchTo(id)}>
+                      <button type="button" className="directory-row" aria-label={n} onClick={() => openChannel(id, n)}>
                         <Hash size={18} strokeWidth={1.65} />
                         <strong>{n}</strong>
                         <small>{people.length || "History"}</small>
@@ -633,7 +648,7 @@ export function Teams({
                     key={agent.t.address}
                     onClick={() => {
                       show(false);
-                      open(agent.t.address);
+                      open(agent.t);
                     }}
                   >
                     <Mark agent={agent} />
@@ -672,7 +687,7 @@ export function Teams({
                         aria-label={title + ", " + status}
                         onClick={() => {
                           show(false);
-                          open(t.address);
+                          open(t);
                         }}
                       >
                         {members[i] && <Avatar face={members[i].face} size={35} />}

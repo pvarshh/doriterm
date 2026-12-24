@@ -164,6 +164,14 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await page.goto("/");
     const teams = page.getByRole("button", { name: "Teams", exact: true });
     await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
+    const rows = page.locator(".thread-link");
+    await rows.first().click();
+    await rows.last().click();
+    await expect(rows.last()).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Previous section" }).click();
+    await expect(rows.first()).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Next section" }).click();
+    await expect(rows.last()).toHaveAttribute("aria-current", "page");
     await teams.click();
     await page.getByRole("button", { name: "New team" }).click();
     await page.getByLabel("Team name").fill("Launch");
@@ -175,6 +183,10 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await expect(page.getByRole("button", { name: "Launch", exact: true })).toBeVisible();
     await teams.click();
     await page.getByRole("button", { name: "Launch", exact: true }).click();
+    await page.getByRole("button", { name: "Task board", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Task board", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Previous section" }).click();
+    await expect(page.getByRole("heading", { name: /Manage team Launch/ })).toBeVisible();
     await page.locator(".map-toggle").click();
     const nodes = page.locator(".participants button");
     await expect(nodes).toHaveCount(2);
