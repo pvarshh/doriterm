@@ -166,6 +166,7 @@ export function Teams({
   const findTrigger = useRef<HTMLButtonElement>(null);
   const findInput = useRef<HTMLInputElement>(null);
   const [archive, setArchive] = useState<[string, string][]>([]);
+  const [directoryQuery, setDirectoryQuery] = useState("");
   const [directory, setDirectory] = useState<Record<string, string | null>>({});
   const [quick, setQuick] = useState<{ id: string; title: string; remove: boolean } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -205,6 +206,10 @@ export function Teams({
     .map(([id, title]): [string, string] => [id, directory[id] ?? title]);
   const past = archived.some(([id]) => id === key);
   groups.push(...archived);
+  const directoryTerm = directoryQuery.trim().replace(/^#/, "").toLowerCase();
+  const directoryMatches = directoryTerm
+    ? groups.filter(([, title]) => title.toLowerCase().includes(directoryTerm))
+    : [];
   const team = groups.find(([id]) => id === key);
   const members = agents
     .filter(({ t }) => !team || t.labels[key])
@@ -548,6 +553,7 @@ export function Teams({
     show(true);
   }
   function browseChannels() {
+    setDirectoryQuery("");
     switchTo("");
     edit(false);
     show(true);
@@ -1000,8 +1006,18 @@ export function Teams({
           <>
             {!team && groups.length > 0 && (
               <div className="directory-groups">
-                {groups.filter(([id]) => sidebarIds.has(id)).map(directoryRow)}
-                {groups.length > sidebarIds.size && (
+                <Input
+                  type="search"
+                  aria-label="Search channels"
+                  placeholder="Search channels"
+                  value={directoryQuery}
+                  onValueChange={setDirectoryQuery}
+                />
+                {directoryTerm
+                  ? directoryMatches.map(directoryRow)
+                  : groups.filter(([id]) => sidebarIds.has(id)).map(directoryRow)}
+                {directoryTerm && !directoryMatches.length && <p role="status">No matching channels</p>}
+                {!directoryTerm && groups.length > sidebarIds.size && (
                   <details className="directory-history">
                     <summary>Other channels ({groups.length - sidebarIds.size})</summary>
                     {groups.filter(([id]) => !sidebarIds.has(id)).map(directoryRow)}
