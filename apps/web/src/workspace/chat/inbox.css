@@ -4486,3 +4486,22 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     background: var(--selected);
   }
 }
+
+.workspace-shell .thread-link[data-unread] .thread-detail strong {
+  font-weight: 700;
+  color: var(--foreground);
+}
+.dm-unread-divider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: #ce5367;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dm-unread-divider::before {
+  content: "";
+  flex: 1;
+  border-top: 1px solid currentColor;
+}

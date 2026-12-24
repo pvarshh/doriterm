@@ -4,7 +4,7 @@ import { lazy, Suspense } from "react";
 const SharedFiles = lazy(() => import("./shared-files.tsx"));
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
-import { pasteLink, formatShortcut, FormatBar, type Saved } from "./workspace.tsx";
+import { pasteLink, formatShortcut, FormatBar, type ChatTarget } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
@@ -41,7 +41,7 @@ interface Props {
   readonly connection: HcConnection;
   readonly voice: Voice;
   readonly inset: number;
-  readonly savedTarget?: Saved | undefined;
+  readonly savedTarget?: ChatTarget | undefined;
   readonly onDraftOpen?: (() => void) | undefined;
   readonly filesOpen?: boolean;
   readonly openFiles?: (() => void) | undefined;
@@ -246,13 +246,15 @@ export default function PhoneChat(props: Props) {
   const feed = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
-  const applied = useRef<Saved | undefined>(undefined);
+  const applied = useRef<ChatTarget | undefined>(undefined);
   const target = props.savedTarget;
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     if (!target || !resolved || applied.current === target) return;
     applied.current = target;
-    const index = messages.findIndex((m) => m.time === target.time && teamText(m.text) === target.body);
+    const index = messages.findIndex(
+      (m) => m.time === target.time && ("role" in target ? m.role === target.role : teamText(m.text) === target.body),
+    );
     setMissing(index < 0);
     if (index < 0) return;
     follow.current = false;
@@ -414,9 +416,7 @@ export default function PhoneChat(props: Props) {
                   }}
                 >
                   <div ref={stack} className="chat-stack">
-                    {target && missing && (
-                      <p role="status">This saved message is outside the recent conversation history.</p>
-                    )}
+                    {target && missing && <p role="status">This message is outside the recent conversation history.</p>}
                     {query && resolved && (
                       <p role="status" className="dm-match-count">
                         {visibleMessages.length === 0

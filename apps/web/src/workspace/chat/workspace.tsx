@@ -36,6 +36,11 @@ export type Saved = {
   channel?: string | undefined;
   agents?: boolean | undefined;
 };
+export type UnreadMark = { session: string; time: string; role: "assistant" | "user" };
+export type ChatTarget = Saved | UnreadMark;
+export const Unread = createContext<{ mark: (cursor: UnreadMark) => void; cursors: readonly UnreadMark[] } | null>(
+  null,
+);
 export const Later = createContext<{ items: Saved[]; toggle: (message: Saved) => void } | null>(null);
 export function SaveMessage({ message, menu = false }: { message: Saved; menu?: boolean }) {
   const later = use(Later);

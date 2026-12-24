@@ -1,5 +1,5 @@
 import { Dialog, DialogClose, PointMenu, MenuItem } from "@doriface/ui";
-import { SaveMessage } from "./workspace.tsx";
+import { SaveMessage, Unread } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { z } from "zod";
 export function teamText(text: string) {
@@ -24,8 +24,8 @@ export function teamText(text: string) {
   }
 }
 import { Avatar, type Persona } from "./persona.tsx";
-import { Check, ChevronDown, Copy, FileDiff, X } from "lucide-react";
-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Mail, Check, ChevronDown, Copy, FileDiff, X } from "lucide-react";
+import { use, lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
 export const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
@@ -168,6 +168,9 @@ export const Bubble = memo(function Bubble({
   readonly readImage: ReadImage;
   readonly files?: readonly File[] | undefined;
 }) {
+  const unread = use(Unread);
+  const boundary =
+    session && unread?.cursors.some((c) => c.session === session && c.time === message.time && c.role === message.role);
   const article = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (inContext && article.current) {
@@ -239,6 +242,7 @@ export const Bubble = memo(function Bubble({
       data-continued={continued || undefined}
       aria-label={handoff ? "Team" : mine ? "You" : face.name}
     >
+      {boundary && <div className="dm-unread-divider">New</div>}
       {mine && chatApp && (
         <div className="chat-by">
           <span className="self-face" aria-hidden>
@@ -289,6 +293,11 @@ export const Bubble = memo(function Bubble({
           {caption && (
             <MenuItem icon={<Copy />} onClick={copyMessage}>
               Copy text
+            </MenuItem>
+          )}
+          {session && unread && message.time && (
+            <MenuItem icon={<Mail />} onClick={() => unread.mark({ session, time: message.time, role: message.role })}>
+              Mark unread
             </MenuItem>
           )}
           <SaveMessage message={entry} menu />
