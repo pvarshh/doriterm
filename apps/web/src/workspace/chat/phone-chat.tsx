@@ -1,3 +1,4 @@
+import { Menu, MenuItem } from "@doriface/ui";
 import { useMailbox, writeMail } from "./mailbox.ts";
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
@@ -6,7 +7,7 @@ import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
-import { ArrowDown, SendHorizontal, Plus, X, Check, Square, AudioLines } from "lucide-react";
+import { ArrowDown, ChevronDown, SendHorizontal, Plus, X, Check, Square, AudioLines } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApprovalOverlay } from "../../approval/approval-overlay.tsx";
 import { sendFiles } from "../../terminal/file-send.ts";
@@ -159,6 +160,12 @@ interface Pending {
 }
 const calendarDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
 
+function dayLabel(key: string, first: string, today: Date, yesterday: Date) {
+  if (key === today.toDateString()) return "Today";
+  if (key === yesterday.toDateString()) return "Yesterday";
+  return calendarDate.format(new Date(first));
+}
+
 function daysOfMessages(messages: readonly Message[]) {
   const days: { key: string; first: string; messages: Message[] }[] = [];
   for (const message of messages) {
@@ -195,6 +202,13 @@ export default function PhoneChat(props: Props) {
     [messages, query, limit],
   );
   const days = useMemo(() => daysOfMessages(visibleMessages), [visibleMessages]);
+  const availableDays = useMemo(
+    () =>
+      daysOfMessages(messages)
+        .filter((day) => day.key)
+        .reverse(),
+    [messages],
+  );
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
@@ -360,13 +374,51 @@ export default function PhoneChat(props: Props) {
                       <div className="chat-day" key={day.key + index}>
                         {chatApp && day.key && (
                           <div className="chat-day-divider">
-                            <time dateTime={day.first} title={calendarDate.format(new Date(day.first))}>
-                              {day.key === today.toDateString()
-                                ? "Today"
-                                : day.key === yesterday.toDateString()
-                                  ? "Yesterday"
-                                  : calendarDate.format(new Date(day.first))}
-                            </time>
+                            {query ? (
+                              <time dateTime={day.first} title={calendarDate.format(new Date(day.first))}>
+                                {dayLabel(day.key, day.first, today, yesterday)}
+                              </time>
+                            ) : (
+                              <Menu
+                                align="center"
+                                modal={false}
+                                trigger={
+                                  <button
+                                    type="button"
+                                    className="chat-date-jump"
+                                    aria-label={"Jump to date, " + calendarDate.format(new Date(day.first))}
+                                  >
+                                    <time dateTime={day.first} title={calendarDate.format(new Date(day.first))}>
+                                      {dayLabel(day.key, day.first, today, yesterday)}
+                                    </time>
+                                    <ChevronDown size={12} aria-hidden />
+                                  </button>
+                                }
+                              >
+                                {availableDays.map((destination) => (
+                                  <MenuItem
+                                    key={destination.first}
+                                    onClick={() => {
+                                      const message = destination.messages[0];
+                                      if (!message) return;
+                                      follow.current = false;
+                                      setLimit((n) => Math.max(n, messages.length - messages.indexOf(message)));
+                                      setContextMessage({ ...message });
+                                      requestAnimationFrame(() => {
+                                        const row = stack.current?.querySelector<HTMLElement>(
+                                          'article[aria-current="location"]',
+                                        );
+                                        row?.focus({ preventScroll: true });
+                                        row?.scrollIntoView({ block: "center" });
+                                      });
+                                    }}
+                                  >
+                                    {calendarDate.format(new Date(destination.first))}
+                                  </MenuItem>
+                                ))}
+                                <MenuItem onClick={bottom}>Latest message</MenuItem>
+                              </Menu>
+                            )}
                           </div>
                         )}
                         {day.messages.map((m, i) => (
