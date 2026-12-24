@@ -1,4 +1,5 @@
 import { Button, Dialog, Input } from "@doriface/ui";
+import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { flushSync } from "react-dom";
 import { createContext, useState, use, type KeyboardEvent, type RefObject } from "react";
 import {
@@ -154,7 +155,12 @@ export function FormatBar({
   field: RefObject<HTMLTextAreaElement | null>;
   change: (s: string) => void;
 }) {
-  const [menu, show] = useState(expanded ? "format" : "");
+  const preference = "factory.composer.formatting";
+  const [formatting, setFormatting] = useState(() => {
+    const saved = guardedLocalStorage().getItem(preference);
+    return saved === null ? expanded : saved === "on";
+  });
+  const [mentions, setMentions] = useState(false);
   const [link, editLink] = useState<LinkDraft | null>(null);
   const markup = link ? linkMarkup(link) : "";
   const fits = link && (link.limit < 0 || link.original.length - (link.end - link.start) + markup.length <= link.limit);
@@ -175,7 +181,7 @@ export function FormatBar({
     const next = node.value.slice(0, at) + value + node.value.slice(node.selectionEnd);
     if (node.maxLength > 0 && next.length > node.maxLength) return;
     flushSync(() => change(next));
-    show("");
+    setMentions(false);
     node.focus();
     node.setSelectionRange(at + value.length, at + value.length);
   }
@@ -184,19 +190,20 @@ export function FormatBar({
       <button
         type="button"
         aria-label="Format text"
-        aria-pressed={menu === "format"}
-        onClick={() => show(menu === "format" ? "" : "format")}
+        aria-pressed={formatting}
+        onClick={() => {
+          setFormatting(!formatting);
+          guardedLocalStorage().setItem(preference, formatting ? "off" : "on");
+          setMentions(false);
+          field.current?.focus();
+        }}
       >
         Aa
       </button>
-      <button
-        type="button"
-        aria-label="Mention"
-        onClick={() => (names.length ? show(menu === "mention" ? "" : "mention") : insert("@"))}
-      >
+      <button type="button" aria-label="Mention" onClick={() => (names.length ? setMentions(!mentions) : insert("@"))}>
         <AtSign size={18} />
       </button>
-      {menu === "mention" && (
+      {mentions && (
         <div className="insert-options">
           {names
             .map((n) => "@" + n + " ")
@@ -207,7 +214,7 @@ export function FormatBar({
             ))}
         </div>
       )}
-      {menu === "format" && (
+      {formatting && (
         <div className="format-bar" role="group" aria-label="Formatting">
           {(
             [
