@@ -3756,16 +3756,13 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   }
 }
 
-/* Keep long conversations readable on wide screens. */
+/* Desktop conversation headers. */
 .workspace-shell[data-small="false"] .inbox-chat header {
   min-height: 40px;
   height: 40px;
 }
 .workspace-shell[data-small="false"] .dm-tabs button {
   min-height: 30px;
-}
-.workspace-shell .chat-stack article :is(.chat-bubble, .dt-markdown) {
-  max-width: 78ch;
 }
 .workspace-shell .chat-stack .chat-other + .chat-other {
   padding-top: 3px;
