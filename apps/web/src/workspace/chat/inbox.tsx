@@ -207,6 +207,7 @@ function ChatHome(props: Props) {
   const [tabQuery, searchTabs] = useState("");
   const [tools, setTools] = useState(false);
   const [launchName, trackLaunch] = useState("");
+  const [reviewLaunch, setReviewLaunch] = useState(false);
   const launching = launchName ? sessions.find((session) => session.name === launchName) : undefined;
   const setup = !!launchName && !narrow;
   useEffect(() => {
@@ -380,6 +381,7 @@ function ChatHome(props: Props) {
     const name = "chat-" + crypto.randomUUID().slice(0, 8);
     if (!narrow) {
       visit("Home");
+      setReviewLaunch(false);
       trackLaunch(name);
     }
     props.start(near, name, () => trackLaunch((current) => (current === name ? "" : current)));
@@ -435,7 +437,7 @@ function ChatHome(props: Props) {
       </RowActions>
     );
   }
-  if (tools || setup)
+  if (tools || (setup && reviewLaunch))
     return (
       <>
         {children}
@@ -1122,6 +1124,33 @@ function ChatHome(props: Props) {
             </div>
           )
         )}
+        <Dialog
+          className="profile-dialog new-dm"
+          title="Opening your chat"
+          description={launching ? "Your chat opens when Codex is ready." : "Starting Codex…"}
+          open={setup}
+          onOpenChange={(shown) => {
+            if (!shown) trackLaunch("");
+          }}
+        >
+          <button type="button" className="profile-close" aria-label="Close" onClick={() => trackLaunch("")}>
+            <X size={18} />
+          </button>
+          {launching && (
+            <div className="project-choices">
+              <button
+                type="button"
+                onClick={() => {
+                  open(launching.address);
+                  setReviewLaunch(true);
+                }}
+              >
+                Review startup in Terminal
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
+        </Dialog>
         <Dialog
           className="profile-dialog new-dm"
           title="New message"
