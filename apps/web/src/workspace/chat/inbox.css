@@ -5118,3 +5118,13 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .workspace-file-row .file-star[aria-pressed="true"] {
   color: #d39a3c;
 }
+
+.workspace-shell .workspace-file-nav {
+  overflow-y: auto;
+  min-height: 0;
+}
+.file-nav-section + .file-nav-section { margin-top: 18px; }
+.file-nav-entries { padding-inline-start: 16px; }
+.file-nav-entries p { margin: 2px 8px; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
+.file-nav-entries button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-nav-entries svg { flex-shrink: 0; }

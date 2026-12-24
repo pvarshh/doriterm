@@ -40,7 +40,8 @@ export default function WorkspaceFiles({
   chats: readonly Chat[];
   onOpen: (id: string, target: UnreadMark) => void;
 }) {
-  const [filter, setFilter] = useState<keyof typeof icons | "Recently viewed" | "Starred">("All files");
+  const [filter, setFilter] = useState<keyof typeof icons>("All files");
+  const [collapsed, setCollapsed] = useState({ "Recently viewed": false, Starred: false });
   const prefix = "factory.files." + connection.hello.core.id;
   const starKey = prefix + ".stars";
   const recentKey = prefix + ".recent";
@@ -120,14 +121,16 @@ export default function WorkspaceFiles({
     };
   }, [connection, roster, revision]);
   const titles = new Map(chats.map(({ t, title }) => [t.address + "#" + t.created_ms, title]));
+  const byKey = new Map<string, Item>();
+  for (const item of items) {
+    const previous = byKey.get(item.key);
+    if (titles.has(item.target.session) && (!previous || item.target.time > previous.target.time)) byKey.set(item.key, item);
+  }
   const matches = items
     .filter(
       (i) =>
         titles.has(i.target.session) &&
-        (filter === "All files" ||
-          filter === i.category ||
-          (filter === "Starred" && stars.includes(i.key)) ||
-          (filter === "Recently viewed" && recent.includes(i.key))) &&
+        (filter === "All files" || filter === i.category) &&
         (sender === "all" || i.target.role === sender) &&
         (i.name + " " + titles.get(i.target.session)).toLowerCase().includes(query.trim().toLowerCase()),
     )
@@ -157,21 +160,28 @@ export default function WorkspaceFiles({
           );
         })}
         <hr />
-        {(["Recently viewed", "Starred"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={filter === name}
-            onClick={() => {
-              setFilter(name);
-              setSender("all");
-              setQuery("");
-              if (name === "Recently viewed") setSort(name);
-            }}
-          >
-            {name === "Starred" ? <Star size={17} /> : <Clock size={17} />} {name}
-          </button>
-        ))}
+        {(["Recently viewed", "Starred"] as const).map((name) => {
+          const keys = name === "Starred" ? stars : recent;
+          const files = keys.map((key) => byKey.get(key)).filter((item): item is Item => !!item);
+          return (
+            <section className="file-nav-section" key={name}>
+              <button type="button" aria-expanded={!collapsed[name]} onClick={() => setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }))}>
+                {name === "Starred" ? <Star size={17} /> : <Clock size={17} />} {name}
+              </button>
+              {!collapsed[name] && (
+                <div className="file-nav-entries">
+                  {files.map((item) => {
+                    const Icon = icons[item.category];
+                    return <button key={item.key} type="button" title={item.name} onClick={() => openItem(item)}><Icon size={15} /><span>{item.name}</span></button>;
+                  })}
+                  {!files.length && !loading && (
+                    <p>{name === "Starred" ? "Star a file to keep it here." : "Files you open will show up here."}</p>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })}
       </aside>
       <main className="workspace-file-view">
         <header>
