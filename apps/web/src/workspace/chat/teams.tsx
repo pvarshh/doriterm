@@ -81,7 +81,7 @@ function ChannelDetails({
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const [statusFilter, setStatusFilter] = useState("");
-  const statuses = [...new Set([...members.map(({ status }) => status), statusFilter].filter(Boolean))].sort();
+  const statuses = [...new Set([...members.map(({ status }) => status), statusFilter].filter(Boolean))].toSorted();
   const matches = members.filter(
     ({ title, status }) => title.toLowerCase().includes(term) && (!statusFilter || status === statusFilter),
   );
