@@ -145,6 +145,14 @@ export function SavedImage({ number, small, load }: { number: number; small: boo
 }
 
 function MatchExcerpt({ text, query }: { text: string; query: string }) {
+  // Present link labels and emphasized prose as they appear in the conversation.
+  // Keep source matches available when someone searches for a destination or markup.
+  const readable = text.replace(
+    /(`+)([^\n`]+?)\1|!?\[([^\]\n]+)\]\((?:[^()\s]|\([^()\s]*\))+\)|(\*\*|~~)([^\n]+?)\4/g,
+    (_token, _ticks, code: string | undefined, label: string | undefined, _marker, emphasis: string | undefined) =>
+      code ?? label ?? emphasis ?? "",
+  );
+  if (readable.toLowerCase().includes(query)) text = readable;
   const match = text.toLowerCase().indexOf(query);
   if (match < 0) return <p>{text.slice(0, 200)}</p>;
   const start = Math.max(0, match - 96);
