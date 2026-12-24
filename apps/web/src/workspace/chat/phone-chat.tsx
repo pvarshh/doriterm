@@ -323,9 +323,13 @@ export default function PhoneChat(props: Props) {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
+  const feed = useRef<HTMLDivElement>(null);
   const ready = messages.length > 0;
   const cached = useRef(ready);
-  useLayoutEffect(() => (ready ? afterMessages(connection, id, cached.current) : undefined), [connection, id, ready]);
+  useLayoutEffect(
+    () => (ready ? afterMessages(connection, id, cached.current, feed.current) : undefined),
+    [connection, id, ready],
+  );
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
@@ -337,7 +341,6 @@ export default function PhoneChat(props: Props) {
     }
     props.onDraftOpen();
   }, [props.onDraftOpen]);
-  const feed = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   useLayoutEffect(() => {

@@ -1027,11 +1027,12 @@ function ChatHome(props: Props) {
           {more && recentOpens(props.connection).length > 0 && (
             <details className="chat-timing">
               <summary>Chat open times</summary>
-              {recentOpens(props.connection).map(({ title, ms, commitMs, cached }, i) => (
+              {recentOpens(props.connection).map(({ title, ms, commitMs, cached, replyVisible }, i) => (
                 <div key={i}>
                   <span>{title}</span>
                   <small>
-                    {cached ? "Cached" : "Fetched"} · {ms} ms ({commitMs} ms to render, {ms - commitMs} ms to paint)
+                    {cached ? "Cached" : "Fetched"} · {ms} ms to {replyVisible ? "visible reply" : "conversation"} (
+                    {commitMs} ms to render)
                   </small>
                 </div>
               ))}
