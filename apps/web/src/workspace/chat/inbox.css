@@ -5285,3 +5285,61 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   border-radius: 5px;
   padding: 4px 10px;
 }
+
+.file-canvas-split {
+  flex: 0 0 clamp(265px, 29vw, 540px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  margin-left: 4px;
+  background: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  color: var(--foreground);
+  overflow: hidden;
+}
+.file-canvas-split header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 12px;
+}
+.file-canvas-split header strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-canvas-split header button {
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  padding: 5px;
+}
+.file-canvas-split header button:hover {
+  background: var(--hover);
+}
+.file-canvas-split article {
+  overflow: auto;
+  padding: 24px 20px;
+  overflow-wrap: anywhere;
+}
+.file-canvas-split h2 {
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.file-canvas-split article div {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .file-canvas-split {
+    position: fixed;
+    inset: 8px;
+    z-index: 30;
+    margin: 0;
+  }
+}

@@ -13,6 +13,8 @@ import {
   FileText,
   Trash2,
   EllipsisVertical,
+  Pencil,
+  X,
   FileCode,
   Mail,
   FileType,
@@ -113,11 +115,14 @@ export default function WorkspaceFiles({
   function changeDeleted(canvas: CanvasFile, deleted: boolean) {
     try {
       saveCanvas({ ...canvas, deleted });
+      if (deleted && splitId === canvas.id) setSplitId(null);
       setWriteError("");
     } catch {
       setWriteError(deleted ? "Couldn’t move this canvas to Deleted." : "Couldn’t restore this canvas.");
     }
   }
+  const [splitId, setSplitId] = useState<string | null>(null);
+  const splitCanvas = canvases.find((c) => c.id === splitId && !c.deleted);
   const starKey = prefix + ".stars";
   const recentKey = prefix + ".recent";
   const [stars, setStars] = useState(() => readKeys(starKey));
@@ -127,10 +132,13 @@ export default function WorkspaceFiles({
     guardedLocalStorage().setItem(starKey, JSON.stringify(next));
     setStars(next);
   }
-  function openItem(item: Item) {
+  function rememberOpen(item: Item) {
     const next = [item.key, ...recent.filter((key) => key !== item.key)].slice(0, 100);
     guardedLocalStorage().setItem(recentKey, JSON.stringify(next));
     setRecent(next);
+  }
+  function openItem(item: Item) {
+    rememberOpen(item);
     if ("canvas" in item.target) setEdit(item.target.canvas);
     else onOpen(item.target.session, item.target);
   }
@@ -246,6 +254,7 @@ export default function WorkspaceFiles({
             aria-pressed={section === name}
             onClick={() => {
               setSection(name);
+              if (name === "Deleted") setSplitId(null);
               setWriteError("");
               setTypes(categories);
               setSender("all");
@@ -466,6 +475,16 @@ export default function WorkspaceFiles({
                       </MenuItem>
                       <MenuItem onClick={() => setDetails(i)}>View file details</MenuItem>
                       {canvas && (
+                        <MenuItem
+                          onClick={() => {
+                            rememberOpen(i);
+                            setSplitId(canvas.id);
+                          }}
+                        >
+                          Open in split view
+                        </MenuItem>
+                      )}
+                      {canvas && (
                         <MenuItem destructive onClick={() => changeDeleted(canvas, true)}>
                           Move to Deleted
                         </MenuItem>
@@ -500,6 +519,31 @@ export default function WorkspaceFiles({
           )}
         </div>
       </main>
+      {splitCanvas && (
+        <section className="file-canvas-split" aria-label="Canvas split view">
+          <header>
+            <button
+              type="button"
+              aria-pressed={stars.includes("canvas:" + splitCanvas.id)}
+              aria-label={"Star " + splitCanvas.title}
+              onClick={() => toggleStar("canvas:" + splitCanvas.id)}
+            >
+              <Star size={16} fill={stars.includes("canvas:" + splitCanvas.id) ? "currentColor" : "none"} />
+            </button>
+            <strong>{splitCanvas.title}</strong>
+            <button type="button" aria-label="Edit canvas" onClick={() => setEdit(splitCanvas)}>
+              <Pencil size={16} />
+            </button>
+            <button type="button" aria-label="Close split view" onClick={() => setSplitId(null)}>
+              <X size={18} />
+            </button>
+          </header>
+          <article>
+            <h2>{splitCanvas.title}</h2>
+            <div>{splitCanvas.body}</div>
+          </article>
+        </section>
+      )}
     </>
   );
 }
