@@ -71,6 +71,7 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
 }
 type ChannelTarget = Saved & { receiptTime?: number };
 export interface ChannelNavigation {
+  create(): void;
   channels(): { id: string; title: string; visible: boolean }[];
   close(): void;
   reopen(id: string, agentsView?: boolean, destination?: ChannelTarget | "draft"): boolean;
@@ -389,6 +390,11 @@ export function Teams({
     setView(undefined);
   }
   useImperativeHandle(navigation, () => ({
+    create() {
+      if (busy || posting || !agents.length) return;
+      begin(true);
+      show(true);
+    },
     channels: () =>
       groups.map(([id, title]) => ({ id, title, visible: sidebarIds.has(id) || (visible && key === id) })),
     close() {

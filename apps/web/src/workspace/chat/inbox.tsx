@@ -13,7 +13,7 @@ import { Teams, type ChannelNavigation } from "./teams.tsx";
 import { ConnectionLine } from "../reconnect-status.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
-import { Dialog, Menu, MenuItem } from "@doriface/ui";
+import { Dialog, Menu, MenuItem, MenuCaption, MenuSeparator } from "@doriface/ui";
 import {
   Files,
   Hash,
@@ -510,6 +510,14 @@ function ChatHome(props: Props) {
       </>
     );
   const working = chats.filter(({ t }) => t.status?.state === "working").length;
+  function toggleTheme() {
+    setDark(!dark);
+    try {
+      browserStorage("localStorage").setItem("dori.dark", dark ? "0" : "1");
+    } catch {
+      /* In-memory preference when storage is disabled. */
+    }
+  }
   const workspaceActions = (
     <>
       <MenuItem icon={<House />} onClick={() => visit("Home")}>
@@ -569,16 +577,51 @@ function ChatHome(props: Props) {
         </button>
       ))}
       {!narrow && (
-        <button
-          type="button"
-          className="rail-new"
-          aria-label="Create new message"
-          title="Create new message"
-          onClick={() => setNewChat(true)}
-          disabled={props.disabled}
-        >
-          <Plus size={21} />
-        </button>
+        <>
+          <Menu
+            modal={false}
+            trigger={
+              <button type="button" className="rail-new" aria-label="Create new" title="Create new">
+                <Plus size={21} />
+              </button>
+            }
+          >
+            <MenuCaption>Create</MenuCaption>
+            <MenuItem icon={<SquarePen />} disabled={props.disabled} onClick={() => setNewChat(true)}>
+              New direct message
+            </MenuItem>
+            <MenuItem
+              icon={<Hash />}
+              disabled={!agents.length || props.disabled}
+              onClick={() => {
+                visit("Home");
+                channelNavigation.current?.create();
+              }}
+            >
+              New team channel
+            </MenuItem>
+          </Menu>
+          <Menu
+            modal={false}
+            trigger={
+              <button type="button" className="rail-you" aria-label="Your workspace menu" title="You">
+                Y
+              </button>
+            }
+          >
+            <MenuCaption>You</MenuCaption>
+            <MenuItem icon={<SquarePen />} onClick={() => visit("Drafts & sent")}>
+              Drafts &amp; sent
+            </MenuItem>
+            <MenuItem icon={<Bookmark />} onClick={() => visit("Later")}>
+              Saved
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem icon={<SunMoon />} onClick={toggleTheme}>
+              Use {dark ? "light" : "dark"} mode
+            </MenuItem>
+          </Menu>
+        </>
       )}
     </div>
   );
@@ -826,12 +869,7 @@ function ChatHome(props: Props) {
           <button
             type="button"
             onClick={() => {
-              setDark(!dark);
-              try {
-                browserStorage("localStorage").setItem("dori.dark", dark ? "0" : "1");
-              } catch {
-                /* In-memory preference when storage is disabled. */
-              }
+              toggleTheme();
               menu(false);
             }}
           >

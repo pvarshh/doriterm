@@ -4384,3 +4384,20 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 [data-base-ui-portal]:has(.desktop-jump) > .fixed.inset-0 {
   background: transparent;
 }
+
+.workspace-shell[data-small="false"] .workspace-rail .rail-new {
+  border-radius: 50%;
+}
+.workspace-shell[data-small="false"] .workspace-rail .rail-you {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 8px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #132435;
+  background: #8ebada;
+}
+.workspace-shell .workspace-rail .rail-you::before {
+  content: none;
+}
