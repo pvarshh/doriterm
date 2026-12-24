@@ -4510,6 +4510,7 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-inline-start: auto;
   width: auto;
   padding-inline: 4px;
   font-size: 12px;
@@ -4539,6 +4540,10 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 }
 
 .workspace-shell.inbox[data-small="false"][data-section="DMs"] {
+  .dm-find {
+    height: 28px;
+    margin: 0 8px 5px;
+  }
   nav[aria-label="Conversations"] {
     padding: 0;
   }
