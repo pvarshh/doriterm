@@ -1,7 +1,7 @@
 import { useMailbox, writeMail } from "./mailbox.ts";
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
-import { FormatBar } from "./workspace.tsx";
+import { formatShortcut, FormatBar } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
@@ -437,6 +437,7 @@ export default function PhoneChat(props: Props) {
                   <FormatBar expanded={window.matchMedia("(min-width: 800px)").matches} field={field} change={update} />
                 )}
                 <textarea
+                  data-chat-format={chatApp || undefined}
                   ref={field}
                   rows={1}
                   aria-label="Message Codex"
@@ -458,6 +459,7 @@ export default function PhoneChat(props: Props) {
                     }
                   }}
                   onKeyDown={(e) => {
+                    if (chatApp) formatShortcut(e, update);
                     if (
                       e.key === "Enter" &&
                       (e.metaKey ||

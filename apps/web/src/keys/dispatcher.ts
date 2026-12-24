@@ -136,6 +136,12 @@ export function useKeymapDispatcher(): void {
       // Opening a raw terminal unmounts that shell and restores the regular agent bindings.
       if ((trigger === "super+[" || trigger === "super+]") && document.querySelector("[data-chat-history-keys]"))
         return;
+      if (
+        (trigger === "super+b" || trigger === "super+i" || trigger === "ctrl+b" || trigger === "ctrl+i") &&
+        event.target instanceof HTMLTextAreaElement &&
+        event.target.hasAttribute("data-chat-format")
+      )
+        return;
       const id = keymap.get(trigger);
       if (id === undefined) return;
       const action = actionFor(id);

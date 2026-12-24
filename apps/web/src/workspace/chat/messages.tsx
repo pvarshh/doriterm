@@ -124,7 +124,7 @@ export const Bubble = memo(function Bubble({
           {files?.map((file, i) => (
             <Thumbnail key={i} file={file} />
           ))}
-          {/https?:\/\/|mailto:|\]\(/i.test(message.text) ? (
+          {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. )/im.test(message.text) ? (
             <Suspense fallback={teamText(message.text)}>
               <Markdown text={teamText(message.text)} path={path} readImage={readImage} fullWidth />
             </Suspense>

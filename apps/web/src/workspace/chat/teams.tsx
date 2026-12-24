@@ -5,7 +5,7 @@ import { Markdown } from "./messages.tsx";
 import { ChatLinks } from "./chat-links.tsx";
 import { machineOf } from "../model.ts";
 import { Suspense } from "react";
-import { FormatBar, SaveMessage } from "./workspace.tsx";
+import { formatShortcut, FormatBar, SaveMessage } from "./workspace.tsx";
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
@@ -842,9 +842,11 @@ export function Teams({
                     )}
                     {!offline && <FormatBar expanded={!!target} names={names} field={field} change={setDraft} />}
                     <textarea
+                      data-chat-format={!offline || undefined}
                       ref={field}
                       rows={1}
                       onKeyDown={(e) => {
+                        if (!offline) formatShortcut(e, setDraft);
                         if (
                           e.key === "Enter" &&
                           !e.shiftKey &&

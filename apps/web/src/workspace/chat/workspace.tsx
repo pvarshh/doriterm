@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { createContext, useState, use, type RefObject } from "react";
+import { createContext, useState, use, type KeyboardEvent, type RefObject } from "react";
 import { AtSign, Bold, Italic, Strikethrough, Code, Quote, List, ListOrdered, Link2, Bookmark } from "lucide-react";
 
 export type Saved = { from: string; body: string; time: string };
@@ -23,6 +23,30 @@ export function SaveMessage({ message }: { message: Saved }) {
 export function same(a: Saved, b: Saved) {
   return a.time === b.time && a.body === b.body && a.from === b.from;
 }
+function formatSelection(el: HTMLTextAreaElement, before: string, after: string, change: (s: string) => void) {
+  if (el.disabled || el.readOnly) return;
+  const { value, selectionStart: start, selectionEnd: end } = el;
+  const left = value.slice(0, start);
+  const right = value.slice(end);
+  const selected = value.slice(start, end);
+  const unwrap = before === after && left.endsWith(before) && right.startsWith(after);
+  const head = unwrap ? left.slice(0, -before.length) : left + before;
+  const next = head + selected + (unwrap ? right.slice(after.length) : after + right);
+  if (el.maxLength > 0 && next.length > el.maxLength) return;
+  flushSync(() => change(next));
+  el.focus();
+  el.setSelectionRange(head.length, head.length + selected.length);
+}
+
+export function formatShortcut(event: KeyboardEvent<HTMLTextAreaElement>, change: (s: string) => void) {
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.nativeEvent.isComposing) return;
+  const mark = event.key.toLowerCase() === "b" ? "**" : event.key.toLowerCase() === "i" ? "_" : "";
+  if (!mark) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat) formatSelection(event.currentTarget, mark, mark, change);
+}
+
 export function FormatBar({
   expanded = false,
   names = [],
@@ -96,13 +120,7 @@ export function FormatBar({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 const el = field.current;
-                if (!el || el.disabled) return;
-                const { value, selectionStart: start, selectionEnd: end } = el;
-                const next = value.slice(0, start) + before + value.slice(start, end) + after + value.slice(end);
-                if (el.maxLength > 0 && next.length > el.maxLength) return;
-                flushSync(() => change(next));
-                el.focus();
-                el.setSelectionRange(start + before.length, end + before.length);
+                if (el) formatSelection(el, before, after, change);
               }}
             >
               <Icon size={16} />

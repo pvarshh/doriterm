@@ -142,6 +142,14 @@ for (const phone of [true, false])
           expect(toolbar && input && toolbar.y + toolbar.height <= input.y).toBe(true);
           await page.getByRole("button", { name: "Bold", exact: true }).click();
           await expect(box).toHaveValue("****");
+          await box.fill("draft");
+          await box.press("ControlOrMeta+a");
+          await box.press("Meta+b");
+          await expect(box).toHaveValue("**draft**");
+          await box.press("Meta+b");
+          await expect(box).toHaveValue("draft");
+          await box.press("Meta+i");
+          await expect(box).toHaveValue("_draft_");
           await box.fill("");
           await expect(box).toHaveValue("");
         }
