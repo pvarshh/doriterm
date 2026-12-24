@@ -4870,3 +4870,23 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   background: #f4d578;
   border-radius: 2px;
 }
+
+.workspace-shell .chat-stack .chat-bubble > div:has(> .dt-markdown) {
+  background: transparent;
+  color: inherit;
+  white-space: normal;
+}
+.workspace-shell .chat-stack .chat-bubble .dt-markdown {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.workspace-shell .chat-stack .chat-bubble .dt-markdown blockquote {
+  margin-block: 2px 6px;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--muted);
+  color: inherit;
+}
+.workspace-shell .chat-bubble .dt-markdown :is(blockquote > p:last-child, :scope > p:last-child) {
+  margin-bottom: 0;
+}
