@@ -68,6 +68,25 @@ for (const phone of [false, true])
           await expect(page.getByRole("button", { name: "Create channel", exact: true })).toBeVisible();
           await channels.click();
           await expect(delivery).toBeVisible();
+          const peer = startChat("host");
+          try {
+            await delivery.click();
+            await page.getByRole("button", { name: "View 1 team member", exact: true }).click();
+            const addAgents = page.getByRole("button", { name: "Add agents", exact: true });
+            await addAgents.click();
+            const candidate = page.getByRole("list", { name: "Available agents" }).getByRole("checkbox").first();
+            await candidate.check();
+            await page.getByRole("button", { name: "Cancel", exact: true }).click();
+            await expect(page.getByRole("tab", { name: "Members 1" })).toHaveAttribute("aria-selected", "true");
+            await addAgents.click();
+            await expect(candidate).not.toBeChecked();
+            await candidate.check();
+            await page.getByRole("button", { name: "Add to channel" }).click();
+            await expect(page.getByRole("list", { name: "Channel members" }).getByRole("listitem")).toHaveCount(2);
+            await page.getByRole("button", { name: "Close channel details" }).click();
+          } finally {
+            endAgent("host", peer);
+          }
         }
         await page.getByRole("button", { name: "Actions for team Delivery" }).click();
         await expect(page.getByRole("menuitem", { name: "Delete team…" })).toBeVisible();

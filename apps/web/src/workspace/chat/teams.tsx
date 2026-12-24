@@ -60,11 +60,72 @@ function Sender({ face, name }: { face: Persona | undefined; name: string }) {
     </span>
   );
 }
+function AddChannelMembers({
+  candidates,
+  add,
+  cancel,
+  pending,
+  disabled,
+  error,
+}: {
+  candidates: Agent[];
+  add: (addresses: string[]) => void;
+  cancel: () => void;
+  pending: boolean;
+  disabled: boolean;
+  error: string;
+}) {
+  const [query, setQuery] = useState("");
+  const [chosen, setChosen] = useState<string[]>([]);
+  const visible = candidates.filter(({ title }) => title.toLowerCase().includes(query.trim().toLowerCase()));
+  const selected = candidates.filter(({ t }) => chosen.includes(t.address)).map(({ t }) => t.address);
+  return (
+    <fieldset disabled={pending} className="grid gap-3">
+      <Input
+        autoFocus
+        type="search"
+        aria-label="Find agents"
+        placeholder="Find agents"
+        value={query}
+        onValueChange={setQuery}
+      />
+      <ul aria-label="Available agents" className="factory-members">
+        {visible.map(({ t, title, face }) => (
+          <li key={t.address}>
+            <label className="flex w-full cursor-pointer items-center gap-2">
+              <Avatar face={face} size={28} />
+              <span className="flex-1">{title}</span>
+              <input
+                type="checkbox"
+                checked={chosen.includes(t.address)}
+                onChange={(e) =>
+                  setChosen(e.target.checked ? [...chosen, t.address] : chosen.filter((id) => id !== t.address))
+                }
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
+      {!visible.length && <p role="status">No matching agents</p>}
+      {error && <p role="alert">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={cancel}>
+          Cancel
+        </Button>
+        <Button disabled={disabled || !selected.length} onClick={() => add(selected)}>
+          Add to channel
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
 type DetailTab = "about" | "members";
 function ChannelDetails({
   name,
   members,
   initialTab,
+  candidates,
+  addMember,
   close,
   edit,
   disabled,
@@ -73,11 +134,27 @@ function ChannelDetails({
   name: string;
   members: Agent[];
   initialTab: DetailTab;
+  candidates: Agent[];
+  addMember: (address: string) => Promise<unknown>;
   close: () => void;
   edit: () => void;
   disabled: boolean;
   returnFocus: () => HTMLElement | true;
 }) {
+  const [tab, setTab] = useState<DetailTab>(initialTab);
+  const [adding, setAdding] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [addError, setAddError] = useState("");
+  async function addSelected(addresses: string[]) {
+    if (pending || disabled) return;
+    setPending(true);
+    setAddError("");
+    const results = await Promise.allSettled(addresses.map(addMember));
+    setPending(false);
+    if (results.some((result) => result.status === "rejected")) {
+      setAddError("Some agents could not be added. Retry after reconnecting.");
+    } else setAdding(false);
+  }
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const [statusFilter, setStatusFilter] = useState("");
@@ -88,9 +165,14 @@ function ChannelDetails({
   return (
     <Dialog
       open
-      title={<span className="block break-words pr-9"># {name}</span>}
+      title={
+        <span className="block break-words pr-9">
+          {adding ? "Add agents to #" : "# "}
+          {name}
+        </span>
+      }
       onOpenChange={(shown) => {
-        if (!shown) close();
+        if (!shown && !pending) close();
       }}
       finalFocus={returnFocus}
     >
@@ -101,54 +183,75 @@ function ChannelDetails({
       >
         <X size={18} />
       </DialogClose>
-      <Tabs defaultValue={initialTab}>
-        <TabList aria-label={"Details for #" + name}>
-          <Tab value="about">About</Tab>
-          <Tab value="members">Members {members.length}</Tab>
-        </TabList>
-        <TabPanel value="about" className="py-3">
-          <strong>Channel name</strong>
-          <p>#{name}</p>
-          {members[0] && <p>Captain · {members[0].title}</p>}
-          <Button variant="secondary" disabled={disabled} onClick={edit}>
-            Edit team
-          </Button>
-        </TabPanel>
-        <TabPanel value="members" className="py-3">
-          <div className="flex items-center gap-2">
-            <Input
-              type="search"
-              aria-label="Find members"
-              placeholder="Find members"
-              value={query}
-              onValueChange={setQuery}
-            />
-            <select
-              aria-label="Filter members by status"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded border border-border bg-background px-2 py-1 text-sm"
+      {adding ? (
+        <AddChannelMembers
+          candidates={candidates}
+          pending={pending}
+          disabled={disabled}
+          error={addError}
+          add={(ids) => void addSelected(ids)}
+          cancel={() => setAdding(false)}
+        />
+      ) : (
+        <Tabs value={tab} onValueChange={(value) => setTab(value === "members" ? "members" : "about")}>
+          <TabList aria-label={"Details for #" + name}>
+            <Tab value="about">About</Tab>
+            <Tab value="members">Members {members.length}</Tab>
+          </TabList>
+          <TabPanel value="about" className="py-3">
+            <strong>Channel name</strong>
+            <p>#{name}</p>
+            {members[0] && <p>Captain · {members[0].title}</p>}
+            <Button variant="secondary" disabled={disabled} onClick={edit}>
+              Edit team
+            </Button>
+          </TabPanel>
+          <TabPanel value="members" className="py-3">
+            <div className="flex items-center gap-2">
+              <Input
+                type="search"
+                aria-label="Find members"
+                placeholder="Find members"
+                value={query}
+                onValueChange={setQuery}
+              />
+              <select
+                aria-label="Filter members by status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded border border-border bg-background px-2 py-1 text-sm"
+              >
+                <option value="">All</option>
+                {statuses.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button
+              variant="ghost"
+              disabled={disabled || !candidates.length}
+              onClick={() => {
+                setAddError("");
+                setAdding(true);
+              }}
             >
-              <option value="">All</option>
-              {statuses.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
+              <Plus size={16} /> Add agents
+            </Button>
+            <ul aria-label="Channel members" className="factory-members">
+              {matches.map(({ t, title, face, status }) => (
+                <li key={t.address}>
+                  <Avatar face={face} size={32} />
+                  <strong>{title}</strong>
+                  <small>{status}</small>
+                </li>
               ))}
-            </select>
-          </div>
-          <ul aria-label="Channel members" className="factory-members">
-            {matches.map(({ t, title, face, status }) => (
-              <li key={t.address}>
-                <Avatar face={face} size={32} />
-                <strong>{title}</strong>
-                <small>{status}</small>
-              </li>
-            ))}
-          </ul>
-          {!matches.length && <p role="status">No matching members</p>}
-        </TabPanel>
-      </Tabs>
+            </ul>
+            {!matches.length && <p role="status">No matching members</p>}
+          </TabPanel>
+        </Tabs>
+      )}
     </Dialog>
   );
 }
@@ -955,7 +1058,7 @@ export function Teams({
               <button
                 type="button"
                 aria-haspopup="dialog"
-                aria-label={`View ${members.length} team members`}
+                aria-label={`View ${members.length} team member${members.length === 1 ? "" : "s"}`}
                 onClick={(e) => openDetails("members", e.currentTarget)}
               >
                 <Users size={16} /> {members.length}
@@ -965,9 +1068,13 @@ export function Teams({
               <ChannelDetails
                 name={team[1]}
                 members={members}
+                candidates={agents.filter(({ t }) => !t.offline && !t.labels[team[0]])}
+                addMember={(address) =>
+                  connection.call("terminal.label", { terminal: address, labels: { [team[0]]: team[1] } })
+                }
                 initialTab={detailTab}
                 close={() => setDetails(null)}
-                disabled={!!active}
+                disabled={!!active || past}
                 returnFocus={() => detailTrigger.current ?? true}
                 edit={() => {
                   setDetails(null);
