@@ -381,8 +381,17 @@ function ChatHome(props: Props) {
       (c) =>
         page !== "DMs" || !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()),
     )
-    .toSorted((a, b) => Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address)))
-    .toSorted((a, b) => Number(isVIP(b.t)) - Number(isVIP(a.t)))
+    .toSorted((a, b) => {
+      if (page === "DMs") {
+        const aTime = previews.get(historyKey(a.t))?.time || a.time;
+        const bTime = previews.get(historyKey(b.t))?.time || b.time;
+        return bTime - aTime;
+      }
+      return (
+        Number(isVIP(b.t)) - Number(isVIP(a.t)) ||
+        Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address))
+      );
+    })
     .filter(
       ({ title, face, t }) =>
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
@@ -599,7 +608,7 @@ function ChatHome(props: Props) {
           }}
         >
           <span className="portrait">
-            <Avatar face={face} size={page === "DMs" ? (narrow ? 30 : 38) : narrow ? 24 : 17} />
+            <Avatar face={face} size={page === "DMs" ? (narrow ? 30 : 36) : narrow ? 24 : 17} />
             <i data-tone={activity(t)} />
           </span>
           <span className="thread-detail">
@@ -612,7 +621,12 @@ function ChatHome(props: Props) {
             <span>
               {page === "DMs" && (
                 <span>
-                  {preview?.text || t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}
+                  {preview?.text ||
+                    t.title
+                      ?.split(" | ")[0]
+                      ?.replace(/^[\u2800-\u28ff]+\s*/u, "")
+                      .replace(/^\[Team .*/, "Team conversation") ||
+                    face.name}
                 </span>
               )}
               {page !== "DMs" && face.name !== title && <span>{face.name}</span>}

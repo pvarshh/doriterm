@@ -4552,10 +4552,11 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     border-block-end: 1px solid var(--edge);
   }
   .thread-link {
-    min-height: 73px;
-    padding: 10px 16px;
+    min-height: 0;
+    align-items: flex-start;
+    padding: 16px;
     border-radius: 0;
-    gap: 12px;
+    gap: 8px;
   }
   .factory-action-row > .factory-row-more {
     position: absolute;
@@ -4954,6 +4955,17 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   overflow-wrap: anywhere;
 }
 
+.workspace-shell.inbox[data-small="false"][data-section="DMs"][data-navy="true"][data-scheme="dark"] {
+  .thread-link[aria-current="page"] {
+    background: #202a3d;
+  }
+  .thread-detail strong {
+    color: #f3f4f6;
+  }
+  .thread-detail > span + span {
+    color: #dce1eb;
+  }
+}
 .workspace-shell .workspace-file-nav {
   flex: 0 0 min(249px, 25vw);
   padding: 16px 10px;
