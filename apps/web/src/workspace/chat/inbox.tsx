@@ -1187,6 +1187,27 @@ function OpenChat({
   }
   const voice = useDictation();
   const [scope, setScope] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    function findShortcut(event: KeyboardEvent) {
+      if (
+        event.isComposing ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.key.toLowerCase() !== "f"
+      )
+        return;
+      if (!scope?.getClientRects().length || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      event.preventDefault();
+      info(false);
+      findInChat((text) => text ?? "");
+      findInput.current?.focus();
+      findInput.current?.select();
+    }
+    window.addEventListener("keydown", findShortcut);
+    return () => window.removeEventListener("keydown", findShortcut);
+  }, [scope]);
   const keyboard = useSoftKeyboard(scope);
   const { dictation } = voice;
   useEffect(() => () => dictation.close(), [dictation]);
@@ -1224,7 +1245,8 @@ function OpenChat({
           ref={findButton}
           type="button"
           aria-label="Find in conversation"
-          title="Find in conversation"
+          title="Find in conversation (⌘F / Ctrl+F)"
+          aria-keyshortcuts="Meta+F Control+F"
           aria-expanded={finding}
           onClick={() => {
             info(false);

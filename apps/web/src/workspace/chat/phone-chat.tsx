@@ -234,6 +234,7 @@ export default function PhoneChat(props: Props) {
     return () => observer.disconnect();
   }, []);
   const bottom = () => {
+    setContextMessage(undefined);
     follow.current = true;
     setAway(false);
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
