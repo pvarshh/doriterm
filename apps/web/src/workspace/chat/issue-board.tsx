@@ -1,7 +1,7 @@
 import { messagePreview } from "./message-preview.ts";
 import type { HcConnection } from "@doriface/client";
 import { Circle, CircleDashed, CircleDot, CircleCheck, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readTasks, saveTask, stages, type BoardTask } from "./board-tasks.ts";
 type Stage = BoardTask["stage"];
 const icons = { Backlog: CircleDashed, "To do": Circle, "In progress": CircleDot, Done: CircleCheck };
@@ -22,9 +22,19 @@ export function IssueBoard({
 }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof readTasks>>>();
   const [draft, edit] = useState<BoardTask>();
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const cancelButton = useRef<HTMLButtonElement | null>(null);
+  const original = useRef<BoardTask | undefined>(undefined);
+  const editing = !!draft;
+  useLayoutEffect(() => {
+    if (editing) return;
+    opener.current?.focus({ preventScroll: true });
+    opener.current = null;
+  }, [editing]);
   const [pendingRestore, restore] = useState(restoredTask);
   if (pendingRestore && data) {
-    edit(data.tasks.find((task) => task.id === pendingRestore));
+    original.current = data.tasks.find((task) => task.id === pendingRestore);
+    edit(original.current);
     restore(undefined);
   }
   const [busy, saving] = useState(false);
@@ -52,17 +62,29 @@ export function IssueBoard({
       clearTimeout(timer);
     };
   }, [connection]);
-  function start(stage: Stage) {
+  function begin(task: BoardTask, button: HTMLButtonElement) {
+    original.current = task;
+    opener.current = button;
     report("");
-    edit({
-      id: crypto.randomUUID(),
-      revision: 0,
-      title: "",
-      description: "",
-      stage,
-      owner,
-      ownerName: owners.get(owner) || "",
-    });
+    edit(task);
+  }
+  function cancel() {
+    edit(undefined);
+    report("");
+  }
+  function start(stage: Stage, button: HTMLButtonElement) {
+    begin(
+      {
+        id: crypto.randomUUID(),
+        revision: 0,
+        title: "",
+        description: "",
+        stage,
+        owner,
+        ownerName: owners.get(owner) || "",
+      },
+      button,
+    );
   }
   async function commit(task: BoardTask) {
     saving(true);
@@ -83,6 +105,13 @@ export function IssueBoard({
     const [name, title, ...rest] = task.ownerName.split(" · ");
     return name && name === title && !rest.length ? name : task.ownerName || "Unassigned";
   }
+  const dirty =
+    draft &&
+    original.current &&
+    (draft.title !== original.current.title ||
+      draft.description !== original.current.description ||
+      draft.owner !== original.current.owner ||
+      draft.stage !== original.current.stage);
   const rows = (data?.tasks ?? []).filter(
     (t) =>
       (!owner || t.owner === owner) &&
@@ -108,6 +137,19 @@ export function IssueBoard({
       {draft && (
         <form
           className="issue-editor"
+          onKeyDown={(event) => {
+            if (
+              event.key !== "Escape" ||
+              event.nativeEvent.isComposing ||
+              busy ||
+              event.target instanceof HTMLSelectElement
+            )
+              return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (dirty) cancelButton.current?.focus();
+            else cancel();
+          }}
           onSubmit={(e) => {
             e.preventDefault();
             void commit(draft);
@@ -115,6 +157,7 @@ export function IssueBoard({
         >
           <h2>{draft.revision ? "Edit task" : "New task"}</h2>
           <input
+            autoFocus
             aria-label="Task title"
             placeholder="Task title"
             required
@@ -182,15 +225,8 @@ export function IssueBoard({
                 ))}
               </select>
             </label>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                edit(undefined);
-                report("");
-              }}
-            >
-              Cancel
+            <button type="button" disabled={busy} ref={cancelButton} onClick={cancel}>
+              {dirty ? "Discard changes" : "Cancel"}
             </button>
             <button type="submit" disabled={busy || !draft.title.trim()}>
               {busy
@@ -229,7 +265,7 @@ export function IssueBoard({
                     className="issue-add"
                     aria-label={`New task in ${stage}`}
                     disabled={!!draft || busy}
-                    onClick={() => start(stage)}
+                    onClick={(event) => start(stage, event.currentTarget)}
                   >
                     <Plus size={16} />
                   </button>
@@ -245,10 +281,7 @@ export function IssueBoard({
                       type="button"
                       className="board-agent"
                       disabled={!!draft || busy}
-                      onClick={() => {
-                        report("");
-                        edit(task);
-                      }}
+                      onClick={(event) => begin(task, event.currentTarget)}
                     >
                       <strong>{task.title}</strong>
                       <span className="board-owner">{ownerLabel(task)}</span>
@@ -257,7 +290,7 @@ export function IssueBoard({
                   </div>
                 ))}
                 {stage === "Backlog" && !data.tasks.length && !draft && (
-                  <button className="issue-first" onClick={() => start(stage)}>
+                  <button className="issue-first" onClick={(event) => start(stage, event.currentTarget)}>
                     <Plus size={15} />
                     Create first task
                   </button>
