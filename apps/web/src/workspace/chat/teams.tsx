@@ -1188,11 +1188,21 @@ export function Teams({
                     </details>
                   )}
                   {!map && !count && run && (
-                    <p className="captain-empty">
-                      {past
-                        ? "This channel is archived. Open Agents for its handoffs."
-                        : "Message " + (members[0]?.title || "the captain") + " directly."}
-                    </p>
+                    <div className="dm-history-intro captain-intro">
+                      <h3>
+                        {past || !members[0] ? (
+                          <Hash size={32} aria-hidden />
+                        ) : (
+                          <Avatar face={members[0].face} size={48} />
+                        )}
+                        {past ? team[1] : (members[0]?.title ?? "Captain")}
+                      </h3>
+                      <p>
+                        {past
+                          ? "This channel is archived. Open Agents for its handoffs."
+                          : "This is your conversation with the captain of #" + team[1] + "."}
+                      </p>
+                    </div>
                   )}
                   {count ? (
                     <div ref={feed} className="team-feed" aria-label="Team activity" role="log">

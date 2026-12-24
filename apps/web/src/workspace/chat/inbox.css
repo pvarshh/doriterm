@@ -5906,6 +5906,10 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   padding: 32px 20px 16px;
   color: var(--foreground);
 }
+.captain-intro {
+  margin-block-start: auto;
+  overflow-y: auto;
+}
 .dm-history-intro h3 {
   display: flex;
   align-items: center;
