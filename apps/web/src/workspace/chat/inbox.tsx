@@ -1,3 +1,4 @@
+import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
 import { MailboxView } from "./mailbox-view.tsx";
 import { RowActions } from "./row-actions.tsx";
@@ -118,14 +119,8 @@ function ChatHome(props: Props) {
   const previews = useDMPreviews(props.connection);
   const ask = useAskSession();
   const { sessions, narrow, active, open, children } = props;
-  const [dark, setDark] = useState(() => {
-    try {
-      return browserStorage("localStorage").getItem("dori.dark") !== "0";
-    } catch {
-      return false;
-    }
-  });
-
+  const appearance = useWorkspaceAppearance();
+  const { dark } = appearance;
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(() => guardedLocalStorage().getItem("factory.sidebar.collapsed") === "1");
   function setSidebarCollapsed(collapsed: boolean) {
@@ -596,15 +591,13 @@ function ChatHome(props: Props) {
     );
   const working = chats.filter(({ t }) => t.status?.state === "working").length;
   function toggleTheme() {
-    setDark(!dark);
-    try {
-      browserStorage("localStorage").setItem("dori.dark", dark ? "0" : "1");
-    } catch {
-      /* In-memory preference when storage is disabled. */
-    }
+    appearance.changeMode(dark ? "Light" : "Dark");
   }
   const workspaceActions = (
     <>
+      <MenuItem icon={<SunMoon />} onClick={() => setPrefPane("Appearance")}>
+        Preferences
+      </MenuItem>
       <MenuItem icon={<House />} onClick={() => visit("Home")}>
         Workspace home
       </MenuItem>
@@ -743,6 +736,8 @@ function ChatHome(props: Props) {
     >
       <div
         className="inbox workspace-shell"
+        style={appearance.style}
+        data-tinted={appearance.color !== "#481449" || undefined}
         data-scheme={dark ? "dark" : "light"}
         data-folded={split && !narrow}
         data-chat-history-keys={narrow ? undefined : true}
@@ -1488,12 +1483,7 @@ function ChatHome(props: Props) {
               ))}
             </nav>
             {prefPane === "Appearance" ? (
-              <section>
-                <h3>Appearance</h3>
-                <label>
-                  <input type="checkbox" checked={dark} onChange={toggleTheme} /> Dark mode
-                </label>
-              </section>
+              <WorkspaceAppearance appearance={appearance} />
             ) : (
               <section>
                 <h3>VIP notifications</h3>

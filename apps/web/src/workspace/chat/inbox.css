@@ -4703,3 +4703,72 @@ body:has(.workspace-shell[data-scheme="dark"]) .factory-prefs[role="dialog"] {
   font-weight: 700;
   line-height: 1;
 }
+
+.workspace-shell.inbox[data-small="false"][data-tinted="true"][data-scheme] {
+  background: linear-gradient(145deg, var(--workspace-color), color-mix(in srgb, var(--workspace-color) 48%, black));
+  aside {
+    background: color-mix(in srgb, var(--workspace-color) 22%, #151219);
+    color: #ece9ee;
+  }
+}
+.factory-prefs .prefs-appearance {
+  select {
+    width: min(250px, 100%);
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+  }
+  h3 label {
+    margin: 0 0 8px;
+  }
+  p {
+    margin: 6px 0 14px;
+  }
+  .appearance-modes,
+  .appearance-colors {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .appearance-modes button,
+  .appearance-colors button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  button[aria-pressed="true"] {
+    outline: 2px solid #397b9d;
+    outline-offset: -2px;
+  }
+  .appearance-tabs {
+    display: flex;
+    gap: 18px;
+    margin-top: 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .appearance-tabs button {
+    padding: 6px;
+    outline: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .appearance-tabs button[aria-pressed="true"] {
+    border-color: currentColor;
+  }
+  .appearance-colors button {
+    justify-content: flex-start;
+    padding: 8px;
+    min-height: 58px;
+  }
+  .appearance-colors i {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 50%;
+    background-image: linear-gradient(145deg, #0007, transparent);
+  }
+}
