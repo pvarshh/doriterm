@@ -1,5 +1,5 @@
 import { messageTime, useMessageDisplay } from "./message-display.tsx";
-import { Dialog, DialogClose, PointMenu, MenuItem } from "@doriface/ui";
+import { Dialog, DialogClose, Menu, PointMenu, MenuItem } from "@doriface/ui";
 import { SaveMessage, Unread } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { z } from "zod";
@@ -25,7 +25,7 @@ export function teamText(text: string) {
   }
 }
 import { Avatar, type Persona } from "./persona.tsx";
-import { Mail, Check, ChevronDown, Copy, FileDiff, X } from "lucide-react";
+import { EllipsisVertical, Mail, Check, ChevronDown, Copy, FileDiff, X } from "lucide-react";
 import { use, lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
@@ -230,6 +230,21 @@ export const Bubble = memo(function Bubble({
     );
   }
   const copyLabel = copied ? "Copied" : mine ? "Copy message" : "Copy reply";
+  const menuItems = (
+    <>
+      {session && unread && message.time && (
+        <MenuItem icon={<Mail />} onClick={() => unread.mark({ session, time: message.time, role: message.role })}>
+          Mark unread
+        </MenuItem>
+      )}
+      <SaveMessage message={entry} menu />
+      {caption && (
+        <MenuItem icon={<Copy />} onClick={copyMessage}>
+          Copy message
+        </MenuItem>
+      )}
+    </>
+  );
   const actions = (
     <span className="dm-message-actions" role="group" aria-label="Message actions">
       {bookmark}
@@ -237,6 +252,20 @@ export const Bubble = memo(function Bubble({
         <button type="button" title={copyLabel} aria-label={copyLabel} onClick={copyMessage}>
           {copied ? <Check size={15} /> : <Copy size={15} />}
         </button>
+      )}
+      {session && chatApp && (
+        <Menu
+          modal={false}
+          align="end"
+          label="Message actions"
+          trigger={
+            <button className="dm-more-actions" type="button" title="More actions" aria-label="More message actions">
+              <EllipsisVertical size={15} />
+            </button>
+          }
+        >
+          {menuItems}
+        </Menu>
       )}
     </span>
   );
@@ -310,17 +339,7 @@ export const Bubble = memo(function Bubble({
       )}
       {menu && (
         <PointMenu at={menu} onClose={() => setMenu(null)} label="Message actions">
-          {caption && (
-            <MenuItem icon={<Copy />} onClick={copyMessage}>
-              Copy text
-            </MenuItem>
-          )}
-          {session && unread && message.time && (
-            <MenuItem icon={<Mail />} onClick={() => unread.mark({ session, time: message.time, role: message.role })}>
-              Mark unread
-            </MenuItem>
-          )}
-          <SaveMessage message={entry} menu />
+          {menuItems}
         </PointMenu>
       )}
       {showContext && (
