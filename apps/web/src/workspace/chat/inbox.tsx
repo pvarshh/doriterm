@@ -12,7 +12,17 @@ import { beginOpen, recentOpens } from "./open-timing.ts";
 import { SidebarEdge } from "../sidebar-edge.tsx";
 import { MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from "../layout.ts";
 import { guardedLocalStorage, browserStorage } from "../../storage/guarded.ts";
-import { Later, Unread, same, type ChatTarget, type UnreadMark, type Saved } from "./workspace.tsx";
+import {
+  FormatBar,
+  formatShortcut,
+  pasteLink,
+  Later,
+  Unread,
+  same,
+  type ChatTarget,
+  type UnreadMark,
+  type Saved,
+} from "./workspace.tsx";
 import { Teams, type ChannelNavigation } from "./teams.tsx";
 import { ConnectionLine } from "../reconnect-status.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
@@ -213,6 +223,7 @@ function ChatHome(props: Props) {
   });
   const { starred, saved } = bookmarks;
   const [removedBookmark, setRemovedBookmark] = useState<{ item: Saved; index: number }>();
+  const unsentField = useRef<HTMLTextAreaElement>(null);
   const savedList = useRef<HTMLDivElement>(null);
   const undoBookmark = useRef<HTMLButtonElement>(null);
   function star(update: (list: string[]) => string[]) {
@@ -1627,12 +1638,22 @@ function ChatHome(props: Props) {
             </header>
             {composeRecipients}
             {!pickProject && (
-              <textarea
-                value={unsent}
-                onChange={(e) => editUnsent(e.target.value)}
-                aria-label="Message (no recipient selected)"
-                placeholder="Start a message…"
-              />
+              <div className="dm-unaddressed-compose">
+                <textarea
+                  ref={unsentField}
+                  onKeyDown={(event) => formatShortcut(event, editUnsent)}
+                  onPaste={(event) => pasteLink(event, editUnsent)}
+                  value={unsent}
+                  onChange={(e) => editUnsent(e.target.value)}
+                  aria-label="Message (no recipient selected)"
+                  placeholder="Start a message…"
+                />
+                <FormatBar
+                  field={unsentField}
+                  change={editUnsent}
+                  names={[...new Set(chats.map(({ face }) => face.name))]}
+                />
+              </div>
             )}
           </main>
         ) : page === "Files" && !narrow ? (

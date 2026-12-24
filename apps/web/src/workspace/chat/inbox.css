@@ -5529,11 +5529,12 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .dm-compose-pane .project-choices {
   padding-inline: 20px;
 }
-.dm-compose-pane textarea {
+.dm-unaddressed-compose {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 32px 1fr;
   margin: auto 16px 12px;
-  padding: 12px;
-  min-height: 70px;
-  resize: vertical;
+  padding: 6px 8px;
   border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--surface);
@@ -5550,4 +5551,34 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 }
 .dm-recipient-results button > svg {
   flex: 0 0 24px;
+}
+
+.dm-unaddressed-compose textarea {
+  grid-area: 2 / 1 / 3 / -1;
+  min-height: 48px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.dm-unaddressed-compose .compose-tools {
+  display: contents;
+}
+.dm-unaddressed-compose .compose-tools > button {
+  grid-row: 3;
+  justify-self: start;
+}
+.dm-unaddressed-compose .compose-tools .format-bar {
+  grid-area: 1 / 1 / 2 / -1;
+  position: static;
+  max-width: 100%;
+  width: auto;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.dm-compose-pane .dm-recipient-results button {
+  padding-block: 3px;
 }
