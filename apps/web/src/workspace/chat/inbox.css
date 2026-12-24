@@ -5271,3 +5271,17 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .file-controls > [role="group"] {
   margin-inline-end: auto;
 }
+
+.file-deleted-list {
+  margin-top: 24px;
+}
+.file-deleted-list .workspace-file-row {
+  gap: 10px;
+  padding: 10px 8px;
+}
+.file-deleted-list button {
+  margin-inline-start: auto;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  padding: 4px 10px;
+}

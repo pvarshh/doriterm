@@ -37,7 +37,7 @@ const templates = [
     lines: ["Dates away", "Who is covering", "Work to hand off", "Escalation contacts"],
   },
 ];
-export type CanvasFile = { id: string; title: string; body: string; time: string };
+export type CanvasFile = { id: string; title: string; body: string; time: string; deleted?: boolean };
 export function readCanvases(prefix: string): CanvasFile[] {
   const store = browserStorage("localStorage");
   const result: CanvasFile[] = [];

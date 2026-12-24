@@ -1,7 +1,18 @@
-import { Menu, MenuCheckboxItem, MenuItem, MenuSeparator, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
+import {
+  Dialog,
+  Button,
+  Menu,
+  MenuCheckboxItem,
+  MenuItem,
+  MenuSeparator,
+  MenuRadioGroup,
+  MenuRadioItem,
+} from "@doriface/ui";
 import type { HcConnection } from "@doriface/client";
 import {
   FileText,
+  Trash2,
+  EllipsisVertical,
   FileCode,
   Mail,
   FileType,
@@ -83,9 +94,10 @@ export default function WorkspaceFiles({
   chats: readonly Chat[];
   onOpen: (id: string, target: UnreadMark) => void;
 }) {
-  const [section, setSection] = useState<"All files" | "Canvases">("All files");
+  const [section, setSection] = useState<"All files" | "Canvases" | "Deleted">("All files");
   const canvasView = section === "Canvases";
-  const searchLabel = canvasView ? "Search canvases" : "Search files";
+  const deletedView = section === "Deleted";
+  const searchLabel = deletedView ? "Search deleted files" : canvasView ? "Search canvases" : "Search files";
   const [types, setTypes] = useState(categories);
   const [collapsed, setCollapsed] = useState({ "Recently viewed": false, Starred: false });
   const prefix = "factory.files." + connection.hello.core.id;
@@ -95,6 +107,16 @@ export default function WorkspaceFiles({
   function saveCanvas(canvas: CanvasFile) {
     browserStorage("localStorage").setItem(canvasPrefix + canvas.id, JSON.stringify(canvas));
     setCanvases(readCanvases(canvasPrefix));
+  }
+  const [details, setDetails] = useState<Item | null>(null);
+  const [writeError, setWriteError] = useState("");
+  function changeDeleted(canvas: CanvasFile, deleted: boolean) {
+    try {
+      saveCanvas({ ...canvas, deleted });
+      setWriteError("");
+    } catch {
+      setWriteError(deleted ? "Couldn’t move this canvas to Deleted." : "Couldn’t restore this canvas.");
+    }
   }
   const starKey = prefix + ".stars";
   const recentKey = prefix + ".recent";
@@ -179,12 +201,14 @@ export default function WorkspaceFiles({
     return "canvas" in item.target ? "You · Canvas" : titles.get(item.target.session);
   }
   const library = items.concat(
-    canvases.map((canvas): Item => ({
-      key: "canvas:" + canvas.id,
-      name: canvas.title,
-      category: "Documents",
-      target: { canvas, time: canvas.time, role: "user" },
-    })),
+    canvases
+      .filter((c) => !c.deleted)
+      .map((canvas): Item => ({
+        key: "canvas:" + canvas.id,
+        name: canvas.title,
+        category: "Documents",
+        target: { canvas, time: canvas.time, role: "user" },
+      })),
   );
   const byKey = new Map<string, Item>();
   for (const item of library) {
@@ -215,19 +239,27 @@ export default function WorkspaceFiles({
     <>
       <aside className="workspace-file-nav" aria-label="File navigation">
         <h1>Files</h1>
-        {(["All files", "Canvases"] as const).map((name) => (
+        {(["All files", "Canvases", "Deleted"] as const).map((name) => (
           <button
             type="button"
             key={name}
             aria-pressed={section === name}
             onClick={() => {
               setSection(name);
+              setWriteError("");
               setTypes(categories);
               setSender("all");
               setQuery("");
             }}
           >
-            {name === "Canvases" ? <FileText size={17} /> : <Files size={17} />} {name}
+            {name === "Deleted" ? (
+              <Trash2 size={17} />
+            ) : name === "Canvases" ? (
+              <FileText size={17} />
+            ) : (
+              <Files size={17} />
+            )}{" "}
+            {name}
           </button>
         ))}
         <hr />
@@ -266,15 +298,17 @@ export default function WorkspaceFiles({
       <main className="workspace-file-view">
         <header>
           <h2>{section}</h2>
-          <button
-            className="new-canvas"
-            type="button"
-            aria-label="New canvas"
-            onClick={() => setEdit({ id: crypto.randomUUID(), title: "", body: "", time: new Date().toISOString() })}
-          >
-            <Plus size={15} />
-            New canvas
-          </button>
+          {!deletedView && (
+            <button
+              className="new-canvas"
+              type="button"
+              aria-label="New canvas"
+              onClick={() => setEdit({ id: crypto.randomUUID(), title: "", body: "", time: new Date().toISOString() })}
+            >
+              <Plus size={15} />
+              New canvas
+            </button>
+          )}
         </header>
         <div className="workspace-file-list">
           <label>
@@ -286,128 +320,183 @@ export default function WorkspaceFiles({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <FileTemplates canvasView={canvasView} edit={edit} onEdit={setEdit} onSave={saveCanvas} />
-          <div className="file-controls">
-            <div role="group" aria-label="Shared by">
-              {(
-                [
-                  ["all", canvasView ? "All Canvases" : "All"],
-                  ["user", "Created by you"],
-                  ["assistant", "Shared with you"],
-                ] as const
-              ).map(([role, label]) => (
-                <button type="button" key={role} aria-pressed={sender === role} onClick={() => setSender(role)}>
-                  {label}
-                </button>
-              ))}
+          {writeError && <p role="alert">{writeError}</p>}
+          {deletedView ? (
+            <div className="file-deleted-list">
+              {canvases
+                .filter((c) => c.deleted && c.title.toLowerCase().includes(query.trim().toLowerCase()))
+                .map((canvas) => (
+                  <div className="workspace-file-row" key={canvas.id}>
+                    <FileText size={18} />
+                    <strong>{canvas.title}</strong>
+                    <button
+                      type="button"
+                      aria-label={"Restore " + canvas.title}
+                      onClick={() => changeDeleted(canvas, false)}
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))}
+              {!canvases.some((c) => c.deleted && c.title.toLowerCase().includes(query.trim().toLowerCase())) && (
+                <p>{query ? "No matching deleted files." : "No deleted files."}</p>
+              )}
             </div>
-            {!canvasView && (
-              <Menu
-                align="end"
-                className="file-type-popover"
-                trigger={
-                  <button
-                    type="button"
-                    className="file-type-filter"
-                    aria-label={`Filter by file type: ${types.length} selected`}
+          ) : (
+            <>
+              {" "}
+              <FileTemplates canvasView={canvasView} edit={edit} onEdit={setEdit} onSave={saveCanvas} />
+              <div className="file-controls">
+                <div role="group" aria-label="Shared by">
+                  {(
+                    [
+                      ["all", canvasView ? "All Canvases" : "All"],
+                      ["user", "Created by you"],
+                      ["assistant", "Shared with you"],
+                    ] as const
+                  ).map(([role, label]) => (
+                    <button type="button" key={role} aria-pressed={sender === role} onClick={() => setSender(role)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {!canvasView && (
+                  <Menu
+                    align="end"
+                    className="file-type-popover"
+                    trigger={
+                      <button
+                        type="button"
+                        className="file-type-filter"
+                        aria-label={`Filter by file type: ${types.length} selected`}
+                      >
+                        <ListFilter size={15} />
+                        {types.length} {types.length === 1 ? "Type" : "Types"}
+                        <ChevronDown size={14} />
+                      </button>
+                    }
                   >
-                    <ListFilter size={15} />
-                    {types.length} {types.length === 1 ? "Type" : "Types"}
-                    <ChevronDown size={14} />
-                  </button>
-                }
-              >
-                {categories.map((type) => {
-                  const Icon = icons[type];
-                  return (
-                    <MenuCheckboxItem
-                      key={type}
-                      checked={types.includes(type)}
-                      onCheckedChange={(checked) =>
-                        setTypes((current) => (checked ? [...current, type] : current.filter((item) => item !== type)))
+                    {categories.map((type) => {
+                      const Icon = icons[type];
+                      return (
+                        <MenuCheckboxItem
+                          key={type}
+                          checked={types.includes(type)}
+                          onCheckedChange={(checked) =>
+                            setTypes((current) =>
+                              checked ? [...current, type] : current.filter((item) => item !== type),
+                            )
+                          }
+                        >
+                          <Icon aria-hidden size={15} />
+                          {type}
+                        </MenuCheckboxItem>
+                      );
+                    })}
+                    <MenuSeparator />
+                    <MenuItem
+                      closeOnClick={false}
+                      disabled={types.length === categories.length}
+                      onClick={() => setTypes(categories)}
+                    >
+                      Select all
+                    </MenuItem>
+                    <MenuItem closeOnClick={false} disabled={!types.length} onClick={() => setTypes([])}>
+                      Clear all
+                    </MenuItem>
+                    <MenuItem
+                      disabled={types.length === categories.length && sender === "all"}
+                      onClick={() => {
+                        setTypes(categories);
+                        setSender("all");
+                      }}
+                    >
+                      Reset Filters
+                    </MenuItem>
+                  </Menu>
+                )}
+                <Menu
+                  align="end"
+                  trigger={
+                    <button type="button" className="file-sort" aria-label={"Sort files: " + sort}>
+                      {sort}
+                      <ChevronDown size={14} />
+                    </button>
+                  }
+                >
+                  <MenuRadioGroup label="Sort files" value={sort} onValueChange={setSort}>
+                    {["Recently viewed", "Newest first", "Oldest first", "Name A–Z"].map((option) => (
+                      <MenuRadioItem key={option} value={option}>
+                        {option}
+                      </MenuRadioItem>
+                    ))}
+                  </MenuRadioGroup>
+                </Menu>
+              </div>
+              {visible.map((i) => {
+                const Icon = icons[i.category];
+                const canvas = "canvas" in i.target ? i.target.canvas : null;
+                return (
+                  <div className="workspace-file-row" key={i.key}>
+                    <button
+                      type="button"
+                      className="file-source"
+                      onClick={() => openItem(i)}
+                      title={"canvas" in i.target ? "Open canvas" : "Show in conversation"}
+                    >
+                      <span className="file-kind-icon" data-kind={i.category}>
+                        <Icon size={19} />
+                      </span>
+                      <span>
+                        <strong>{i.name}</strong>
+                        <small>{location(i)}</small>
+                      </span>
+                    </button>
+                    <Menu
+                      align="end"
+                      trigger={
+                        <button className="file-star" type="button" aria-label={"More actions for " + i.name}>
+                          <EllipsisVertical size={17} />
+                        </button>
                       }
                     >
-                      <Icon aria-hidden size={15} />
-                      {type}
-                    </MenuCheckboxItem>
-                  );
-                })}
-                <MenuSeparator />
-                <MenuItem
-                  closeOnClick={false}
-                  disabled={types.length === categories.length}
-                  onClick={() => setTypes(categories)}
-                >
-                  Select all
-                </MenuItem>
-                <MenuItem closeOnClick={false} disabled={!types.length} onClick={() => setTypes([])}>
-                  Clear all
-                </MenuItem>
-                <MenuItem
-                  disabled={types.length === categories.length && sender === "all"}
-                  onClick={() => {
-                    setTypes(categories);
-                    setSender("all");
-                  }}
-                >
-                  Reset Filters
-                </MenuItem>
-              </Menu>
-            )}
-            <Menu
-              align="end"
-              trigger={
-                <button type="button" className="file-sort" aria-label={"Sort files: " + sort}>
-                  {sort}
-                  <ChevronDown size={14} />
-                </button>
-              }
-            >
-              <MenuRadioGroup label="Sort files" value={sort} onValueChange={setSort}>
-                {["Recently viewed", "Newest first", "Oldest first", "Name A–Z"].map((option) => (
-                  <MenuRadioItem key={option} value={option}>
-                    {option}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </Menu>
-          </div>
-          {visible.map((i) => {
-            const Icon = icons[i.category];
-            return (
-              <div className="workspace-file-row" key={i.key}>
-                <button
-                  type="button"
-                  className="file-source"
-                  onClick={() => openItem(i)}
-                  title={"canvas" in i.target ? "Open canvas" : "Show in conversation"}
-                >
-                  <span className="file-kind-icon" data-kind={i.category}>
-                    <Icon size={19} />
-                  </span>
-                  <span>
-                    <strong>{i.name}</strong>
-                    <small>{location(i)}</small>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="file-star"
-                  aria-label={(stars.includes(i.key) ? "Unstar " : "Star ") + i.name}
-                  aria-pressed={stars.includes(i.key)}
-                  onClick={() => toggleStar(i.key)}
-                >
-                  <Star size={17} fill={stars.includes(i.key) ? "currentColor" : "none"} />
-                </button>
-              </div>
-            );
-          })}
-          {!canvasView && loading && <p role="status">Looking for files…</p>}
-          {(canvasView || !loading) && !visible.length && (
-            <p>{canvasView ? "No matching canvases." : "No matching files in recent messages."}</p>
+                      <MenuItem onClick={() => openItem(i)}>{canvas ? "Open canvas" : "Show in conversation"}</MenuItem>
+                      <MenuItem onClick={() => toggleStar(i.key)}>
+                        {stars.includes(i.key) ? "Remove from Starred" : "Add to Starred"}
+                      </MenuItem>
+                      <MenuItem onClick={() => setDetails(i)}>View file details</MenuItem>
+                      {canvas && (
+                        <MenuItem destructive onClick={() => changeDeleted(canvas, true)}>
+                          Move to Deleted
+                        </MenuItem>
+                      )}
+                    </Menu>
+                  </div>
+                );
+              })}
+              {!canvasView && loading && <p role="status">Looking for files…</p>}
+              {(canvasView || !loading) && !visible.length && (
+                <p>{canvasView ? "No matching canvases." : "No matching files in recent messages."}</p>
+              )}
+              {!canvasView && failures > 0 && (
+                <button onClick={() => refresh((n) => n + 1)}>Retry unavailable conversations ({failures})</button>
+              )}
+            </>
           )}
-          {!canvasView && failures > 0 && (
-            <button onClick={() => refresh((n) => n + 1)}>Retry unavailable conversations ({failures})</button>
+          {details && (
+            <Dialog
+              open
+              title="File details"
+              onOpenChange={(open) => {
+                if (!open) setDetails(null);
+              }}
+              actions={<Button onClick={() => setDetails(null)}>Done</Button>}
+            >
+              <strong>{details.name}</strong>
+              <p>
+                {details.category} · {location(details)}
+              </p>
+            </Dialog>
           )}
         </div>
       </main>
