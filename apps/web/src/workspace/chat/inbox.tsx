@@ -112,6 +112,7 @@ interface HistoryEntry {
   channel?: string;
   taskId?: string;
   agentsView?: boolean;
+  inboxOnly?: boolean;
   title?: string;
 }
 const vipId = (t: Session) => t.address + "#" + t.created_ms;
@@ -225,6 +226,14 @@ function ChatHome(props: Props) {
     return stored >= MIN_SIDEBAR_WIDTH && stored <= 720 ? stored : undefined;
   });
   const isDMList = page === "DMs";
+  const [dmClosed, setDMClosed] = useState(false);
+  const inboxOnly = !narrow && isDMList && dmClosed;
+  function closeDM() {
+    setDMClosed(true);
+    if (split) setSidebarCollapsed(false);
+    rememberVisit({ section: "DMs", inboxOnly: true });
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#factory-chat-sidebar input")?.focus());
+  }
   const sidebarMax = isDMList ? Math.max(MIN_SIDEBAR_WIDTH, Math.min(720, windowWidth - 460)) : MAX_SIDEBAR_WIDTH;
   const dmDefault = Math.min(546, Math.round(windowWidth * 0.36));
   const sidebarWidth = isDMList ? Math.min(dmWidth ?? savedWidth ?? dmDefault, sidebarMax) : (savedWidth ?? 249);
@@ -259,6 +268,7 @@ function ChatHome(props: Props) {
     setRestoredTask(at === undefined ? undefined : recent[at]?.taskId);
     findDM("");
     if (!narrow && split && next !== "Board") setSidebarCollapsed(false);
+    setDMClosed(at !== undefined && !!recent[at]?.inboxOnly);
     navigate(next);
     collapse(false);
     setFilter("");
@@ -422,6 +432,7 @@ function ChatHome(props: Props) {
       current?.section === entry.section &&
       current.session === entry.session &&
       current.channel === entry.channel &&
+      current.inboxOnly === entry.inboxOnly &&
       current.agentsView === entry.agentsView
     )
       return;
@@ -453,6 +464,7 @@ function ChatHome(props: Props) {
     if (entry.channel) channelNavigation.current?.reopen(entry.channel, entry.agentsView);
   }
   function enter(t: Session) {
+    setDMClosed(false);
     focusDraft(undefined);
     openUnread(t);
     const destination = board || mailbox || page === "Later" ? "Home" : page;
@@ -464,7 +476,7 @@ function ChatHome(props: Props) {
         title: t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
       });
     }
-    if (t.address !== selectedId)
+    if (inboxOnly || t.address !== selectedId)
       beginOpen(
         props.connection,
         t.address + "#" + t.created_ms,
@@ -552,7 +564,9 @@ function ChatHome(props: Props) {
             event.dataTransfer.effectAllowed = "move";
           }}
           title={title + " · " + activity(t)}
-          aria-current={!board && !mailbox && !teamsVisible && selected?.t.address === t.address ? "page" : undefined}
+          aria-current={
+            !inboxOnly && !board && !mailbox && !teamsVisible && selected?.t.address === t.address ? "page" : undefined
+          }
           onClick={() => {
             enter(t);
           }}
@@ -1436,7 +1450,13 @@ function ChatHome(props: Props) {
               enter(session);
             }}
           />
-        ) : setup ? null : selected ? (
+        ) : setup ? null : inboxOnly ? (
+          <div className="inbox-empty dm-closed-pane" role="region" aria-label="Select a direct message">
+            <span className="dm-closed-bubble" aria-hidden="true">
+              <i />
+            </span>
+          </div>
+        ) : selected ? (
           <OpenChat
             key={selected.t.address + ":" + selected.t.created_ms}
             {...selected}
@@ -1457,6 +1477,7 @@ function ChatHome(props: Props) {
               )
             }
             connection={props.connection}
+            closeDM={!narrow && isDMList ? closeDM : undefined}
             back={narrow ? props.back : undefined}
             select={(face) => change((old) => ({ ...old, [selected.t.address]: face }))}
             terminal={() => {
@@ -1658,6 +1679,7 @@ function ChatHome(props: Props) {
 }
 
 function OpenChat({
+  closeDM,
   onDraftOpen,
   savedTarget,
   favorite,
@@ -1670,6 +1692,7 @@ function OpenChat({
   back,
   terminal,
 }: {
+  closeDM: (() => void) | undefined;
   onDraftOpen: (() => void) | undefined;
   savedTarget: ChatTarget | undefined;
   favorite: boolean;
@@ -1783,6 +1806,11 @@ function OpenChat({
         <button type="button" aria-label="Open raw terminal" title="Open raw terminal" onClick={terminal}>
           <SquareTerminal size={19} />
         </button>
+        {closeDM && (
+          <button type="button" aria-label="Close conversation" title="Close conversation" onClick={closeDM}>
+            <X size={18} />
+          </button>
+        )}
       </header>
       {!back && (
         <div className="channel-bar dm-tabs">
