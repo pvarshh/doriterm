@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
+import { EvidencePanel } from "./evidence-panel.tsx";
 import { teamRPC, runnerHost } from "./runner.ts";
 import { Avatar, type Persona } from "./persona.tsx";
 import type { Session } from "../model.ts";
@@ -1136,6 +1137,15 @@ export function Teams({
             <div className="channel-reading" data-handoffs={Boolean(team && map && count)}>
               {team && map && (
                 <div className="handoff-scroll" role="region" aria-label="Handoff graph">
+                  <EvidencePanel
+                    key={key}
+                    connection={connection}
+                    team={key}
+                    hosts={members
+                      .map((m) => machineOf(m.t.address))
+                      .filter(Boolean)
+                      .join(",")}
+                  />
                   {requests.length > 1 && (
                     <label className="handoff-request">
                       Request
