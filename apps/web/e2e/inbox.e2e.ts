@@ -241,6 +241,10 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await page.getByRole("button", { name: "To-dos", exact: true }).click();
     await page.keyboard.press("Meta+BracketLeft");
     await expect(page.getByRole("button", { name: "Agents", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Meta+BracketRight");
+    await expect(page.getByRole("heading", { name: "Task board", exact: true })).toBeVisible();
+    await page.keyboard.press("Meta+BracketLeft");
+    await expect(page.getByRole("button", { name: "Agents", exact: true })).toHaveAttribute("aria-pressed", "true");
     const nodes = page.locator(".participants button");
     await expect(nodes).toHaveCount(2);
     await expect(page.getByLabel("Message team")).toBeEnabled({ timeout: 3000 });

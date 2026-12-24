@@ -132,6 +132,10 @@ export function useKeymapDispatcher(): void {
       // included, the keymap keeps the chord.
       const where = { inBrowserPane: inBrowserPane(event.target), editing: inTextField(event.target) };
       if (browserKeyAt(trigger, currentPlatform(), where) !== null) return;
+      // Factory history owns these two keys while its desktop chat shell is mounted.
+      // Opening a raw terminal unmounts that shell and restores the regular agent bindings.
+      if ((trigger === "super+[" || trigger === "super+]") && document.querySelector("[data-chat-history-keys]"))
+        return;
       const id = keymap.get(trigger);
       if (id === undefined) return;
       const action = actionFor(id);

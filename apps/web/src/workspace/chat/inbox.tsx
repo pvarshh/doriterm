@@ -476,6 +476,7 @@ function ChatHome(props: Props) {
         className="inbox workspace-shell"
         data-scheme={dark ? "dark" : "light"}
         data-folded={split && !narrow}
+        data-chat-history-keys={narrow ? undefined : true}
         data-section={page}
         data-small={narrow}
       >
