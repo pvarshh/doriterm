@@ -1,7 +1,7 @@
 import type { HcConnection } from "@doriface/client";
-import { FileText, Files, Image, Search } from "lucide-react";
+import { FileText, Files, Image, Search, Film, File } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
-import { fileName } from "../../viewer/viewer-kind.ts";
+import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { Session } from "../model.ts";
 import { historyKey } from "./dm-preview.ts";
 import { readHistory } from "./phone-chat.tsx";
@@ -9,7 +9,16 @@ import { linkedFiles } from "./shared-files.tsx";
 import type { UnreadMark } from "./workspace.tsx";
 
 type Chat = { t: Session; title: string };
-type Item = { key: string; name: string; target: UnreadMark; image: boolean };
+const icons = { "All files": Files, Documents: FileText, Images: Image, Videos: Film, Other: File };
+type Category = Exclude<keyof typeof icons, "All files">;
+type Item = { key: string; name: string; target: UnreadMark; category: Category };
+function category(path: string): Category {
+  const name = path.replace(/:\d+(?::\d+)?$/, "");
+  if (viewerKind(name) === "image") return "Images";
+  if (/\.(mp4|m4v|mov|webm|mkv|avi|mpeg|mpg)$/i.test(name)) return "Videos";
+  if (/\.(pdf|txt|md|rtf|docx?|odt|xlsx?|csv|tsv|pptx?|ods|odp)$/i.test(name)) return "Documents";
+  return "Other";
+}
 
 export default function WorkspaceFiles({
   connection,
@@ -20,7 +29,9 @@ export default function WorkspaceFiles({
   chats: readonly Chat[];
   onOpen: (id: string, target: UnreadMark) => void;
 }) {
-  const [filter, setFilter] = useState("All files");
+  const [filter, setFilter] = useState<keyof typeof icons>("All files");
+  const [sender, setSender] = useState<"all" | "user" | "assistant">("all");
+  const [sort, setSort] = useState("Newest first");
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,18 +60,23 @@ export default function WorkspaceFiles({
             continue;
           }
           const session = t.address + "#" + t.created_ms;
-          const batch: Item[] = linkedFiles(page.messages, t.cwd ?? "").map(([path, m]) => ({
-            key: JSON.stringify([session, path]),
-            name: fileName(path),
-            image: /\.(?:avif|gif|jpe?g|png|webp)$/i.test(path),
-            target: { session, time: m.time, role: m.role },
-          }));
+          const batch: Item[] = (["assistant", "user"] as const).flatMap((role) =>
+            linkedFiles(
+              page.messages.filter((m) => m.role === role),
+              t.cwd ?? "",
+            ).map(([path, m]) => ({
+              key: JSON.stringify([session, path]),
+              name: fileName(path),
+              category: category(path),
+              target: { session, time: m.time, role },
+            })),
+          );
           for (const m of page.messages)
             for (const [i, img] of (m.images ?? []).entries()) {
               batch.push({
                 key: JSON.stringify([session, m.time, img.part]),
                 name: "Image " + (i + 1),
-                image: true,
+                category: "Images",
                 target: { session, time: m.time, role: m.role },
               });
             }
@@ -77,20 +93,27 @@ export default function WorkspaceFiles({
     };
   }, [connection, roster, revision]);
   const titles = new Map(chats.map(({ t, title }) => [t.address + "#" + t.created_ms, title]));
-  const visible = items
+  const matches = items
     .filter(
       (i) =>
         titles.has(i.target.session) &&
-        (filter === "All files" || (filter === "Images") === i.image) &&
+        (filter === "All files" || filter === i.category) &&
+        (sender === "all" || i.target.role === sender) &&
         (i.name + " " + titles.get(i.target.session)).toLowerCase().includes(query.trim().toLowerCase()),
     )
     .toSorted((a, b) => b.target.time.localeCompare(a.target.time));
+  const visible = [...new Map(matches.toReversed().map((item) => [item.key, item])).values()].toSorted((a, b) => {
+    if (sort === "Name A–Z") return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+    return sort === "Oldest first"
+      ? a.target.time.localeCompare(b.target.time)
+      : b.target.time.localeCompare(a.target.time);
+  });
   return (
     <>
       <aside className="workspace-file-nav" aria-label="File types">
         <h1>Files</h1>
-        {(["All files", "Documents", "Images"] as const).map((f, i) => {
-          const Icon = [Files, FileText, Image][i] ?? Files;
+        {(Object.keys(icons) as (keyof typeof icons)[]).map((f) => {
+          const Icon = icons[f];
           return (
             <button type="button" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
               <Icon size={17} />
@@ -113,16 +136,40 @@ export default function WorkspaceFiles({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <h3>Shared in recent messages</h3>
-          {visible.map((i) => (
-            <button key={i.key} onClick={() => onOpen(i.target.session, i.target)} title="Show in conversation">
-              {i.image ? <Image size={21} /> : <FileText size={21} />}
-              <span>
-                <strong>{i.name}</strong>
-                <small>{titles.get(i.target.session)}</small>
-              </span>
-            </button>
-          ))}
+          <div className="file-controls">
+            <div role="group" aria-label="Shared by">
+              {(
+                [
+                  ["all", "All"],
+                  ["user", "Shared by you"],
+                  ["assistant", "Shared with you"],
+                ] as const
+              ).map(([role, label]) => (
+                <button type="button" key={role} aria-pressed={sender === role} onClick={() => setSender(role)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <select aria-label="Sort files" value={sort} onChange={(e) => setSort(e.target.value)}>
+              {["Newest first", "Oldest first", "Name A–Z"].map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+          {visible.map((i) => {
+            const Icon = icons[i.category];
+            return (
+              <button key={i.key} onClick={() => onOpen(i.target.session, i.target)} title="Show in conversation">
+                <span className="file-kind-icon" data-kind={i.category}>
+                  <Icon size={19} />
+                </span>
+                <span>
+                  <strong>{i.name}</strong>
+                  <small>{titles.get(i.target.session)}</small>
+                </span>
+              </button>
+            );
+          })}
           {loading && <p role="status">Looking for files…</p>}
           {!loading && !visible.length && <p>No matching files in recent messages.</p>}
           {failures > 0 && (

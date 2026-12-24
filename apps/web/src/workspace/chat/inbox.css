@@ -5036,3 +5036,50 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .workspace-file-list p {
   color: var(--muted);
 }
+
+.workspace-file-list .file-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 8px;
+}
+.file-controls > div {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.file-controls button,
+.file-controls select {
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: var(--base);
+  color: var(--foreground);
+  font-size: 13px;
+  padding: 3px 8px;
+}
+.file-controls button[aria-pressed="true"] {
+  background: #24516c;
+  color: white;
+}
+.file-controls select {
+  margin-inline-start: auto;
+}
+.workspace-file-list .file-kind-icon {
+  display: grid;
+  flex: 0 0 32px;
+  height: 36px;
+  place-items: center;
+  border-radius: 5px;
+  background: #4b5465;
+  color: white;
+}
+.file-kind-icon[data-kind="Images"] {
+  background: #784f9a;
+}
+.file-kind-icon[data-kind="Videos"] {
+  background: #216952;
+}
+.file-kind-icon[data-kind="Documents"] {
+  background: #285c99;
+}
