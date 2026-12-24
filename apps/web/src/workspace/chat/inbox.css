@@ -4135,7 +4135,8 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 }
 
 .handoff-request {
-  display: flex;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding: 6px 16px;
