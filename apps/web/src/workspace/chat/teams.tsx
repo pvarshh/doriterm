@@ -269,9 +269,6 @@ export function Teams({
   }, [members]);
   const offline = unreachable === stream;
   const run = view?.key === stream ? view?.data : undefined;
-  const graphNames = past
-    ? [...new Set(run?.entries.flatMap((e) => [e.from, e.to]).filter((n) => n !== "You" && n !== "Team"))]
-    : names;
   const active = posting || run?.active;
   const phase =
     !map && run?.active && Object.values(run.pending).includes("Captain")
@@ -327,6 +324,22 @@ export function Teams({
   }, [visible, key, editing, target, !!team]);
   const graphStart = requests[requestIndex]?.index ?? 0;
   const graphEnd = requests[requestIndex + 1]?.index ?? run?.entries.length ?? 0;
+  const graphEntries = map ? (run?.entries.slice(graphStart, graphEnd) ?? []) : [];
+  const participating = new Set(
+    graphEntries.flatMap((line) => [line.from, line.to]).filter((n) => n !== "You" && n !== "Team"),
+  );
+  const graphMembers = members.flatMap((member, i) => {
+    const name = names[i] ?? member.title;
+    if (
+      members.length > 6 &&
+      participating.size &&
+      !participating.has(name) &&
+      !(graphEnd === run?.entries.length && run?.pending[member.t.address])
+    )
+      return [];
+    return [{ ...member, name }];
+  });
+  const graphNames = past ? [...participating] : graphMembers.map((m) => m.name);
   const [handoffChoice, chooseHandoffs] = useState<{ channel: string; mode: string }>();
   const mode = handoffChoice?.channel === key ? handoffChoice.mode : "auto";
   const concurrent = activeTeamSize(run, requestIndex === Math.max(0, requests.length - 1));
@@ -1184,7 +1197,7 @@ export function Teams({
                       </div>
                       <div className="participants">
                         {past && graphNames.map((n) => <strong key={n}>{n}</strong>)}
-                        {members.map(({ t, title, status }, i) => (
+                        {graphMembers.map(({ t, title, status, face }) => (
                           <button
                             key={t.address}
                             type="button"
@@ -1195,16 +1208,17 @@ export function Teams({
                               open(t);
                             }}
                           >
-                            {members[i] && <Avatar face={members[i].face} size={35} />}
+                            <Avatar face={face} size={35} />
                             <strong>{title}</strong>
                             {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
                           </button>
                         ))}
                       </div>
-                      {run?.entries.map((line, i) => {
+                      {graphEntries.map((line, offset) => {
+                        const i = graphStart + offset;
                         const a = graphNames.indexOf(line.from),
                           b = graphNames.indexOf(line.to);
-                        if (a < 0 || b < 0 || a === b || i < graphStart || i >= graphEnd) return null;
+                        if (a < 0 || b < 0 || a === b) return null;
                         const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
                           width = (100 * Math.abs(a - b)) / graphNames.length;
                         const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
@@ -1216,7 +1230,7 @@ export function Teams({
                             data-back={a > b}
                             aria-pressed={focus === i}
                             aria-label={label + " from " + line.from + " to " + line.to}
-                            style={{ marginLeft: left + "%", width: width + "%", color: members[a]?.face.color }}
+                            style={{ marginLeft: left + "%", width: width + "%", color: graphMembers[a]?.face.color }}
                             onClick={() => jump(i)}
                           >
                             <span>{label}</span>
