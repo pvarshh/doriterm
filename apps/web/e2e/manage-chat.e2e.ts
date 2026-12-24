@@ -20,13 +20,14 @@ for (const phone of [false, true])
         await page.getByLabel("Name", { exact: true }).fill("Atlas");
         await page.getByRole("button", { name: "Rename", exact: true }).click();
         await page.locator(".thread-link").filter({ hasText: "Atlas" }).click();
-        await expect(page.getByRole("button", { name: "Manage agent Atlas", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Conversation details for Atlas", exact: true })).toBeVisible();
         const title = page.locator(".agent-name-menu > span");
         expect(await title.evaluate((el) => el.clientWidth >= el.scrollWidth)).toBe(true);
         if (!phone) {
           const row = page.locator(".thread-link").filter({ hasText: "Atlas" });
           const before = await row.locator("strong").boundingBox();
-          await page.getByRole("button", { name: "Star conversation" }).click();
+          await page.getByRole("button", { name: "Move conversation" }).click();
+          await page.getByRole("menuitemcheckbox", { name: "Starred" }).click();
           await expect(row.locator(".pinned-agent")).toBeVisible();
           expect((await row.locator("strong").boundingBox())?.x).toBe(before?.x);
           const starred = page.getByRole("region", { name: "Starred conversations" });
@@ -36,8 +37,18 @@ for (const phone of [false, true])
           await starred.getByRole("button", { name: "Starred", exact: true }).click();
           await expect(starred.locator(".thread-link")).toHaveCount(0);
           await starred.getByRole("button", { name: "Starred", exact: true }).click();
-          await page.getByRole("button", { name: "Star conversation" }).click();
-          await conversations.locator(".thread-link").dragTo(starred);
+          await page.getByRole("button", { name: "Move conversation" }).click();
+          await page.getByRole("menuitemcheckbox", { name: "Starred" }).click();
+          const picker = page.getByRole("button", { name: "Move conversation" });
+          await picker.click();
+          await page.getByRole("menuitem", { name: "Create your first section" }).click();
+          await page.getByLabel("Section name").fill("Release");
+          await page.getByRole("button", { name: "Create", exact: true }).click();
+          const section = page.getByRole("region", { name: "Release", exact: true });
+          await expect(section.locator(".thread-link")).toHaveText(/Atlas/);
+          await expect(conversations.locator(".thread-link")).toHaveCount(0);
+          await section.locator(".thread-link").dragTo(starred);
+          await expect(section.locator(".thread-link")).toHaveCount(0);
           await expect(starred.locator(".thread-link")).toHaveText(/Atlas/);
           await page.reload();
           await expect(starred.locator(".thread-link")).toHaveText(/Atlas/);
