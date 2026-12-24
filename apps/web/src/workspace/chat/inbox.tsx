@@ -39,6 +39,7 @@ import {
 } from "@doriface/ui";
 import {
   Files,
+  Shapes,
   Hash,
   House,
   Clock,
@@ -172,7 +173,9 @@ function ChatHome(props: Props) {
   const sectionKey = "factory.desktop.section." + props.connection.hello.core.id;
   const [page, navigate] = useState(() => {
     const saved = narrow ? null : guardedLocalStorage().getItem(sectionKey);
-    return saved && ["DMs", "Activity", "Later", "Board", "Files", "Drafts & sent"].includes(saved) ? saved : "Home";
+    return saved && ["DMs", "Activity", "Later", "Board", "Files", "Agents & tools", "Drafts & sent"].includes(saved)
+      ? saved
+      : "Home";
   });
   useEffect(() => {
     if (!narrow) guardedLocalStorage().setItem(sectionKey, page);
@@ -274,6 +277,8 @@ function ChatHome(props: Props) {
       window.removeEventListener("pagehide", persist);
     };
   }, [dmWidth]);
+  const directory = !narrow && page === "Agents & tools";
+  const [agentQuery, searchAgents] = useState("");
   const board = page === "Board";
   const mailbox = !narrow && page === "Drafts & sent";
   const [teamsVisible, showTeams] = useState(false);
@@ -286,10 +291,7 @@ function ChatHome(props: Props) {
       menu(true);
       return;
     }
-    if (next === "Agents & tools") {
-      menu(true);
-      return;
-    }
+    searchAgents("");
     if (at !== undefined) move(at);
     else rememberVisit({ section: next });
     setRemovedBookmark(undefined);
@@ -439,6 +441,11 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+  const directoryChats = directory
+    ? chats.filter(({ title, face }) =>
+        (title + " " + face.name).toLowerCase().includes(agentQuery.trim().toLowerCase()),
+      )
+    : [];
   const destinationQuery = jump ?? (newChat && !pickProject ? recipient : null);
   const candidates =
     destinationQuery === null
@@ -553,7 +560,7 @@ function ChatHome(props: Props) {
     setDMClosed(false);
     focusDraft(undefined);
     openUnread(t);
-    const destination = board || mailbox || page === "Later" ? "Home" : page;
+    const destination = directory ? "DMs" : board || mailbox || page === "Later" ? "Home" : page;
     navigate(destination);
     if (agentKind(t) === "codex") {
       rememberVisit({
@@ -804,6 +811,9 @@ function ChatHome(props: Props) {
       <MenuItem icon={<House />} onClick={() => visit("Home")}>
         Workspace home
       </MenuItem>
+      <MenuItem icon={<Ellipsis />} onClick={() => menu(true)}>
+        More workspace options
+      </MenuItem>
       <MenuItem icon={<Smartphone />} onClick={props.connect}>
         Add device
       </MenuItem>
@@ -835,10 +845,15 @@ function ChatHome(props: Props) {
             ? ([
                 ["Files", Files],
                 ["Board", CircleCheck],
+                ["Agents & tools", Shapes],
               ] as const)
             : []),
-          ["More", Ellipsis],
-          ...(narrow ? ([["Search", Search]] as const) : []),
+          ...(narrow
+            ? ([
+                ["More", Ellipsis],
+                ["Search", Search],
+              ] as const)
+            : []),
         ] as const
       ).map(([label, Icon]) => (
         <button
@@ -1295,7 +1310,7 @@ function ChatHome(props: Props) {
             </details>
           )}
         </Dialog>
-        {(page !== "Files" || narrow) && (!narrow || (!board && !selected)) && (
+        {!directory && (page !== "Files" || narrow) && (!narrow || (!board && !selected)) && (
           <aside
             id="factory-chat-sidebar"
             aria-label="Chats"
@@ -1671,6 +1686,62 @@ function ChatHome(props: Props) {
                 )}
               </div>
             )}
+          </main>
+        ) : directory ? (
+          <main className="agent-directory">
+            <header>
+              <h1>Agents &amp; tools</h1>
+              <button
+                type="button"
+                disabled={props.disabled}
+                onClick={() => {
+                  newMessage();
+                  setPickProject(true);
+                }}
+              >
+                <Plus size={16} /> New agent
+              </button>
+            </header>
+            <section>
+              <h2>Workspace agents</h2>
+              <label>
+                <Search size={16} />
+                <input
+                  type="search"
+                  aria-label="Find an agent"
+                  placeholder="Find an agent"
+                  value={agentQuery}
+                  onChange={(event) => searchAgents(event.target.value)}
+                />
+              </label>
+              <ul>
+                {directoryChats.map(({ t, title, face }) => (
+                  <li key={t.address}>
+                    <button type="button" onClick={() => enter(t)}>
+                      <Avatar face={face} size={36} />
+                      <span>
+                        <strong>{title}</strong>
+                        <small>
+                          {face.name} · {activity(t)}
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {directoryChats.length === 0 && (
+                <p role="status">{agentQuery ? "No matching agents" : "No agents yet"}</p>
+              )}
+              <h2>Tools</h2>
+              <button type="button" onClick={() => visit("Board")}>
+                <CircleCheck size={18} />
+                Task board
+              </button>
+              <button type="button" onClick={() => setTools(true)}>
+                <SquareTerminal size={18} />
+                Advanced workspace
+              </button>
+            </section>
           </main>
         ) : page === "Files" && !narrow ? (
           <Suspense fallback={<p role="status">Opening files…</p>}>
