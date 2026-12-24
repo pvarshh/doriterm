@@ -69,6 +69,29 @@ if not matches and pid.isdigit() and int(pid)>1 and sys.platform == 'darwin':
     codex = [r[0] for r in processes if len(r)==3 and r[0] in family and Path(r[2]).name=='codex']
     if len(codex)==1:
         files = subprocess.run(['/usr/sbin/lsof','-nP','-Ffan','-p',codex[0]],capture_output=True,text=True)
+        # A resumed chat can predate this terminal and may have no open rollout
+        # until the next turn. Resolve only an explicit UUID on the owning CLI.
+        argv = subprocess.run(['/bin/ps','-ww','-o','command=','-p',codex[0]],capture_output=True,text=True).stdout.strip()
+        resume = re.fullmatch(r'(?:.*/)?codex resume ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})', argv)
+        if resume:
+            ident = resume[1]
+            for root in [home/'.codex', *(home/'.local/state/dori-continuity').glob('home-*')]:
+                sessions = (root/'sessions').resolve()
+                if home not in sessions.parents:
+                    continue
+                for rollout in sessions.glob('*/*/*/rollout-*-' + ident + '.jsonl'):
+                    f = rollout.resolve()
+                    if sessions not in f.parents:
+                        continue
+                    try:
+                        with f.open('rb') as stream:
+                            first = json.loads(stream.readline())
+                        meta = first['payload']
+                        if (first.get('type') == 'session_meta' and meta.get('id') == ident and
+                            meta.get('source') == 'cli' and not meta.get('parent_thread_id') and meta.get('cwd') == cwd):
+                            matches.add(f)
+                    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                        continue
         writable = False
         for name in files.stdout.splitlines():
             if name.startswith('f'):
