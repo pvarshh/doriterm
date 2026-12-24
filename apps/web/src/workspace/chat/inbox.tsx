@@ -56,7 +56,7 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { useSoftKeyboard } from "../../terminal/keyboard-inset.ts";
 import { useDictation } from "../../voice/use-dictation.ts";
 import { agentKind } from "../agent-kind.ts";
@@ -553,6 +553,53 @@ function ChatHome(props: Props) {
   const remaining = vipUnread.length ? shown.filter((chat) => !vipUnread.includes(chat)) : shown;
   const pinned = groupStars ? remaining.filter(({ t }) => starred.includes(t.address)) : [];
   const mainChats = groupStars ? remaining.filter(({ t }) => !starred.includes(t.address)) : shown;
+  // Fetch only sidebar snippets, one at a time, after giving the selected DM priority.
+  const previewRows = page === "DMs" && !narrow ? shown.slice(0, 16).filter(({ t }) => !t.offline) : [];
+  const previewVersion = (t: Session) => JSON.stringify([historyKey(t), t.turn, t.status_ms]);
+  const roster = JSON.stringify(previewRows.map(({ t }) => previewVersion(t)).toSorted());
+  const attempted = useRef(new Set<string>());
+  const pendingRows = useEffectEvent(() => previewRows.map(({ t }) => t));
+  useEffect(() => {
+    let cancelled = false;
+    const rows = pendingRows();
+    const versions = new Set(rows.map(previewVersion));
+    for (const key of attempted.current) if (!versions.has(key)) attempted.current.delete(key);
+    async function fill() {
+      for (const t of rows) {
+        if (cancelled || document.hidden) break;
+        const version = previewVersion(t);
+        if (attempted.current.has(version)) continue;
+        attempted.current.add(version);
+        try {
+          const { readDMPreview } = await import("./phone-chat.tsx");
+          if (cancelled) {
+            attempted.current.delete(version);
+            break;
+          }
+          await readDMPreview(props.connection, t);
+        } catch {
+          attempted.current.delete(version);
+        }
+      }
+    }
+    let running = false;
+    const start = async () => {
+      if (running || document.hidden || cancelled) return;
+      running = true;
+      try {
+        await fill();
+      } finally {
+        running = false;
+      }
+    };
+    const timer = window.setTimeout(start, 500);
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", start);
+    };
+  }, [roster, props.connection]);
   const warmTimer = useRef(0);
   const warmTicket = useRef(0);
   function cancelWarm() {

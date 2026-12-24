@@ -1,3 +1,4 @@
+import { latestMessage } from "./conversation.ts";
 import { dmPreviews, historyKey } from "./dm-preview.ts";
 import { Menu, MenuItem } from "@doriface/ui";
 import { useMailbox, writeMail } from "./mailbox.ts";
@@ -57,6 +58,27 @@ interface Props {
 type HistoryPage = { before?: string | undefined; version: string; messages: readonly Message[] };
 const histories = new WeakMap<HcConnection, Map<string, HistoryPage>>();
 const reads = new WeakMap<HcConnection, Map<string, Promise<HistoryPage | null>>>();
+function recordPreview(connection: HcConnection, key: string, last: Message | undefined) {
+  const text = last
+    ? teamText(last.text)
+        .trim()
+        .slice(0, 2048)
+        .replace(/\[([^\]]+)\]\((?:https?:\/\/)[^\s)]+\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\s+/g, " ")
+        .slice(0, 320) || "Image"
+    : "";
+  dmPreviews(connection).set(key, last?.role === "user" ? "You: " + text : text, last ? Date.parse(last.time) || 0 : 0);
+}
+
+export async function readDMPreview(connection: HcConnection, terminal: Session) {
+  const key = historyKey(terminal);
+  const store = dmPreviews(connection);
+  const previous = store.snapshot().get(key);
+  const last = await latestMessage(connection, terminal);
+  if (last && store.snapshot().get(key) === previous) recordPreview(connection, key, last);
+}
+
 export function readHistory(connection: HcConnection, terminal: Session): Promise<HistoryPage | null> {
   const key = historyKey(terminal);
   const pending = reads.get(connection) ?? new Map<string, Promise<HistoryPage | null>>();
@@ -73,20 +95,7 @@ export function readHistory(connection: HcConnection, terminal: Session): Promis
       if (!chatApp && !data.messages.length) return null;
       if (chatApp) {
         const last = data.messages.findLast((message) => message.text.trim() || message.images?.length);
-        const text = last
-          ? teamText(last.text)
-              .trim()
-              .slice(0, 2048)
-              .replace(/\[([^\]]+)\]\((?:https?:\/\/)[^\s)]+\)/g, "$1")
-              .replace(/\*\*([^*]+)\*\*/g, "$1")
-              .replace(/\s+/g, " ")
-              .slice(0, 320) || "Image"
-          : "";
-        dmPreviews(connection).set(
-          key,
-          last?.role === "user" ? "You: " + text : text,
-          last ? Date.parse(last.time) || 0 : 0,
-        );
+        recordPreview(connection, key, last);
       }
       pages.delete(key);
       pages.set(key, data);

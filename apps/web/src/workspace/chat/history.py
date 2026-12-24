@@ -199,6 +199,7 @@ def visible_reply(value):
         sections.append(quoted + '\n\n' + answer['answer'])
     return '\n\n'.join(sections)
 
+preview_only = sys.argv[10:11] == ['preview']
 messages = []
 with path.open('rb') as stream:
     start = max(0, end - 12 * 1024 * 1024)
@@ -257,6 +258,9 @@ with path.open('rb') as stream:
             item = {'role':role, 'text':text[:48000], 'time':row.get('timestamp','')}
             if images:
                 item['images'] = images
+            if preview_only:
+                messages.clear()
+                item['text'] = item['text'][:2048]
             messages.append((offset,item))
 if image_time:
     print('null')

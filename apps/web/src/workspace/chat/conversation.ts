@@ -51,6 +51,11 @@ export async function transcript(connection: HcConnection, terminal: Session, kn
   return snapshot.parse(await readRollout(connection, terminal, known, marker));
 }
 
+export async function latestMessage(connection: HcConnection, terminal: Session) {
+  const result = snapshot.parse(await readRollout(connection, terminal, "", "", ["", "", "", "preview"]));
+  return result && "messages" in result ? result.messages.at(-1) : undefined;
+}
+
 export async function earlierTranscript(connection: HcConnection, terminal: Session, before: string) {
   const result = snapshot.parse(await readRollout(connection, terminal, "", "", ["", "", before]));
   if (!result || "unchanged" in result) throw Error("Earlier messages unavailable");
