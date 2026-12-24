@@ -273,19 +273,20 @@ export default function PhoneChat(props: Props) {
           : viewed.newer.slice(0, -1)
         : [];
       let page = await earlierTranscript(connection, terminal, cursor);
-      while (
-        search &&
-        ticket === request.current &&
-        !page.messages.some((m) => teamText(m.text).toLowerCase().includes(search))
-      ) {
-        if (!page.before) {
-          setSearchedToStart(true);
-          return;
+      if (search) {
+        while (
+          ticket === request.current &&
+          !page.messages.some((m) => teamText(m.text).toLowerCase().includes(search))
+        ) {
+          if (!page.before) {
+            setSearchedToStart(true);
+            return;
+          }
+          newer.push(cursor);
+          cursor = page.before;
+          // oxlint-disable-next-line no-await-in-loop -- Each response supplies the cursor for the next page.
+          page = await earlierTranscript(connection, terminal, cursor);
         }
-        newer.push(cursor);
-        cursor = page.before;
-        // oxlint-disable-next-line no-await-in-loop -- Each response supplies the cursor for the next page.
-        page = await earlierTranscript(connection, terminal, cursor);
       }
       if (ticket !== request.current) return;
       follow.current = false;
