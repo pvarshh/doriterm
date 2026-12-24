@@ -13,6 +13,7 @@ import { Avatar, theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
 import {
   ArrowDown,
+  CornerDownRight,
   ChevronDown,
   SendHorizontal,
   Upload,
@@ -561,7 +562,11 @@ export default function PhoneChat(props: Props) {
                     setAway(!follow.current);
                   }}
                 >
-                  <div ref={stack} className="chat-stack">
+                  <div
+                    ref={stack}
+                    className="chat-stack"
+                    data-empty-intro={(showIntro && !messages.length) || undefined}
+                  >
                     {target && missing && <p role="status">This message is outside the recent conversation history.</p>}
                     {query && resolved && (
                       <p role="status" className="dm-match-count">
@@ -624,8 +629,10 @@ export default function PhoneChat(props: Props) {
                     ) : null}
                     {showIntro && (
                       <div className="dm-history-intro">
-                        <Avatar face={face} size={56} />
-                        <h3>{face.name}</h3>
+                        <h3>
+                          <Avatar face={face} size={messages.length ? 56 : 96} />
+                          {face.name}
+                        </h3>
                         <p>
                           This is the beginning of your direct message history with <strong>{face.name}</strong>.
                         </p>
@@ -641,6 +648,7 @@ export default function PhoneChat(props: Props) {
                                   field.current?.focus();
                                 }}
                               >
+                                <CornerDownRight size={14} aria-hidden />
                                 {label}
                               </button>
                             ))}

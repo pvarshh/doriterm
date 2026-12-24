@@ -5892,6 +5892,9 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   color: var(--foreground);
 }
 .dm-history-intro h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 12px 0 6px;
   font-size: 22px;
   font-weight: 700;
@@ -5902,16 +5905,30 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 }
 .dm-intro-prompts {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  max-width: 600px;
   gap: 6px;
   margin-top: 16px;
 }
 .dm-intro-prompts button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
   padding: 6px 12px;
   border: 1px solid var(--edge);
-  border-radius: 16px;
+  border-radius: 6px;
   font-size: 13px;
 }
 .dm-intro-prompts button:hover {
   background: var(--hover);
+}
+
+.workspace-shell .chat-stack[data-empty-intro] {
+  min-height: 100%;
+  box-sizing: border-box;
+}
+.chat-stack[data-empty-intro] .dm-history-intro {
+  margin-top: auto;
+  padding-bottom: 0;
 }
