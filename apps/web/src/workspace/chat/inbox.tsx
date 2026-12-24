@@ -279,6 +279,12 @@ function ChatHome(props: Props) {
   }, [dmWidth]);
   const directory = !narrow && page === "Agents & tools";
   const [agentQuery, searchAgents] = useState("");
+  const [profileId, showProfile] = useState("");
+  const profileTrigger = useRef<HTMLButtonElement | null>(null);
+  function closeProfile() {
+    showProfile("");
+    profileTrigger.current?.focus();
+  }
   const [agentScope, setAgentScope] = useState("All agents");
   const board = page === "Board";
   const mailbox = !narrow && page === "Drafts & sent";
@@ -293,6 +299,7 @@ function ChatHome(props: Props) {
       return;
     }
     searchAgents("");
+    showProfile("");
     setAgentScope("All agents");
     if (at !== undefined) move(at);
     else rememberVisit({ section: next });
@@ -443,6 +450,7 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+  const profile = directory && profileId ? chats.find(({ t }) => vipId(t) === profileId) : undefined;
   const directoryChats = directory
     ? chats.filter(({ title, face, t }) => {
         if (agentScope === "Starred" && !starred.includes(t.address)) return false;
@@ -1729,65 +1737,162 @@ function ChatHome(props: Props) {
               <h2>
                 <span>Workspace agents</span>
               </h2>
-              <div className="directory-results">
-                <label>
-                  <Search size={16} />
-                  <input
-                    type="search"
-                    aria-label="Search agents"
-                    placeholder="Search agents"
-                    value={agentQuery}
-                    onChange={(event) => searchAgents(event.target.value)}
-                  />
-                </label>
-                <Menu
-                  modal={false}
-                  trigger={
-                    <button type="button" className="directory-filter" aria-label={"Filter agents: " + agentScope}>
-                      {agentScope}
-                      <ChevronDown size={14} />
-                    </button>
-                  }
-                >
-                  <MenuRadioGroup label="Filter agents" value={agentScope} onValueChange={setAgentScope}>
-                    {["All agents", "Working", "Needs attention", "Starred"].map((scope) => (
-                      <MenuRadioItem key={scope} value={scope}>
-                        {scope}
-                      </MenuRadioItem>
+              <div className="directory-body" data-profile={!!profile}>
+                <div className="directory-results">
+                  <label>
+                    <Search size={16} />
+                    <input
+                      type="search"
+                      aria-label="Search agents"
+                      placeholder="Search agents"
+                      value={agentQuery}
+                      onChange={(event) => searchAgents(event.target.value)}
+                    />
+                  </label>
+                  <Menu
+                    modal={false}
+                    trigger={
+                      <button type="button" className="directory-filter" aria-label={"Filter agents: " + agentScope}>
+                        {agentScope}
+                        <ChevronDown size={14} />
+                      </button>
+                    }
+                  >
+                    <MenuRadioGroup label="Filter agents" value={agentScope} onValueChange={setAgentScope}>
+                      {["All agents", "Working", "Needs attention", "Starred"].map((scope) => (
+                        <MenuRadioItem key={scope} value={scope}>
+                          {scope}
+                        </MenuRadioItem>
+                      ))}
+                    </MenuRadioGroup>
+                  </Menu>
+                  <ul aria-label="Workspace agents">
+                    {directoryChats.map(({ t, title, face }) => (
+                      <li key={t.address}>
+                        <button type="button" onClick={() => enter(t)}>
+                          <Avatar face={face} size={36} />
+                          <span>
+                            <strong>{title}</strong>
+                            <small>
+                              {face.name} · {activity(t)}
+                            </small>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="agent-info"
+                          aria-label={"About " + face.name + " in " + title}
+                          aria-expanded={profileId === vipId(t)}
+                          onClick={(event) => {
+                            profileTrigger.current = event.currentTarget;
+                            showProfile(profileId === vipId(t) ? "" : vipId(t));
+                          }}
+                        >
+                          <Info size={16} />
+                        </button>
+                      </li>
                     ))}
-                  </MenuRadioGroup>
-                </Menu>
-                <ul aria-label="Workspace agents">
-                  {directoryChats.map(({ t, title, face }) => (
-                    <li key={t.address}>
-                      <button type="button" onClick={() => enter(t)}>
-                        <Avatar face={face} size={36} />
-                        <span>
-                          <strong>{title}</strong>
-                          <small>
-                            {face.name} · {activity(t)}
-                          </small>
-                        </span>
+                  </ul>
+                  {directoryChats.length === 0 && (
+                    <div>
+                      <p role="status">
+                        {agentQuery || agentScope !== "All agents" ? "No matching agents" : "No agents yet"}
+                      </p>
+                      {(agentQuery || agentScope !== "All agents") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            searchAgents("");
+                            setAgentScope("All agents");
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {profile && (
+                  <div
+                    className="directory-profile"
+                    role="region"
+                    aria-label={"About " + profile.face.name}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        event.stopPropagation();
+                        closeProfile();
+                      }
+                    }}
+                  >
+                    <header>
+                      <strong>Agent</strong>
+                      <button type="button" autoFocus aria-label="Close agent details" onClick={closeProfile}>
+                        <X size={18} />
                       </button>
-                    </li>
-                  ))}
-                </ul>
-                {directoryChats.length === 0 && (
-                  <div>
-                    <p role="status">
-                      {agentQuery || agentScope !== "All agents" ? "No matching agents" : "No agents yet"}
-                    </p>
-                    {(agentQuery || agentScope !== "All agents") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          searchAgents("");
-                          setAgentScope("All agents");
-                        }}
-                      >
-                        Clear filters
-                      </button>
-                    )}
+                    </header>
+                    <div className="directory-profile-content" key={vipId(profile.t)}>
+                      <h3>
+                        <Avatar face={profile.face} size={40} />
+                        {profile.face.name}
+                      </h3>
+                      <p>
+                        {profile.title} · {activity(profile.t)}
+                      </p>
+                      <div className="agent-profile-actions">
+                        <button type="button" onClick={() => enter(profile.t)}>
+                          <MessageCircle size={16} />
+                          Message
+                        </button>
+                        <Menu
+                          modal={false}
+                          trigger={
+                            <button type="button" aria-label="More agent options">
+                              <Ellipsis size={16} />
+                            </button>
+                          }
+                        >
+                          <MenuItem
+                            disabled={profile.t.offline}
+                            onClick={() => ask({ kind: "rename", address: profile.t.address })}
+                          >
+                            Rename agent
+                          </MenuItem>
+                          <MenuItem
+                            disabled={profile.t.offline}
+                            onClick={() => ask({ kind: "delete-agent", address: profile.t.address })}
+                          >
+                            Delete agent…
+                          </MenuItem>
+                        </Menu>
+                      </div>
+                      <h4>Suggested prompts</h4>
+                      {["Ask for help", "Plan a task", "Draft an update"].map((prompt, i) => (
+                        <button
+                          className="profile-prompt"
+                          key={prompt}
+                          type="button"
+                          onClick={() => {
+                            const id = vipId(profile.t);
+                            appendDraft(
+                              props.connection.hello.core.id,
+                              { id, title: profile.title },
+                              [
+                                "What can you help me with in this conversation?",
+                                "Help me plan the next task.",
+                                "Draft a progress update for this conversation.",
+                              ][i],
+                            );
+                            enter(profile.t);
+                            focusDraft(id);
+                          }}
+                        >
+                          <ArrowRight size={14} />
+                          {prompt}
+                        </button>
+                      ))}
+                      <h4>Current task</h4>
+                      <p>{subject(profile.t)}</p>
+                    </div>
                   </div>
                 )}
               </div>

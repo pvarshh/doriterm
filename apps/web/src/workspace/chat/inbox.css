@@ -5782,3 +5782,107 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   background: #75a6cc;
   color: #101822;
 }
+
+.directory-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.agent-directory section {
+  display: flex;
+  flex-direction: column;
+}
+.directory-body .directory-results {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+.directory-body[data-profile="true"] .directory-results {
+  padding-inline: 16px;
+}
+.agent-directory li {
+  position: relative;
+}
+.agent-directory li > button:first-child {
+  padding-inline-end: 45px;
+}
+.agent-directory li .agent-info {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  opacity: 0;
+}
+.agent-directory li:is(:hover, :focus-within) .agent-info,
+.agent-directory li .agent-info[aria-expanded="true"] {
+  opacity: 1;
+}
+.directory-profile {
+  width: min(46%, 550px);
+  overflow: auto;
+  border-inline-start: 1px solid var(--edge);
+}
+.directory-profile header {
+  border: 0;
+  font-size: 14px;
+}
+.directory-profile header button {
+  border: 0;
+  padding: 4px;
+}
+.directory-profile-content {
+  padding: 0 20px 24px;
+}
+.directory-profile-content h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 18px 0 10px;
+}
+.directory-profile-content h4 {
+  padding-top: 20px;
+  border-top: 1px solid var(--edge);
+  font-weight: 650;
+  margin: 24px 0 12px;
+}
+.directory-profile-content p {
+  margin: 10px 0 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.agent-profile-actions {
+  display: flex;
+  gap: 6px;
+}
+.agent-profile-actions button,
+.directory-profile .profile-prompt {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.agent-profile-actions > button:first-child {
+  flex: 1;
+  justify-content: center;
+}
+.directory-profile .profile-prompt {
+  margin-block: 6px;
+  width: 100%;
+  text-align: left;
+}
+@media (max-width: 950px) {
+  .directory-body[data-profile="true"] .directory-results {
+    display: none;
+  }
+  .directory-profile {
+    width: 100%;
+  }
+}
