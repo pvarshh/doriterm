@@ -5974,3 +5974,18 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .team-room .channel-header-actions button:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
+
+.team-room .move-channel {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 3px;
+  border-radius: 5px;
+  color: inherit;
+}
+.team-room .move-channel:hover,
+.team-room .move-channel[aria-expanded="true"] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}

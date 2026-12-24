@@ -12,7 +12,7 @@ import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from ".
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Button, Dialog, Input, Menu, MenuItem } from "@doriface/ui";
+import { Button, Dialog, Input, Menu, MenuCheckboxItem, MenuItem } from "@doriface/ui";
 import {
   EllipsisVertical,
   Trash2,
@@ -21,6 +21,7 @@ import {
   ChevronLeft,
   Search,
   Hash,
+  Star,
   MessageSquare,
   SendHorizontal,
   Square,
@@ -81,6 +82,9 @@ export interface ChannelNavigation {
   reopen(id: string, agentsView?: boolean, destination?: ChannelTarget | "draft"): boolean;
 }
 export function Teams({
+  starredSlot,
+  starred,
+  moveChannel,
   target,
   filter,
   navigation,
@@ -91,6 +95,9 @@ export function Teams({
   connection,
   open,
 }: {
+  starredSlot: HTMLElement | null;
+  starred: string[];
+  moveChannel: (id: string, toStarred: boolean) => void;
   target: HTMLElement | null;
   filter: string;
   navigation: Ref<ChannelNavigation>;
@@ -533,6 +540,7 @@ export function Teams({
       return;
     }
     saving(false);
+    if (remove && starred.includes(targetKey)) moveChannel(targetKey, false);
     if (quick) {
       setQuick(null);
       if (remove && key === targetKey) {
@@ -565,6 +573,29 @@ export function Teams({
       </RowActions>
     );
   }
+  const sidebarChannels = groups
+    .filter(([id]) => sidebarIds.has(id) || starred.includes(id) || !!filter.trim() || (visible && key === id))
+    .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")));
+  function channelRow([id, title]: [string, string]) {
+    return (
+      <RowActions
+        key={id}
+        kind="team"
+        title={title}
+        rename={() => actions(id, title, false)}
+        remove={() => actions(id, title, true)}
+      >
+        <button
+          aria-current={visible && key === id ? "page" : undefined}
+          type="button"
+          onClick={() => openChannel(id, title)}
+        >
+          <Hash size={17} />
+          {title}
+        </button>
+      </RowActions>
+    );
+  }
   const searchButton = (
     <button
       ref={findTrigger}
@@ -580,28 +611,13 @@ export function Teams({
   return (
     <>
       <div className="channel-links">
-        {groups
-          .filter(([id]) => sidebarIds.has(id) || !!filter.trim() || (visible && key === id))
-          .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")))
-          .map(([id, title]) => (
-            <RowActions
-              key={id}
-              kind="team"
-              title={title}
-              rename={() => actions(id, title, false)}
-              remove={() => actions(id, title, true)}
-            >
-              <button
-                aria-current={visible && key === id ? "page" : undefined}
-                type="button"
-                onClick={() => openChannel(id, title)}
-              >
-                <Hash size={17} />
-                {title}
-              </button>
-            </RowActions>
-          ))}
+        {sidebarChannels.filter(([id]) => !starredSlot || !starred.includes(id)).map(channelRow)}
       </div>
+      {starredSlot &&
+        createPortal(
+          <div className="channel-links">{sidebarChannels.filter(([id]) => starred.includes(id)).map(channelRow)}</div>,
+          starredSlot,
+        )}
       {quick && (
         <Dialog
           open
@@ -651,6 +667,25 @@ export function Teams({
         target={team && !editing ? target : null}
         title={
           <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
+            {target && team && !editing && (
+              <Menu
+                key={team[0]}
+                modal={false}
+                align="start"
+                trigger={
+                  <button type="button" className="move-channel" aria-label="Move channel" title="Move channel">
+                    <Star size={18} fill={starred.includes(team[0]) ? "currentColor" : "none"} />
+                  </button>
+                }
+              >
+                <MenuCheckboxItem
+                  checked={starred.includes(team[0])}
+                  onCheckedChange={(checked) => moveChannel(team[0], checked)}
+                >
+                  Starred
+                </MenuCheckboxItem>
+              </Menu>
+            )}
             {team && !editing && <Hash aria-hidden size={20} />}
             {!editing && team ? (
               <button

@@ -291,6 +291,7 @@ function ChatHome(props: Props) {
   const mailbox = !narrow && page === "Drafts & sent";
   const [teamsVisible, showTeams] = useState(false);
   const channelNavigation = useRef<ChannelNavigation>(null);
+  const [starredSlot, setStarredSlot] = useState<HTMLDivElement | null>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
   function visit(next: string, at?: number) {
@@ -1504,7 +1505,7 @@ function ChatHome(props: Props) {
                   expandStars(true);
                 }}
               >
-                {pinned.length ? (
+                {pinned.length || starred.some((id) => id.startsWith("dori.team.")) ? (
                   <>
                     <button
                       className="starred-heading"
@@ -1521,10 +1522,17 @@ function ChatHome(props: Props) {
                     <Star size={15} /> Starred
                   </span>
                 )}
+                <div ref={setStarredSlot} hidden={!starsExpanded} />
               </section>
             )}
             <div className="inbox-count">
               <Teams
+                starredSlot={starredSlot}
+                starred={starred}
+                moveChannel={(id, toStarred) => {
+                  star((list) => (toStarred ? [...new Set([...list, id])] : list.filter((item) => item !== id)));
+                  if (toStarred) expandStars(true);
+                }}
                 target={narrow ? null : target}
                 filter={filter}
                 navigation={channelNavigation}
