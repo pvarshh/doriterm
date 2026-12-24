@@ -1,13 +1,26 @@
 import { Button, Dialog } from "@doriface/ui";
-import { ChevronDown, ChevronRight, FileText } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, ChevronRight, FileText, Bold, Italic, Heading2, List } from "lucide-react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { browserStorage } from "../../storage/guarded.ts";
+
+import { formatParagraph, formatSelection, formatShortcut, pasteLink } from "./workspace.tsx";
+const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
+const noImage = async () => null;
+
+export function CanvasBody({ text }: { text: string }) {
+  return (
+    <Suspense fallback={<p className="canvas-plain">{text}</p>}>
+      <Markdown text={text} path="/canvas.md" readImage={noImage} fullWidth />
+    </Suspense>
+  );
+}
 
 const templates = [
   {
     title: "Employee Onboarding",
     description: "Welcome new people.",
     color: "blue",
+    body: "Welcome to the team. Use this canvas to plan your first week.\n\n## Your first week\n- Set up your workspace.\n- Meet your onboarding partner.\n- Pick a first project.\n\n## People to meet\n**Onboarding partner:**\n\n**Project lead:**\n\n## First project\nDescribe the outcome and how you’ll review it.",
     lines: ["Welcome to the team", "Your first week", "People to meet", "First project"],
   },
   {
@@ -15,6 +28,7 @@ const templates = [
     description: "Manage and monitor tasks as a team.",
     tracker: true,
     color: "mint",
+    body: "## Project milestones\n| Task | Assignee | Status |\n| --- | --- | --- |\n| Define scope | | Planned |\n| First milestone | | Planned |",
     lines: ["Task  ·  Assignee  ·  Status", "Define the scope", "Assign the first milestone", "Review progress"],
   },
   {
@@ -28,6 +42,7 @@ const templates = [
     description: "Collect feedback and track follow-ups.",
     tracker: true,
     color: "amber",
+    body: "## Feedback log\n| Feedback | Owner | Next action |\n| --- | --- | --- |\n| | | |",
     lines: ["Feedback  ·  Owner  ·  Status", "What we heard", "Next action", "Follow-up date"],
   },
   {
@@ -78,6 +93,11 @@ export function FileTemplates({
 }) {
   const [expanded, setExpanded] = useState(true);
   const [preview, setPreview] = useState<(typeof templates)[number] | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const changeBody = (body: string) => {
+    if (edit) onEdit({ ...edit, body });
+  };
+  const templateBody = preview ? (preview.body ?? preview.lines.map((line) => "## " + line).join("\n\n")) : "";
   const [error, setError] = useState("");
   return (
     <section className="file-templates">
@@ -122,7 +142,7 @@ export function FileTemplates({
                   onEdit({
                     id: crypto.randomUUID(),
                     title: preview.title,
-                    body: preview.lines.join("\n\n"),
+                    body: templateBody,
                     time: new Date().toISOString(),
                   });
                   setError("");
@@ -135,9 +155,7 @@ export function FileTemplates({
           }
         >
           <div className="file-template-preview">
-            {preview.lines.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
+            <CanvasBody text={templateBody} />
           </div>
         </Dialog>
       )}
@@ -186,7 +204,36 @@ export function FileTemplates({
               value={edit.title}
               onChange={(e) => onEdit({ ...edit, title: e.target.value })}
             />
+            <div className="canvas-format-bar" role="group" aria-label="Canvas formatting">
+              {(
+                [
+                  ["Heading", Heading2, "", ""],
+                  ["Bold", Bold, "**", "**"],
+                  ["Italic", Italic, "_", "_"],
+                  ["Bulleted list", List, "- ", ""],
+                ] as const
+              ).map(([label, Icon, before, after]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    const el = field.current;
+                    if (!el) return;
+                    if (label === "Heading") formatParagraph(el, 2, changeBody);
+                    else formatSelection(el, before, after, changeBody);
+                  }}
+                >
+                  <Icon size={16} />
+                </button>
+              ))}
+            </div>
             <textarea
+              ref={field}
+              onKeyDown={(e) => formatShortcut(e, changeBody)}
+              onPaste={(e) => pasteLink(e, changeBody)}
               aria-label="Canvas content"
               value={edit.body}
               onChange={(e) => onEdit({ ...edit, body: e.target.value })}

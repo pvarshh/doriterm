@@ -120,7 +120,7 @@ function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string
   el.setSelectionRange(from, to);
 }
 
-function formatParagraph(el: HTMLTextAreaElement, level: number, change: (s: string) => void) {
+export function formatParagraph(el: HTMLTextAreaElement, level: number, change: (s: string) => void) {
   const { value, selectionStart, selectionEnd } = el;
   const start = value.slice(0, selectionStart).lastIndexOf("\n") + 1;
   const boundary = Math.max(selectionStart, selectionEnd - 1);
@@ -168,7 +168,7 @@ function formatCodeBlock(el: HTMLTextAreaElement, change: (s: string) => void) {
   el.setSelectionRange(head.length + start - first, head.length + Math.min(end, last) - first);
 }
 
-function formatSelection(el: HTMLTextAreaElement, before: string, after: string, change: (s: string) => void) {
+export function formatSelection(el: HTMLTextAreaElement, before: string, after: string, change: (s: string) => void) {
   if (el.disabled || el.readOnly) return;
   if (!after) return formatLines(el, before, change);
   const { value, selectionStart: start, selectionEnd: end } = el;

@@ -5326,12 +5326,12 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   padding: 24px 20px;
   overflow-wrap: anywhere;
 }
-.file-canvas-split h2 {
+.file-canvas-split article > h2 {
   font-size: 21px;
   font-weight: 700;
   margin-bottom: 14px;
 }
-.file-canvas-split article div {
+.canvas-plain {
   white-space: pre-wrap;
   line-height: 1.5;
 }
@@ -5342,4 +5342,23 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
     z-index: 30;
     margin: 0;
   }
+}
+
+.canvas-format-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.canvas-format-bar button {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 4px;
+}
+.canvas-format-bar button:hover {
+  background: var(--hover);
+}
+.file-canvas-split .dt-markdown,
+.file-template-preview .dt-markdown {
+  padding: 0;
 }

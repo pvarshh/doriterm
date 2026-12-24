@@ -33,7 +33,7 @@ import {
   Music,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
-import { FileTemplates, readCanvases, type CanvasFile } from "./file-templates.tsx";
+import { CanvasBody, FileTemplates, readCanvases, type CanvasFile } from "./file-templates.tsx";
 import { browserStorage, guardedLocalStorage } from "../../storage/guarded.ts";
 import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { Session } from "../model.ts";
@@ -540,7 +540,7 @@ export default function WorkspaceFiles({
           </header>
           <article>
             <h2>{splitCanvas.title}</h2>
-            <div>{splitCanvas.body}</div>
+            <CanvasBody text={splitCanvas.body} />
           </article>
         </section>
       )}
