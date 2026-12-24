@@ -4274,3 +4274,9 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     border-inline-start: 1px solid color-mix(in srgb, currentColor 15%, transparent);
   }
 }
+
+.directory-history > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-size: 13px;
+}

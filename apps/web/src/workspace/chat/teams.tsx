@@ -13,14 +13,6 @@ import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
 import { Button, Dialog, Input } from "@doriface/ui";
 import {
-  Box,
-  Cloud,
-  Layers,
-  PanelsTopLeft,
-  ShoppingBag,
-  Command,
-  Terminal,
-  Braces,
   ChevronRight,
   Hash,
   MessageSquare,
@@ -50,21 +42,6 @@ function memberships(agents: Agent[]) {
   return [...groups].toSorted((a, b) => a[1].localeCompare(b[1]));
 }
 
-function Mark({ agent }: { agent: Agent }) {
-  const name = agent.title.toLowerCase();
-  const Icon = name.includes("sandbox")
-    ? Box
-    : name.includes("workspace")
-      ? PanelsTopLeft
-      : name.includes("byoc")
-        ? Cloud
-        : name.includes("store")
-          ? ShoppingBag
-          : name.includes("internal")
-            ? Command
-            : ([Layers, Braces, Terminal, Box, Command, Cloud][agent.face.index % 6] ?? Terminal);
-  return <Icon aria-hidden size={19} strokeWidth={1.65} />;
-}
 function Sender({ face, name }: { face: Persona | undefined; name: string }) {
   return face ? (
     <Avatar face={face} size={35} />
@@ -483,6 +460,25 @@ export function Teams({
     highlight(-1);
     edit(false);
   }
+  function directoryRow([id, n]: [string, string]) {
+    const people = agents.filter((a) => a.t.labels[id]);
+    return (
+      <RowActions
+        key={id}
+        title={n}
+        kind="team"
+        rename={() => actions(id, n, false)}
+        remove={() => actions(id, n, true)}
+      >
+        <button type="button" className="directory-row" aria-label={n} onClick={() => openChannel(id, n)}>
+          <Hash size={18} strokeWidth={1.65} />
+          <strong>{n}</strong>
+          <small>{people.length || "History"}</small>
+          <ChevronRight size={15} />
+        </button>
+      </RowActions>
+    );
+  }
   return (
     <>
       <div className="channel-links">
@@ -717,25 +713,13 @@ export function Teams({
           <>
             {!team && groups.length > 0 && (
               <div className="directory-groups">
-                {groups.map(([id, n]) => {
-                  const people = agents.filter((a) => a.t.labels[id]);
-                  return (
-                    <RowActions
-                      key={id}
-                      title={n}
-                      kind="team"
-                      rename={() => actions(id, n, false)}
-                      remove={() => actions(id, n, true)}
-                    >
-                      <button type="button" className="directory-row" aria-label={n} onClick={() => openChannel(id, n)}>
-                        <Hash size={18} strokeWidth={1.65} />
-                        <strong>{n}</strong>
-                        <small>{people.length || "History"}</small>
-                        <ChevronRight size={15} />
-                      </button>
-                    </RowActions>
-                  );
-                })}
+                {groups.filter(([id]) => sidebarIds.has(id)).map(directoryRow)}
+                {groups.length > sidebarIds.size && (
+                  <details className="directory-history">
+                    <summary>Other channels ({groups.length - sidebarIds.size})</summary>
+                    {groups.filter(([id]) => !sidebarIds.has(id)).map(directoryRow)}
+                  </details>
+                )}
               </div>
             )}
             {team && (
@@ -757,36 +741,8 @@ export function Teams({
                 <small className="team-core">{posting ? "Sending…" : phase || members.length + " members"}</small>
               </div>
             )}
-            {!team && (
-              <div className="directory">
-                {!team && <div className="directory-label">Agents</div>}
-                {members.map((agent) => (
-                  <button
-                    type="button"
-                    className="directory-row"
-                    key={agent.t.address}
-                    onClick={() => {
-                      show(false);
-                      open(agent.t);
-                    }}
-                  >
-                    <Mark agent={agent} />
-                    <strong>{agent.title}</strong>
-                    <small data-state={agent.status}>
-                      {agent.status === "Working" && (
-                        <span className="equalizer">
-                          <i />
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                      )}
-                      {agent.status === "Replied" ? "New reply" : agent.status}
-                    </small>
-                  </button>
-                ))}
-                {!members.length && <p>Start a chat to add your first agent.</p>}
-              </div>
+            {!team && !groups.length && (
+              <p>{agents.length ? "Create a team to start a channel." : "Start a chat to add your first agent."}</p>
             )}
             <div className="channel-reading" data-handoffs={Boolean(team && map && count)}>
               {team && map && (
