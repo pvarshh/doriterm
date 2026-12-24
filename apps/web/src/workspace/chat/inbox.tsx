@@ -143,7 +143,15 @@ function ChatHome(props: Props) {
       window.removeEventListener("pagehide", persistWidth);
     };
   }, [savedWidth]);
-  const [recent, record] = useState<HistoryEntry[]>([{ section: "Home" }]);
+  const sectionKey = "factory.desktop.section." + props.connection.hello.core.id;
+  const [page, navigate] = useState(() => {
+    const saved = narrow ? null : guardedLocalStorage().getItem(sectionKey);
+    return saved && ["DMs", "Activity", "Later", "Board", "Drafts & sent"].includes(saved) ? saved : "Home";
+  });
+  useEffect(() => {
+    if (!narrow) guardedLocalStorage().setItem(sectionKey, page);
+  }, [narrow, page, sectionKey]);
+  const [recent, record] = useState<HistoryEntry[]>(() => [{ section: page }]);
   const [cursor, move] = useState(0);
   const boardView = useBoardView();
   const [restoredTask, setRestoredTask] = useState<string>();
@@ -206,7 +214,6 @@ function ChatHome(props: Props) {
   }, [bookmarks, bookmarkKey]);
   const [starsExpanded, expandStars] = useState(true);
   const [collapsed, collapse] = useState(false);
-  const [page, navigate] = useState("Home");
   const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
   useEffect(() => {
     const resize = () => setWindowWidth(window.innerWidth);
