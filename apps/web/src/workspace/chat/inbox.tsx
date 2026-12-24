@@ -1,7 +1,7 @@
 import { DisplaySettings, MessageDisplay, inboxDate, useDisplaySettings } from "./message-display.tsx";
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
-import { MailboxView } from "./mailbox-view.tsx";
+import { DMPreviewLine, MailboxView } from "./mailbox-view.tsx";
 import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
 import { TITLE_LABEL } from "../session-actions.ts";
@@ -669,14 +669,14 @@ function ChatHome(props: Props) {
             </span>
             <span>
               {page === "DMs" && (
-                <span>
+                <DMPreviewLine core={props.connection.hello.core.id} id={vipId(t)}>
                   {preview?.text ||
                     t.title
                       ?.split(" | ")[0]
                       ?.replace(/^[\u2800-\u28ff]+\s*/u, "")
                       .replace(/^\[Team .*/, "Team conversation") ||
                     face.name}
-                </span>
+                </DMPreviewLine>
               )}
               {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
               <span className="thread-state" data-tone={activity(t)}>

@@ -1,6 +1,6 @@
 import { dmPreviews, historyKey } from "./dm-preview.ts";
 import { Menu, MenuItem } from "@doriface/ui";
-import { useMailbox, writeMail } from "./mailbox.ts";
+import { useDraftText, writeMail } from "./mailbox.ts";
 import { lazy, Suspense } from "react";
 const SharedFiles = lazy(() => import("./shared-files.tsx"));
 import { ChatLinks } from "./chat-links.tsx";
@@ -238,7 +238,7 @@ export default function PhoneChat(props: Props) {
   const { address, cwd } = terminal;
   const id = address + "#" + terminal.created_ms;
   const core = connection.hello.core.id;
-  const draft = useMailbox(core).drafts.find((item) => item.id === id)?.text ?? "";
+  const draft = useDraftText(core, id);
   const [files, setFiles] = useState<readonly File[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [revision, refresh] = useState(0);

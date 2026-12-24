@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import { writeMail, useMailbox, type MailItem } from "./mailbox.ts";
+import { writeMail, useDraftText, useMailbox, type MailItem } from "./mailbox.ts";
+
+export function DMPreviewLine({ core, id, children }: { core: string; id: string; children: string }) {
+  const draft = useDraftText(core, id);
+  if (!draft.trim()) return <span>{children}</span>;
+  return (
+    <span>
+      <b className="dm-draft-label">Draft</b> {draft.trim().slice(0, 320)}
+    </span>
+  );
+}
 
 export function MailboxView({ core, open }: { core: string; open: (item: MailItem, draft: boolean) => boolean }) {
   const [folder, select] = useState<"drafts" | "sent">("drafts");

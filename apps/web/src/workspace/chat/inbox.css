@@ -5464,3 +5464,8 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   color: var(--foreground);
   border-radius: 4px;
 }
+
+.dm-draft-label {
+  color: var(--foreground);
+  font-weight: 600;
+}

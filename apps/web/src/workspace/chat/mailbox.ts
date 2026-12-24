@@ -21,7 +21,6 @@ interface Mailbox {
   sent: MailItem[];
 }
 const cache = new Map<string, Mailbox>();
-const changed = "factory-mailbox-changed";
 const prefix = (core: string) => "factory.mailbox." + encodeURIComponent(core) + ":";
 
 function read(core: string): Mailbox {
@@ -51,18 +50,36 @@ function read(core: string): Mailbox {
   cache.set(core, box);
   return box;
 }
+// Each core shares one storage listener so a cross-window edit reloads the mailbox once.
+const subscribers = new Map<string, Set<() => void>>();
 function subscribe(core: string, cb: () => void) {
-  function reload(e: StorageEvent) {
-    if (e.key !== null && !e.key.startsWith(prefix(core))) return;
-    cache.delete(core);
-    cb();
+  let listeners = subscribers.get(core);
+  if (!listeners) {
+    listeners = new Set();
+    subscribers.set(core, listeners);
   }
-  window.addEventListener(changed, cb);
-  window.addEventListener("storage", reload);
+  if (subscribers.size === 1 && !listeners.size) window.addEventListener("storage", reload);
+  listeners.add(cb);
   return () => {
-    window.removeEventListener(changed, cb);
-    window.removeEventListener("storage", reload);
+    listeners.delete(cb);
+    if (!listeners.size) subscribers.delete(core);
+    if (!subscribers.size) window.removeEventListener("storage", reload);
   };
+}
+
+function reload(event: StorageEvent) {
+  for (const [core, listeners] of subscribers) {
+    if (event.key !== null && !event.key.startsWith(prefix(core))) continue;
+    cache.delete(core);
+    for (const listener of listeners) listener();
+  }
+}
+
+export function useDraftText(core: string, id: string) {
+  return useSyncExternalStore(
+    useCallback((cb: () => void) => subscribe(core, cb), [core]),
+    () => read(core).drafts.find((item) => item.id === id)?.text ?? "",
+  );
 }
 export function useMailbox(core: string) {
   return useSyncExternalStore(
@@ -95,5 +112,5 @@ export function writeMail(core: string, destination: Destination, text: string, 
     /* Keep this window usable when storage is unavailable. */
   }
   cache.set(core, box);
-  window.dispatchEvent(new Event(changed));
+  for (const listener of subscribers.get(core) ?? []) listener();
 }
