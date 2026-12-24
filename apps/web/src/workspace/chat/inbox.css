@@ -3951,3 +3951,57 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     height: 36px;
   }
 }
+
+.mailbox-view {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--base);
+  border-radius: 0 9px 9px 0;
+}
+.mailbox-view h1 {
+  padding: 16px 24px 8px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.mailbox-tabs {
+  display: flex;
+  gap: 20px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--edge);
+}
+.mailbox-tabs button {
+  padding: 8px 0;
+  border-bottom: 2px solid transparent;
+}
+.mailbox-tabs button[aria-pressed="true"] {
+  border-color: currentColor;
+  font-weight: 650;
+}
+.mailbox-view > p {
+  padding: 20px 24px;
+  color: var(--muted);
+}
+.mailbox-view .mailbox-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 12px;
+  width: 100%;
+  padding: 14px 24px;
+  text-align: left;
+  border-bottom: 1px solid var(--edge);
+}
+.mailbox-row time,
+.mailbox-row span {
+  color: var(--muted);
+}
+.mailbox-row span {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mailbox-row:is(:hover, :focus-visible) {
+  background: var(--hover);
+}

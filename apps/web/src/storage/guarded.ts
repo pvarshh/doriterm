@@ -15,7 +15,7 @@ const failing = (error: unknown): StorageLike => {
  * globalThis: a runtime without one (bun's test runner), or one where touching it throws (Chromium with storage
  * blocked), gets a store whose every call throws that refusal.
  */
-export function browserStorage(name: StorageName): StorageLike {
+export function browserStorage(name: StorageName): StorageLike & Partial<Pick<Storage, "length" | "key">> {
   try {
     const storage = Reflect.get(globalThis, name) as StorageLike | undefined;
     return storage ?? failing(new DOMException(`${name} is not available`, "SecurityError"));

@@ -1,3 +1,4 @@
+import { useMailbox, writeMail } from "./mailbox.ts";
 import { RowActions } from "./row-actions.tsx";
 import { readDirectory, updateDirectory } from "./team-directory.ts";
 import { Markdown } from "./messages.tsx";
@@ -89,7 +90,7 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
 }
 export interface ChannelNavigation {
   close(): void;
-  reopen(id: string): void;
+  reopen(id: string, agentsView?: boolean): boolean;
 }
 export function Teams({
   target,
@@ -171,8 +172,8 @@ export function Teams({
     (a, i) => a.title.slice(0, 60) + (members.some((b) => b !== a && a.title === b.title) ? " " + (i + 1) : ""),
   );
   const [view, setView] = useState<{ key: string; data: Thread }>();
-  const [draft, setDraft] = useState("");
-  const drafts = useRef(new Map<string, string>());
+  const core = connection.hello.core.id;
+  const mailbox = useMailbox(core);
   const [posting, post] = useState(false);
   const [issue, warn] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
@@ -183,6 +184,9 @@ export function Teams({
   const [more, older] = useState(false);
   const [map, setMap] = useState(false);
   const stream = selected + (map ? "/agents" : "/captain");
+  const destination = { id: stream, title: "#" + (team?.[1] ?? ""), channel: selected ?? "", agents: map };
+  const draft = mailbox.drafts.find((item) => item.id === stream)?.text ?? "";
+  const setDraft = (text: string) => writeMail(core, destination, text, "draft");
   const roster = useRef(members);
   useEffect(() => {
     roster.current = members;
@@ -237,17 +241,17 @@ export function Teams({
     setMap(false);
     highlight(-1);
     warn("");
-    drafts.current.set(stream, draft);
-    setDraft(drafts.current.get(id + "/captain") ?? "");
     setView(undefined);
   }
   useImperativeHandle(navigation, () => ({
     close: () => show(false),
-    reopen(id) {
-      if (!groups.some(([group]) => group === id)) return;
+    reopen(id, agentsView = false) {
+      if (!groups.some(([group]) => group === id)) return false;
       switchTo(id);
+      setMap(agentsView);
       edit(false);
       show(true);
+      return true;
     },
   }));
   function openChannel(id: string, title: string) {
@@ -257,8 +261,6 @@ export function Teams({
   }
   function switchStream(agentsView: boolean) {
     if (map === agentsView) return;
-    drafts.current.set(stream, draft);
-    setDraft(drafts.current.get(selected + (agentsView ? "/agents" : "/captain")) ?? "");
     setMap(agentsView);
     setView(undefined);
     showRuns(1);
@@ -271,7 +273,6 @@ export function Teams({
     highlight(-1);
     post(true);
     warn("");
-    setDraft("");
     try {
       if (runnerHost) {
         const result = await teamRPC(
@@ -286,8 +287,8 @@ export function Teams({
         showRuns(1);
         expand(false);
       } else await collaborate(connection, selected, map ? members : members.slice(0, 1), text, undefined, !map);
+      writeMail(core, destination, text, "sent", draft);
     } catch {
-      setDraft(text);
       warn("Couldn’t confirm delivery. Check the team before retrying.");
     } finally {
       post(false);

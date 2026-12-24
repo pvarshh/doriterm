@@ -53,6 +53,25 @@ for (const phone of [true, false])
           await find.fill("");
           await expect(threads.locator(".thread-link")).toHaveCount(1);
         }
+        if (!phone) {
+          const mailbox = page.getByRole("button", { name: "Drafts & sent", exact: true });
+          await threads.locator(".thread-link").first().click();
+          const field = page.locator(".compose-fields textarea");
+          await field.fill("Desktop draft round trip");
+          await mailbox.click();
+          await expect(page.locator(".mailbox-row")).toContainText("Desktop draft round trip");
+          await page.reload();
+          await mailbox.click();
+          await page.locator(".mailbox-row").click();
+          await expect(field).toHaveValue("Desktop draft round trip");
+          await page.getByRole("button", { name: "Send message" }).click();
+          await expect(field).toHaveValue("");
+          await mailbox.click();
+          await expect(page.getByText("No drafts", { exact: true })).toBeVisible();
+          await page.getByRole("button", { name: "Sent", exact: true }).click();
+          await expect(page.locator(".mailbox-row")).toContainText("Desktop draft round trip");
+          await page.getByRole("button", { name: "Home", exact: true }).click();
+        }
         await page.screenshot({ path: info.outputPath("home.png"), scale: "css" });
         const allTabs = page.getByRole("button", { name: "All tabs", exact: true });
         if (phone) {

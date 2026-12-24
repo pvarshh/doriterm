@@ -1,3 +1,4 @@
+import { useMailbox, writeMail } from "./mailbox.ts";
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
 import { FormatBar } from "./workspace.tsx";
@@ -142,21 +143,12 @@ interface Pending {
   readonly files: readonly File[];
   readonly after: string;
 }
-const drafts = new WeakMap<HcConnection, Map<string, string>>();
-function draftMap(connection: HcConnection) {
-  let map = drafts.get(connection);
-  if (!map) {
-    map = new Map();
-    drafts.set(connection, map);
-  }
-  return map;
-}
-
 export default function PhoneChat(props: Props) {
   const { connection, terminal, voice, inset, title, disabled, face } = props;
   const { address, cwd } = terminal;
   const id = address + "#" + terminal.created_ms;
-  const [draft, setDraft] = useState(() => draftMap(connection).get(id) ?? "");
+  const core = connection.hello.core.id;
+  const draft = useMailbox(core).drafts.find((item) => item.id === id)?.text ?? "";
   const [files, setFiles] = useState<readonly File[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [revision, refresh] = useState(0);
@@ -181,9 +173,7 @@ export default function PhoneChat(props: Props) {
     };
   }, []);
   const update = (value: string) => {
-    setDraft(value);
-    if (value) draftMap(connection).set(id, value);
-    else draftMap(connection).delete(id);
+    writeMail(core, { id, title }, value, "draft");
   };
   useLayoutEffect(() => {
     const node = field.current;
@@ -250,7 +240,7 @@ export default function PhoneChat(props: Props) {
       }
       await connection.call("terminal.send", { terminal: address, text: sent, force: false });
       setPending({ text: draft.trim(), sent, files, after: messages.at(-1)?.time ?? "" });
-      update("");
+      writeMail(core, { id, title }, draft.trim() || files.map((file) => file.name).join(", "), "sent", draft);
       setFiles([]);
       refresh((n) => n + 1);
       bottom();

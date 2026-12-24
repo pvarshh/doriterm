@@ -1,3 +1,4 @@
+import { MailboxView } from "./mailbox-view.tsx";
 import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
 import { TITLE_LABEL } from "../session-actions.ts";
@@ -142,6 +143,7 @@ function ChatHome(props: Props) {
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
   const board = page === "Board";
+  const mailbox = !narrow && page === "Drafts & sent";
   const channelNavigation = useRef<ChannelNavigation>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -247,10 +249,10 @@ function ChatHome(props: Props) {
     if (entry.channel) channelNavigation.current?.reopen(entry.channel);
   }
   function enter(t: Session) {
-    if (board) navigate("Home");
+    if (board || mailbox) navigate("Home");
     if (agentKind(t) === "codex") {
       rememberVisit({
-        section: board ? "Home" : page,
+        section: board || mailbox ? "Home" : page,
         session: t.address + "#" + t.created_ms,
         title: t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
       });
@@ -304,7 +306,7 @@ function ChatHome(props: Props) {
     setNewChat(false);
     props.start(near);
   };
-  const groupStars = !narrow && (page === "Home" || board);
+  const groupStars = !narrow && (page === "Home" || board || mailbox);
   const pinned = groupStars ? shown.filter(({ t }) => starred.includes(t.address)) : [];
   const mainChats = groupStars ? shown.filter(({ t }) => !starred.includes(t.address)) : shown;
   function renderChat({ t, face, title, time }: (typeof shown)[number]) {
@@ -630,7 +632,7 @@ function ChatHome(props: Props) {
           <aside aria-label="Chats">
             <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
               <h1 aria-label="Chats">
-                {page === "Home" || board ? (
+                {page === "Home" || board || mailbox ? (
                   narrow ? (
                     <>
                       <span className="workspace-logo">
@@ -690,7 +692,7 @@ function ChatHome(props: Props) {
                 )}
               </label>
             </div>
-            {!narrow && (page === "Home" || board) && (
+            {!narrow && (page === "Home" || board || mailbox) && (
               <label className="sidebar-find">
                 <SearchCode size={17} />
                 <input
@@ -704,8 +706,18 @@ function ChatHome(props: Props) {
                 />
               </label>
             )}
-            {(page === "Home" || board) && (
+            {(page === "Home" || board || mailbox) && (
               <div className="jump-list">
+                {!narrow && (
+                  <button
+                    type="button"
+                    aria-current={mailbox ? "page" : undefined}
+                    onClick={() => visit("Drafts & sent")}
+                  >
+                    <SquarePen size={18} />
+                    <span>Drafts &amp; sent</span>
+                  </button>
+                )}
                 {narrow ? (
                   <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
                     <Columns3 size={18} />
@@ -766,7 +778,10 @@ function ChatHome(props: Props) {
                 target={narrow ? null : target}
                 filter={filter}
                 navigation={channelNavigation}
-                onVisit={(channel, title) => rememberVisit({ section: page, channel, title: "#" + title })}
+                onVisit={(channel, title) => {
+                  if (mailbox) navigate("Home");
+                  rememberVisit({ section: mailbox ? "Home" : page, channel, title: "#" + title });
+                }}
                 agents={agents.map((c) => ({
                   t: c.t,
                   title: c.title,
@@ -825,7 +840,23 @@ function ChatHome(props: Props) {
           </aside>
         )}
         {!narrow && <div className="channel-slot" ref={setTarget} />}
-        {board ? (
+        {mailbox ? (
+          <MailboxView
+            core={props.connection.hello.core.id}
+            open={(item) => {
+              if (item.channel) {
+                if (!channelNavigation.current?.reopen(item.channel, item.agents)) return false;
+                navigate("Home");
+                rememberVisit({ section: "Home", channel: item.channel, title: item.title });
+                return true;
+              }
+              const chat = historyChats.get(item.id);
+              if (!chat) return false;
+              enter(chat.t);
+              return true;
+            }}
+          />
+        ) : board ? (
           <TaskBoard
             agents={agents.map((c) => ({
               t: c.t,
