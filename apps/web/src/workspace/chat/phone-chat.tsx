@@ -88,8 +88,10 @@ function useHistory({ terminal, connection }: Props, revision: number) {
     let loaded = false;
     let busy = false;
     let attempts = 0;
-    async function refresh() {
-      if (stopped || document.hidden || busy) return;
+    async function refresh(initial = false) {
+      // Opening a DM is an explicit read. A native window can still report
+      // itself hidden while its selected conversation is mounting.
+      if (stopped || (!initial && document.hidden) || busy) return;
       busy = true;
       try {
         // The live session list already supplies the address, creation time and PID.
@@ -136,7 +138,7 @@ function useHistory({ terminal, connection }: Props, revision: number) {
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     setScreen(null);
-    void refresh();
+    void refresh(true);
     return () => {
       stopped = true;
       window.clearTimeout(timer);
@@ -380,8 +382,10 @@ export default function PhoneChat(props: Props) {
                         ))}
                       </div>
                     ))}
-                    {!messages.length && !pending && !error && chatApp && (resolved || (terminal.turn ?? 0) === 0) ? (
+                    {!messages.length && !pending && !error && !terminal.offline && chatApp && (resolved || (terminal.turn ?? 0) === 0) ? (
                       <p className="chat-first-message">Start a conversation with {face.name}.</p>
+                    ) : !messages.length && !pending && terminal.offline ? (
+                      <p role="status" className="chat-first-message">Offline · Waiting to reconnect</p>
                     ) : !messages.length && !pending && screen === null && !error ? (
                       <div role="status" aria-label="Opening conversation" className="chat-loading">
                         <i />
