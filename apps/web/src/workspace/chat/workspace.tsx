@@ -1,7 +1,19 @@
 import { Button, Dialog, Input } from "@doriface/ui";
 import { flushSync } from "react-dom";
 import { createContext, useState, use, type KeyboardEvent, type RefObject } from "react";
-import { AtSign, Bold, Italic, Strikethrough, Code, Quote, List, ListOrdered, Link2, Bookmark } from "lucide-react";
+import {
+  AtSign,
+  Bold,
+  Italic,
+  Strikethrough,
+  Code,
+  SquareCode,
+  Quote,
+  List,
+  ListOrdered,
+  Link2,
+  Bookmark,
+} from "lucide-react";
 
 export type Saved = {
   from: string;
@@ -60,6 +72,29 @@ function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string
   flushSync(() => change(next));
   el.focus();
   el.setSelectionRange(from, to);
+}
+
+function formatCodeBlock(el: HTMLTextAreaElement, change: (s: string) => void) {
+  const { value, selectionStart: start, selectionEnd: end } = el;
+  const first = value.slice(0, start).lastIndexOf("\n") + 1;
+  const boundary = end > start && value[end - 1] === "\n" ? end - 1 : end;
+  const nextLine = value.indexOf("\n", boundary);
+  const last = nextLine < 0 ? value.length : nextLine;
+  const body = value.slice(first, last);
+  const left = value.slice(0, first);
+  const right = value.slice(last);
+  const opening = /(?:^|\n)(`{3,})\n$/.exec(left)?.[1];
+  const closing = /^\n(`{3,})(?:\n|$)/.exec(right)?.[1];
+  const remove = opening !== undefined && opening === closing;
+  const runs = body.match(/`+/g) ?? [];
+  const fence = "`".repeat(runs.reduce((n, run) => Math.max(n, run.length + 1), 3));
+  const head = remove ? left.slice(0, -(opening.length + 1)) : left + fence + "\n";
+  const tail = remove ? right.slice(opening.length + 1) : "\n" + fence + right;
+  const next = head + body + tail;
+  if (el.maxLength > 0 && next.length > el.maxLength) return;
+  flushSync(() => change(next));
+  el.focus();
+  el.setSelectionRange(head.length + start - first, head.length + Math.min(end, last) - first);
 }
 
 function formatSelection(el: HTMLTextAreaElement, before: string, after: string, change: (s: string) => void) {
@@ -179,6 +214,7 @@ export function FormatBar({
               ["Bulleted list", List, "- ", ""],
               ["Quote", Quote, "> ", ""],
               ["Code", Code, String.fromCharCode(96), String.fromCharCode(96)],
+              ["Code block", SquareCode, "", ""],
             ] as const
           ).map(([label, Icon, before, after]) => (
             <button
@@ -201,7 +237,8 @@ export function FormatBar({
                     label: selected,
                     url: /^https?:\/\//i.test(selected) ? selected : "",
                   });
-                } else formatSelection(el, before, after, change);
+                } else if (label === "Code block") formatCodeBlock(el, change);
+                else formatSelection(el, before, after, change);
               }}
             >
               <Icon size={16} />
