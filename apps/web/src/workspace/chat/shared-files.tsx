@@ -96,7 +96,7 @@ export default function SharedFiles({
           part: image.part,
         })),
       ),
-    ].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+    ].toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time));
   }, [messages, cwd]);
   const term = query.trim().toLowerCase();
   const matches = resources.filter(
