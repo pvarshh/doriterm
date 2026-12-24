@@ -3,7 +3,7 @@ import { DisplaySettings, MessageDisplay, inboxDate, useDisplaySettings } from "
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
 import { appendDraft } from "./mailbox.ts";
-import { DMPreviewLine, MailboxView } from "./mailbox-view.tsx";
+import { DMPreviewLine, MailboxView, SidebarDraftCount } from "./mailbox-view.tsx";
 import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
 import { TITLE_LABEL } from "../session-actions.ts";
@@ -48,6 +48,7 @@ import {
   SearchCode,
   SunMoon,
   PanelsTopLeft,
+  ContactRound,
   Columns3,
   ArrowRight,
   PanelLeft,
@@ -723,7 +724,7 @@ function ChatHome(props: Props) {
   useEffect(() => cancelWarm, [props.connection, page]);
   function warmDM(t: Session) {
     cancelWarm();
-    if (page !== "DMs" || narrow || t.offline) return;
+    if ((page !== "DMs" && page !== "Home") || narrow || t.offline) return;
     const ticket = warmTicket.current;
     warmTimer.current = window.setTimeout(() => {
       void import("./phone-chat.tsx")
@@ -1459,6 +1460,7 @@ function ChatHome(props: Props) {
                   >
                     <SquarePen size={18} />
                     <span>Drafts &amp; sent</span>
+                    <SidebarDraftCount core={props.connection.hello.core.id} />
                   </button>
                 )}
                 {narrow ? (
@@ -1470,6 +1472,12 @@ function ChatHome(props: Props) {
                   <button type="button" onClick={() => visit("Later")}>
                     <Bookmark size={18} />
                     <span>Saved</span>
+                  </button>
+                )}
+                {!narrow && (
+                  <button type="button" onClick={() => visit("Agents & tools")}>
+                    <ContactRound size={18} />
+                    <span>Directories</span>
                   </button>
                 )}
                 <button

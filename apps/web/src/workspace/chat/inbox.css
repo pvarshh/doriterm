@@ -3412,15 +3412,6 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
     padding: 0 8px;
     gap: 9px;
   }
-  .jump-list button:first-child {
-    order: 1;
-  }
-  .jump-list button:nth-child(3) {
-    order: 2;
-  }
-  .jump-list button:last-child {
-    order: 3;
-  }
   .channel-links button,
   .thread-link {
     padding: 0 12px 0 24px;
@@ -6096,4 +6087,10 @@ body:has(.workspace-shell[data-scheme="dark"]) .channel-section-picker[role="men
   display: block;
   padding: 4px 16px;
   text-align: left;
+}
+
+.workspace-shell[data-small="false"] .jump-list .sidebar-draft-count {
+  margin-inline-start: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }

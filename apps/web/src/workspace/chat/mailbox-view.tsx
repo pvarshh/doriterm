@@ -12,6 +12,11 @@ export function DMPreviewLine({ core, id, children }: { core: string; id: string
   );
 }
 
+export function SidebarDraftCount({ core }: { core: string }) {
+  const count = useMailbox(core).drafts.length;
+  return count > 0 ? <span className="sidebar-draft-count">{count}</span> : null;
+}
+
 export function MailboxView({ core, open }: { core: string; open: (item: MailItem, draft: boolean) => boolean }) {
   const [folder, select] = useState<"drafts" | "sent">("drafts");
   const [unavailable, warn] = useState("");
