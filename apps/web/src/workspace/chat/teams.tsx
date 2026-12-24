@@ -173,6 +173,9 @@ export function Teams({
   const [expanded, expand] = useState(false);
   const [savedTarget, seekSaved] = useState<ChannelTarget>();
   const [limit, showRuns] = useState(1);
+  const searchPage = useRef<{ stream: string; limit: number; entry?: Thread["entries"][number] | undefined } | null>(
+    null,
+  );
   const [graphOffset, selectGraph] = useState(0);
   const positions = useRef({ captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } });
   const [handoff, setHandoff] = useState<{ request: string; answer?: Thread["entries"][number] | undefined }>();
@@ -239,7 +242,14 @@ export function Teams({
     selectGraph(requests.filter((request) => request.index > i).length);
     jump(i);
   }
+  function searchEarlier() {
+    if (!more || searchPage.current) return;
+    searchPage.current = { stream, limit: limit + 3, entry: run?.entries[focus] };
+    expand(true);
+    showRuns(limit + 3);
+  }
   function closeFind() {
+    searchPage.current = null;
     setFind(null);
     findTrigger.current?.focus();
   }
@@ -280,11 +290,31 @@ export function Teams({
           setUnreachable("");
           setView({ key: stream, data: result.data });
           older("more" in result && result.more === true);
+          const pending = searchPage.current;
+          if (pending?.stream === stream && pending.limit === limit) {
+            searchPage.current = null;
+            if (pending.entry) {
+              const entry = pending.entry;
+              const index = result.data.entries.findLastIndex(
+                (line) =>
+                  line.at === entry.at &&
+                  line.kind === entry.kind &&
+                  line.from === entry.from &&
+                  line.to === entry.to &&
+                  line.body === entry.body,
+              );
+              highlight(index);
+              if (index >= 0) requestAnimationFrame(() => jump(index));
+            }
+          }
           if (past && !result.data.active) return;
         }
       } catch {
         failures++;
-        if (!dead) setUnreachable(stream);
+        if (!dead) {
+          searchPage.current = null;
+          setUnreachable(stream);
+        }
       }
       if (!dead)
         timer = window.setTimeout(
@@ -342,6 +372,7 @@ export function Teams({
     seekSaved(undefined);
   }, [visible, run, savedTarget, selected, map, more]);
   function switchTo(id: string) {
+    searchPage.current = null;
     setFind(null);
     setResume(null);
     positions.current = { captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } };
@@ -382,6 +413,7 @@ export function Teams({
   }
   function switchStream(agentsView: boolean) {
     if (map === agentsView) return;
+    searchPage.current = null;
     setFind(null);
     if (team) onVisit(team[0], team[1], agentsView);
     positions.current[map ? "agents" : "captain"] = { limit, offset: graphOffset };
@@ -803,6 +835,7 @@ export function Teams({
                   placeholder="Find in loaded messages…"
                   value={find}
                   onChange={(event) => {
+                    searchPage.current = null;
                     setFind(event.target.value);
                     highlight(-1);
                   }}
@@ -837,6 +870,15 @@ export function Teams({
                 <button type="button" aria-label="Next match" disabled={!hits.length} onClick={() => moveMatch()}>
                   <ChevronRight size={16} />
                 </button>
+                {term && more && (
+                  <button
+                    type="button"
+                    disabled={offline || searchPage.current?.stream === stream}
+                    onClick={searchEarlier}
+                  >
+                    {searchPage.current?.stream === stream ? "Loading…" : "Search earlier"}
+                  </button>
+                )}
                 <button type="button" aria-label="Close channel search" onClick={closeFind}>
                   <X size={16} />
                 </button>
