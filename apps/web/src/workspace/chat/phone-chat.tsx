@@ -95,7 +95,10 @@ function useHistory({ terminal, connection }: Props, revision: number) {
         // Only fall back to terminal output after revalidating the current process.
         const session = latest.current;
         if (session.offline || historyKey(session) !== key) return;
-        const data = await readHistory(connection, session).catch(() => null);
+        const data = await readHistory(connection, session).catch((cause: unknown) => {
+          if (chatApp) throw cause;
+          return null;
+        });
         if (stopped) return;
         if (data) {
           loaded = true;
@@ -103,6 +106,9 @@ function useHistory({ terminal, connection }: Props, revision: number) {
             old.connection === connection && old.key === key && old.data === data ? old : { connection, key, data },
           );
           setScreen(null);
+        } else if (chatApp) {
+          setError((turn ?? 0) > 0);
+          return;
         } else {
           const current = await connection.call("terminal.get", { terminal: address });
           if (stopped) return;
@@ -299,24 +305,16 @@ export default function PhoneChat(props: Props) {
                         readImage={readImage}
                       />
                     ))}
-                    {!messages.length && screen === null && !error ? (
+                    {!messages.length && !pending && !error && chatApp && (terminal.turn ?? 0) === 0 ? (
+                      <p className="chat-first-message">Start a conversation with {face.name}.</p>
+                    ) : !messages.length && !pending && screen === null && !error ? (
                       <div role="status" aria-label="Opening conversation" className="chat-loading">
                         <i />
                         <i />
                         <i />
                       </div>
                     ) : null}
-                    {screen !== null && chatApp && !messages.length ? (
-                      <div className="chat-preview">
-                        <div>
-                          <span role="status">Waiting for chat history</span>
-                          <button type="button" onClick={() => refresh((n) => n + 1)}>
-                            Retry
-                          </button>
-                        </div>
-                        {screen && <pre>{screen.trim().split("\n").slice(-24).join("\n")}</pre>}
-                      </div>
-                    ) : screen !== null && !chatApp ? (
+                    {screen !== null && !chatApp ? (
                       <details className="chat-output" open={!chatApp && !waiting}>
                         <summary>Live terminal output</summary>
                         <pre>{screen || "Waiting for output…"}</pre>
