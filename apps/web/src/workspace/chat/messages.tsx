@@ -65,7 +65,7 @@ export function Thumbnail({ file }: { readonly file: File }) {
   return url ? <img src={url} alt={file.name} /> : null;
 }
 
-function SavedImage({ number, small, load }: { number: number; small: boolean; load: () => Promise<string> }) {
+export function SavedImage({ number, small, load }: { number: number; small: boolean; load: () => Promise<string> }) {
   const [src, setSrc] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
   const button = useRef<HTMLButtonElement>(null);

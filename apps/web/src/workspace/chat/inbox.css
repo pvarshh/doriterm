@@ -4280,3 +4280,30 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   padding: 8px 0;
   font-size: 13px;
 }
+
+.dm-shared-files {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 20px;
+}
+.dm-shared-files > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 4px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.dm-shared-files > button:hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.dm-shared-files span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dm-shared-files small {
+  display: block;
+  opacity: 0.72;
+}

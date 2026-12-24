@@ -15,6 +15,7 @@ import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
 import { Dialog, Menu, MenuItem } from "@doriface/ui";
 import {
+  Files,
   Hash,
   House,
   Clock,
@@ -1335,7 +1336,7 @@ function OpenChat({
 }) {
   const ask = useAskSession();
   const [manage, setManage] = useState(false);
-  const [about, info] = useState(false);
+  const [tab, setTab] = useState<"messages" | "files" | "about">("messages");
   const [findText, findInChat] = useState<string | null>(null);
   const findInput = useRef<HTMLInputElement>(null);
   const findButton = useRef<HTMLButtonElement>(null);
@@ -1343,7 +1344,7 @@ function OpenChat({
   if (lastSavedTarget !== savedTarget) {
     setLastSavedTarget(savedTarget);
     if (savedTarget) {
-      info(false);
+      setTab("messages");
       findInChat(null);
     }
   }
@@ -1370,7 +1371,7 @@ function OpenChat({
         return;
       if (!scope?.getClientRects().length || document.querySelector('[role="dialog"], [role="menu"]')) return;
       event.preventDefault();
-      info(false);
+      setTab("messages");
       findInChat((text) => text ?? "");
       findInput.current?.focus();
       findInput.current?.select();
@@ -1419,7 +1420,7 @@ function OpenChat({
           aria-keyshortcuts="Meta+F Control+F"
           aria-expanded={finding}
           onClick={() => {
-            info(false);
+            setTab("messages");
             if (finding) closeFind();
             else findInChat("");
           }}
@@ -1432,11 +1433,29 @@ function OpenChat({
       </header>
       {!back && (
         <div className="channel-bar dm-tabs">
-          <button aria-pressed={!about} onClick={() => info(false)} type="button">
+          <button aria-pressed={tab === "messages"} onClick={() => setTab("messages")} type="button">
             <MessageCircle size={15} fill="currentColor" />
             Messages
           </button>
-          <button aria-pressed={about} onClick={() => info(!about)} type="button">
+          <button
+            aria-pressed={tab === "files"}
+            onClick={() => {
+              setTab("files");
+              findInChat(null);
+            }}
+            type="button"
+          >
+            <Files size={15} />
+            Files
+          </button>
+          <button
+            aria-pressed={tab === "about"}
+            onClick={() => {
+              setTab("about");
+              findInChat(null);
+            }}
+            type="button"
+          >
             <Info size={15} />
             About
           </button>
@@ -1489,7 +1508,7 @@ function OpenChat({
           Cancel
         </button>
       </Dialog>
-      {about && (
+      {tab === "about" && (
         <section className="about-agent">
           <Avatar face={face} size={50} />
           <h3>{title}</h3>
@@ -1510,6 +1529,7 @@ function OpenChat({
           disabled={t.offline === true}
           title={title}
           face={face}
+          filesOpen={tab === "files"}
           savedTarget={savedTarget}
           searchText={findText ?? ""}
           closeSearch={closeFind}

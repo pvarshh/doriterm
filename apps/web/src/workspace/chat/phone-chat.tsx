@@ -1,5 +1,7 @@
 import { Menu, MenuItem } from "@doriface/ui";
 import { useMailbox, writeMail } from "./mailbox.ts";
+import { lazy, Suspense } from "react";
+const SharedFiles = lazy(() => import("./shared-files.tsx"));
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
 import { formatShortcut, FormatBar, type Saved } from "./workspace.tsx";
@@ -29,6 +31,7 @@ interface Props {
   readonly inset: number;
   readonly savedTarget?: Saved | undefined;
   readonly onDraftOpen?: (() => void) | undefined;
+  readonly filesOpen?: boolean;
   readonly searchText?: string;
   readonly closeSearch?: () => void;
   readonly title: string;
@@ -335,7 +338,22 @@ export default function PhoneChat(props: Props) {
   const busy = terminal.status?.state === "working";
   return (
     <ChatLinks connection={connection} on={on} root={cwd ?? ""}>
-      <div className="chat-phone" style={{ ...theme(face), marginBottom: inset }}>
+      {props.filesOpen && (
+        <Suspense fallback={<p role="status">Opening files…</p>}>
+          <SharedFiles
+            messages={messages}
+            cwd={cwd ?? ""}
+            loaded={resolved || (terminal.turn ?? 0) === 0}
+            error={error || !!terminal.offline}
+            retry={() => refresh((n) => n + 1)}
+            preview={(time, part) => attachmentPreview(connection, terminal, time, part)}
+          />
+        </Suspense>
+      )}
+      <div
+        className="chat-phone"
+        style={{ ...theme(face), marginBottom: inset, ...(props.filesOpen ? { display: "none" } : {}) }}
+      >
         <ApprovalOverlay
           connection={connection}
           terminal={terminal}
@@ -499,7 +517,7 @@ export default function PhoneChat(props: Props) {
                     {busy ? (
                       <div role="status" className="chat-progress">
                         <span />
-                        {terminal.status?.msg || "Working…"}
+                        {chatApp ? "Working…" : terminal.status?.msg || "Working…"}
                       </div>
                     ) : null}
                     {error ? (
