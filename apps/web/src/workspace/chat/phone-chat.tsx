@@ -246,35 +246,63 @@ export default function PhoneChat(props: Props) {
   const { screen, error, resolved } = live;
   const messages = viewed?.page.messages ?? live.messages;
   const before = viewed ? viewed.page.before : live.before;
-  async function loadPage(direction: "older" | "newer") {
-    const cursor = direction === "older" ? before : viewed?.newer.at(-1);
+  const query = props.searchText?.trim().toLowerCase();
+  const [searchedToStart, setSearchedToStart] = useState(false);
+  const scanTicket = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    setSearchedToStart(false);
+    return () => {
+      if (scanTicket.current !== null && scanTicket.current === request.current) {
+        request.current++;
+        scanTicket.current = null;
+        setPaging(false);
+      }
+    };
+  }, [query, identity, connection]);
+  async function loadPage(direction: "older" | "newer", search = "") {
+    let cursor = direction === "older" ? before : viewed?.newer.at(-1);
     if (!cursor || paging) return;
     const ticket = ++request.current;
+    if (search) scanTicket.current = ticket;
     setPaging(true);
     setPageError(null);
     try {
-      const page = await earlierTranscript(connection, terminal, cursor);
-      if (ticket !== request.current) return;
-      follow.current = false;
       const newer = viewed
         ? direction === "older"
           ? [...viewed.newer, viewed.cursor]
           : viewed.newer.slice(0, -1)
         : [];
+      let page = await earlierTranscript(connection, terminal, cursor);
+      while (
+        search &&
+        ticket === request.current &&
+        !page.messages.some((m) => teamText(m.text).toLowerCase().includes(search))
+      ) {
+        if (!page.before) {
+          setSearchedToStart(true);
+          return;
+        }
+        newer.push(cursor);
+        cursor = page.before;
+        page = await earlierTranscript(connection, terminal, cursor);
+      }
+      if (ticket !== request.current) return;
+      follow.current = false;
+      setSearchedToStart(false);
       setArchive({ identity, connection, cursor, newer, page });
       setLimit(page.messages.length);
       setContextMessage(undefined);
       requestAnimationFrame(() => {
         if (ticket === request.current && feed.current)
-          feed.current.scrollTop = direction === "older" ? feed.current.scrollHeight : 0;
+          feed.current.scrollTop = !search && direction === "older" ? feed.current.scrollHeight : 0;
       });
     } catch {
       if (ticket === request.current) setPageError(direction);
     } finally {
+      if (ticket === scanTicket.current) scanTicket.current = null;
       if (ticket === request.current) setPaging(false);
     }
   }
-  const query = props.searchText?.trim().toLowerCase();
   const visibleMessages = useMemo(
     () =>
       query
@@ -503,6 +531,26 @@ export default function PhoneChat(props: Props) {
                             : visibleMessages.length + " matching messages"}
                       </p>
                     )}
+                    {query &&
+                      before &&
+                      (searchedToStart ? (
+                        <p className="dm-match-count" role="status">
+                          No earlier matches
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          className="chat-earlier"
+                          disabled={paging}
+                          onClick={() => void loadPage("older", query)}
+                        >
+                          {paging
+                            ? "Searching earlier messages…"
+                            : pageError === "older"
+                              ? "Retry earlier search"
+                              : "Search earlier messages"}
+                        </button>
+                      ))}
                     {!query && before && messages.length <= limit && (
                       <button
                         type="button"

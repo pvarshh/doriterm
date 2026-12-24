@@ -1801,8 +1801,8 @@ function OpenChat({
           <input
             ref={findInput}
             type="search"
-            aria-label="Search recent messages"
-            placeholder="Search recent messages…"
+            aria-label="Find a message"
+            placeholder="Find a message…"
             value={findText ?? ""}
             onChange={(e) => findInChat(e.target.value)}
             onKeyDown={(e) => {
