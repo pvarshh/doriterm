@@ -1,6 +1,7 @@
 import { DisplaySettings, MessageDisplay, inboxDate, useDisplaySettings } from "./message-display.tsx";
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
+import { appendDraft } from "./mailbox.ts";
 import { DMPreviewLine, MailboxView } from "./mailbox-view.tsx";
 import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
@@ -258,6 +259,7 @@ function ChatHome(props: Props) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
   function visit(next: string, at?: number) {
+    setNewChat(false);
     if (next === "More") {
       menu(true);
       return;
@@ -326,7 +328,15 @@ function ChatHome(props: Props) {
   const [newChat, setNewChat] = useState(false);
   const [pickProject, setPickProject] = useState(false);
   const [recipient, setRecipient] = useState("");
+  const unsentKey = "factory.unaddressed." + props.connection.hello.core.id;
+  const [unsent, setUnsent] = useState(() => guardedLocalStorage().getItem(unsentKey) ?? "");
+  function editUnsent(text: string) {
+    setUnsent(text);
+    if (text) guardedLocalStorage().setItem(unsentKey, text);
+    else guardedLocalStorage().removeItem(unsentKey);
+  }
   function newMessage() {
+    if (!narrow) visit("DMs");
     setRecipient("");
     setPickProject(false);
     setJumpChannels(channelNavigation.current?.channels() ?? []);
@@ -420,6 +430,14 @@ function ChatHome(props: Props) {
               search: "#" + title,
               choose: () => {
                 if (!channelNavigation.current?.reopen(id)) return;
+                if (jump === null && newChat && !narrow && unsent) {
+                  appendDraft(
+                    props.connection.hello.core.id,
+                    { id: id + "/captain", title: "#" + title, channel: id, agents: false },
+                    unsent,
+                  );
+                  editUnsent("");
+                }
                 if (board || mailbox) navigate("Home");
                 rememberVisit({ section: board || mailbox ? "Home" : page, channel: id, title: "#" + title });
               },
@@ -428,7 +446,13 @@ function ChatHome(props: Props) {
             id: chat.t.address,
             name: chat.title,
             search: chat.title + " " + chat.face.name,
-            choose: () => enter(chat.t),
+            choose: () => {
+              if (jump === null && newChat && !narrow && unsent) {
+                appendDraft(props.connection.hello.core.id, { id: vipId(chat.t), title: chat.title }, unsent);
+                editUnsent("");
+              }
+              enter(chat.t);
+            },
           })),
         ].filter((item) => item.search.toLowerCase().includes(destinationQuery.trim().toLowerCase()));
   const recentIds = recent
@@ -486,6 +510,7 @@ function ChatHome(props: Props) {
     if (entry.channel) channelNavigation.current?.reopen(entry.channel, entry.agentsView);
   }
   function enter(t: Session) {
+    setNewChat(false);
     setDMClosed(false);
     focusDraft(undefined);
     openUnread(t);
@@ -869,6 +894,64 @@ function ChatHome(props: Props) {
         )}
       </label>
     </div>
+  );
+  const composeRecipients = newChat && (
+    <>
+      <button type="button" className="profile-close" aria-label="Close new message" onClick={() => setNewChat(false)}>
+        <X size={18} />
+      </button>
+      {!pickProject && (
+        <div className="dm-recipient-picker">
+          <label>
+            To{" "}
+            <input
+              autoFocus
+              type="search"
+              value={recipient}
+              placeholder="Find an agent or channel"
+              onChange={(event) => setRecipient(event.target.value)}
+            />
+          </label>
+          <div className="dm-recipient-results">
+            {destinations.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setNewChat(false);
+                  item.choose();
+                }}
+              >
+                {item.name.startsWith("#") ? <Hash size={16} /> : <MessageCircle size={16} />}
+                {item.name.replace(/^#/, "")}
+              </button>
+            ))}
+            {destinations.length === 0 && <p role="status">No matching conversations</p>}
+          </div>
+          <button type="button" onClick={() => setPickProject(true)}>
+            <Plus size={17} /> Start a new agent
+          </button>
+        </div>
+      )}
+      {pickProject && (
+        <div className="project-choices">
+          <button type="button" onClick={() => setPickProject(false)}>
+            <ArrowLeft size={16} /> Back to recipients
+          </button>
+
+          {[...projects].map(([path, t]) => (
+            <button type="button" key={path} onClick={() => choose(t)}>
+              {path.split("/").at(-1) || "Project"}
+              <ChevronRight size={18} />
+            </button>
+          ))}
+          <button type="button" onClick={() => choose()}>
+            Home
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      )}
+    </>
   );
   const workspace = (
     <Later.Provider
@@ -1377,6 +1460,7 @@ function ChatHome(props: Props) {
                 visible={teamsVisible}
                 show={showTeams}
                 onVisit={(channel, title, agentsView) => {
+                  setNewChat(false);
                   if (board || mailbox) navigate("Home");
                   rememberVisit({
                     section: board || mailbox ? "Home" : page,
@@ -1508,7 +1592,31 @@ function ChatHome(props: Props) {
           </aside>
         )}
         {!narrow && <div className="channel-slot" ref={setTarget} />}
-        {page === "Files" && !narrow ? (
+        {newChat && !narrow ? (
+          <main
+            className="dm-compose-pane"
+            aria-label="New message"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                setNewChat(false);
+              }
+            }}
+          >
+            <header>
+              <h1>{pickProject ? "Start a new agent" : "New message"}</h1>
+            </header>
+            {composeRecipients}
+            {!pickProject && (
+              <textarea
+                value={unsent}
+                onChange={(e) => editUnsent(e.target.value)}
+                aria-label="Message (no recipient selected)"
+                placeholder="Start a message…"
+              />
+            )}
+          </main>
+        ) : page === "Files" && !narrow ? (
           <Suspense fallback={<p role="status">Opening files…</p>}>
             <WorkspaceFiles
               connection={props.connection}
@@ -1775,69 +1883,11 @@ function ChatHome(props: Props) {
         <Dialog
           className="profile-dialog new-dm"
           title={pickProject ? "Start a new agent" : "New message"}
-          open={newChat}
+          open={newChat && narrow}
           onOpenChange={setNewChat}
           description={pickProject ? "Choose a project to start in." : undefined}
         >
-          <button
-            type="button"
-            className="profile-close"
-            aria-label="Close new message"
-            onClick={() => setNewChat(false)}
-          >
-            <X size={18} />
-          </button>
-          {!pickProject && (
-            <div className="dm-recipient-picker">
-              <label>
-                To{" "}
-                <input
-                  autoFocus
-                  type="search"
-                  value={recipient}
-                  placeholder="Find an agent or channel"
-                  onChange={(event) => setRecipient(event.target.value)}
-                />
-              </label>
-              <div className="dm-recipient-results">
-                {destinations.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setNewChat(false);
-                      item.choose();
-                    }}
-                  >
-                    {item.name.startsWith("#") ? <Hash size={16} /> : <MessageCircle size={16} />}
-                    {item.name.replace(/^#/, "")}
-                  </button>
-                ))}
-                {destinations.length === 0 && <p role="status">No matching conversations</p>}
-              </div>
-              <button type="button" onClick={() => setPickProject(true)}>
-                <Plus size={17} /> Start a new agent
-              </button>
-            </div>
-          )}
-          {pickProject && (
-            <div className="project-choices">
-              <button type="button" onClick={() => setPickProject(false)}>
-                <ArrowLeft size={16} /> Back to recipients
-              </button>
-
-              {[...projects].map(([path, t]) => (
-                <button type="button" key={path} onClick={() => choose(t)}>
-                  {path.split("/").at(-1) || "Project"}
-                  <ChevronRight size={18} />
-                </button>
-              ))}
-              <button type="button" onClick={() => choose()}>
-                Home
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          )}
+          {composeRecipients}
         </Dialog>
       </div>
     </Later.Provider>

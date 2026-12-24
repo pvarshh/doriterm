@@ -5495,3 +5495,48 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .dm-recipient-picker button:focus-visible {
   background: var(--surface);
 }
+
+.workspace-shell .dm-compose-pane {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: auto;
+  color: var(--foreground);
+  background: var(--base);
+}
+.dm-compose-pane header,
+.dm-compose-pane .dm-recipient-picker label {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.dm-compose-pane header h1 {
+  margin: 0;
+  font-size: 18px;
+}
+.dm-compose-pane .profile-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+}
+.dm-compose-pane .dm-recipient-results {
+  border: 0;
+}
+.dm-compose-pane .dm-recipient-picker button,
+.dm-compose-pane .project-choices {
+  padding-inline: 20px;
+}
+.dm-compose-pane textarea {
+  margin: auto 16px 12px;
+  padding: 12px;
+  min-height: 70px;
+  resize: vertical;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}

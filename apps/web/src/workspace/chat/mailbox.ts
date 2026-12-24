@@ -114,3 +114,8 @@ export function writeMail(core: string, destination: Destination, text: string, 
   cache.set(core, box);
   for (const listener of subscribers.get(core) ?? []) listener();
 }
+
+export function appendDraft(core: string, destination: Destination, text: string) {
+  const current = read(core).drafts.find((item) => item.id === destination.id)?.text;
+  writeMail(core, destination, current ? current + "\n" + text : text, "draft");
+}
