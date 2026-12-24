@@ -4,6 +4,7 @@ import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { useDarkScheme } from "../../terminal/use-dark-scheme.ts";
 
 const colors = {
+  Navy: "#102459",
   Aubergine: "#481449",
   Clementine: "#9c3906",
   Banana: "#8b6200",
@@ -19,7 +20,7 @@ const fonts = {
   Helvetica: "Helvetica, Arial, sans-serif",
   Georgia: "Georgia, serif",
 };
-const validColor = (color: string | null) => (color && /^#[0-9a-f]{6}$/i.test(color) ? color : colors.Aubergine);
+const validColor = (color: string | null) => (color && /^#[0-9a-f]{6}$/i.test(color) ? color : colors.Navy);
 
 export function useWorkspaceAppearance() {
   const storage = guardedLocalStorage();
@@ -36,6 +37,7 @@ export function useWorkspaceAppearance() {
   return {
     mode,
     color,
+    navy: color.toLowerCase() === colors.Navy,
     font,
     dark: mode === "Dark" || (mode === "System" && systemDark),
     style: { "--workspace-color": color, fontFamily: fonts[font] } as CSSProperties,

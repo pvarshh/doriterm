@@ -764,6 +764,7 @@ function ChatHome(props: Props) {
       <div
         className="inbox workspace-shell"
         style={appearance.style}
+        data-navy={appearance.navy || undefined}
         data-tinted={appearance.color !== "#481449" || undefined}
         data-compact={displaySettings.display.compact || undefined}
         data-hide-activity={!displaySettings.display.activity || undefined}

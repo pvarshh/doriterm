@@ -4934,3 +4934,22 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
     -20px 0 #75467e,
     20px 0 #75467e;
 }
+
+.workspace-shell.inbox[data-small="false"][data-navy="true"][data-scheme="dark"] {
+  background: linear-gradient(150deg, #102459, #071b38 64%, #061425);
+  aside {
+    background: linear-gradient(160deg, #101b33, #0d192c 55%, #0a1524);
+    color: #c9d0dc;
+  }
+  .thread-link[aria-current="page"] {
+    background: #304961;
+    color: #fff;
+  }
+}
+.workspace-shell.inbox[data-small="false"][data-section="DMs"] .thread-detail > span + span > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
