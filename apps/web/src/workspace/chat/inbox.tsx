@@ -367,9 +367,9 @@ function ChatHome(props: Props) {
   const nextVisit = recent.findIndex((entry, at) => at > cursor && available(entry));
   function openUnread(t: Session) {
     const id = t.address + "#" + t.created_ms;
-    const cursor = bookmarks.unread.find((item) => item.session === id);
-    revealSaved(cursor);
-    if (cursor) setBookmarks((old) => ({ ...old, unread: old.unread.filter((item) => item.session !== id) }));
+    const marker = bookmarks.unread.find((item) => item.session === id);
+    revealSaved(marker);
+    if (marker) setBookmarks((old) => ({ ...old, unread: old.unread.filter((item) => item.session !== id) }));
   }
   function restoreVisit(at: number) {
     const entry = recent[at];
@@ -1417,10 +1417,10 @@ function ChatHome(props: Props) {
     <Unread.Provider
       value={{
         cursors: bookmarks.unread,
-        mark: (cursor) =>
+        mark: (marker) =>
           setBookmarks((old) => ({
             ...old,
-            unread: [...old.unread.filter((item) => item.session !== cursor.session), cursor],
+            unread: [...old.unread.filter((item) => item.session !== marker.session), marker],
           })),
       }}
     >
