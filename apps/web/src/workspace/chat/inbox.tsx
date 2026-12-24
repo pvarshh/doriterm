@@ -112,6 +112,8 @@ interface HistoryEntry {
   agentsView?: boolean;
   title?: string;
 }
+const vipId = (t: Session) => t.address + "#" + t.created_ms;
+
 function ChatHome(props: Props) {
   const previews = useDMPreviews(props.connection);
   const ask = useAskSession();
@@ -346,7 +348,7 @@ function ChatHome(props: Props) {
   }, [selectedId, setup]);
   const unreadIds = new Set(bookmarks.unread.map((item) => item.session));
   const isUnread = (t: Session) => unreadIds.has(t.address + "#" + t.created_ms);
-  const vipId = (t: Session) => t.address + "#" + t.created_ms;
+
   const isVIP = (t: Session) => bookmarks.vip.includes(vipId(t));
   const unreadCount = chats.filter(({ t }) => isUnread(t)).length;
   const shown = chats
@@ -1465,8 +1467,8 @@ function ChatHome(props: Props) {
         <Dialog
           title="Preferences"
           open={prefPane !== null}
-          onOpenChange={(open) => {
-            if (!open) setPrefPane(null);
+          onOpenChange={(visible) => {
+            if (!visible) setPrefPane(null);
           }}
           className="factory-prefs"
         >
@@ -1519,16 +1521,16 @@ function ChatHome(props: Props) {
                   />
                 </label>
                 {[true, false].map((included) => {
-                  const matches = chats.filter(
+                  const matchingAgents = chats.filter(
                     ({ t, title, face }) =>
                       isVIP(t) === included &&
                       (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
                   );
                   return (
-                    matches.length > 0 && (
+                    matchingAgents.length > 0 && (
                       <div key={String(included)}>
                         <h4>{included ? "VIPs" : "Recommended"}</h4>
-                        {matches.map(({ t, title, face }) => (
+                        {matchingAgents.map(({ t, title, face }) => (
                           <div key={t.address} className="prefs-agent">
                             <Avatar face={face} size={32} />
                             <strong>{title}</strong>
