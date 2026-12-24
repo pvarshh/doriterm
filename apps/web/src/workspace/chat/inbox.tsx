@@ -136,7 +136,15 @@ function ChatHome(props: Props) {
       return z
         .object({
           starred: z.array(z.string()),
-          saved: z.array(z.object({ from: z.string(), body: z.string(), time: z.string() })),
+          saved: z.array(
+            z.object({
+              from: z.string(),
+              body: z.string(),
+              time: z.string(),
+              channel: z.string().optional(),
+              agents: z.boolean().optional(),
+            }),
+          ),
         })
         .parse(JSON.parse(browserStorage("localStorage").getItem(bookmarkKey) ?? "{}"));
     } catch {
@@ -980,7 +988,7 @@ function ChatHome(props: Props) {
             {page === "Later" && (
               <div className="later-list">
                 {saved.length === 0 ? (
-                  <p>Bookmark messages to keep them here during this session.</p>
+                  <p>Messages you save appear here.</p>
                 ) : (
                   saved.map((item, i) => (
                     <section key={i}>
@@ -993,6 +1001,25 @@ function ChatHome(props: Props) {
                         <X size={15} />
                       </button>
                       <p>{item.body}</p>
+                      {item.channel && channelNavigation.current?.channels().some((c) => c.id === item.channel) && (
+                        <button
+                          type="button"
+                          className="saved-jump"
+                          onClick={() => {
+                            if (!item.channel || !channelNavigation.current?.reopen(item.channel, item.agents, item))
+                              return;
+                            navigate("Home");
+                            rememberVisit({
+                              section: "Home",
+                              channel: item.channel,
+                              agentsView: !!item.agents,
+                              title: item.from,
+                            });
+                          }}
+                        >
+                          Show in channel
+                        </button>
+                      )}
                     </section>
                   ))
                 )}

@@ -5,7 +5,7 @@ import { Markdown } from "./messages.tsx";
 import { ChatLinks } from "./chat-links.tsx";
 import { machineOf } from "../model.ts";
 import { Suspense } from "react";
-import { formatShortcut, FormatBar, SaveMessage } from "./workspace.tsx";
+import { formatShortcut, FormatBar, SaveMessage, type Saved } from "./workspace.tsx";
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
@@ -91,7 +91,7 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
 export interface ChannelNavigation {
   channels(): { id: string; title: string; visible: boolean }[];
   close(): void;
-  reopen(id: string, agentsView?: boolean): boolean;
+  reopen(id: string, agentsView?: boolean, message?: Saved): boolean;
 }
 export function Teams({
   target,
@@ -184,6 +184,7 @@ export function Teams({
   const feed = useRef<HTMLDivElement>(null);
   const selected = team?.[0];
   const [expanded, expand] = useState(false);
+  const [savedTarget, seekSaved] = useState<Saved>();
   const [limit, showRuns] = useState(1);
   const [graphOffset, selectGraph] = useState(0);
   const [more, older] = useState(false);
@@ -253,7 +254,26 @@ export function Teams({
     if (details) details.open = true;
     entry?.scrollIntoView({ block: "start" });
   }
+  useEffect(() => {
+    if (!visible || !run || !savedTarget || selected !== savedTarget.channel || map !== !!savedTarget.agents) return;
+    const i = run.entries.findIndex(
+      (e, index) =>
+        e.from === savedTarget.from && e.body === savedTarget.body && String(e.at ?? index) === savedTarget.time,
+    );
+    if (i >= 0) {
+      const following = run.entries.slice(i + 1).filter((e) => e.kind === "request").length;
+      selectGraph(following);
+      jump(i);
+    } else if (more) {
+      showRuns((n) => n + 1);
+      return;
+    } else {
+      warn("This saved message is no longer in the channel history.");
+    }
+    seekSaved(undefined);
+  }, [visible, run, savedTarget, selected, map, more]);
   function switchTo(id: string) {
+    seekSaved(undefined);
     select(id);
     selectGraph(0);
     showRuns(1);
@@ -268,9 +288,10 @@ export function Teams({
     channels: () =>
       groups.map(([id, title]) => ({ id, title, visible: sidebarIds.has(id) || (visible && key === id) })),
     close: () => show(false),
-    reopen(id, agentsView = false) {
+    reopen(id, agentsView = false, message) {
       if (!groups.some(([group]) => group === id)) return false;
       switchTo(id);
+      seekSaved(message);
       setMap(agentsView);
       edit(false);
       show(true);
@@ -837,7 +858,15 @@ export function Teams({
                                   })}
                                 </time>
                               )}
-                              <SaveMessage message={{ from: line.from, body: line.body, time: String(line.at ?? i) }} />
+                              <SaveMessage
+                                message={{
+                                  from: line.from,
+                                  body: line.body,
+                                  time: String(line.at ?? i),
+                                  channel: selected,
+                                  agents: map,
+                                }}
+                              />
                             </strong>
                             {line.kind === "review" ? (
                               <details>

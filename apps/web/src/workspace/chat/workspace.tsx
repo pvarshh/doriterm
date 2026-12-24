@@ -3,7 +3,13 @@ import { flushSync } from "react-dom";
 import { createContext, useState, use, type KeyboardEvent, type RefObject } from "react";
 import { AtSign, Bold, Italic, Strikethrough, Code, Quote, List, ListOrdered, Link2, Bookmark } from "lucide-react";
 
-export type Saved = { from: string; body: string; time: string };
+export type Saved = {
+  from: string;
+  body: string;
+  time: string;
+  channel?: string | undefined;
+  agents?: boolean | undefined;
+};
 export const Later = createContext<{ items: Saved[]; toggle: (message: Saved) => void } | null>(null);
 export function SaveMessage({ message }: { message: Saved }) {
   const later = use(Later);
@@ -22,7 +28,9 @@ export function SaveMessage({ message }: { message: Saved }) {
   );
 }
 export function same(a: Saved, b: Saved) {
-  return a.time === b.time && a.body === b.body && a.from === b.from;
+  return (
+    a.time === b.time && a.body === b.body && a.from === b.from && (!a.channel || !b.channel || a.channel === b.channel)
+  );
 }
 function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {
   const { value, selectionStart: start, selectionEnd: end } = el;

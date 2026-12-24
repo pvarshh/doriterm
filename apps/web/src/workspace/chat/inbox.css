@@ -4144,3 +4144,9 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .workspace-shell[data-small="false"] article[data-continued]:not(:hover):not(:focus-within) time {
   opacity: 0;
 }
+
+.later-list .saved-jump {
+  float: none;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
