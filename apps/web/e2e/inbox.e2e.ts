@@ -5,6 +5,7 @@ import { test, expect } from "./fixtures.ts";
 import { PHONE } from "./phone-key-bar.ts";
 import { startChat } from "./start-chat.ts";
 import { endAgent, startShell } from "./agents.ts";
+import { routeHcSocket } from "./hc-socket.ts";
 import { atRest } from "./at-rest.ts";
 import { stubSpeech } from "./speech-stub.ts";
 
@@ -181,6 +182,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
         stdio: "inherit",
       })
     : undefined;
+  const socket = service ? null : await routeHcSocket(page);
   const a = startChat("host"),
     b = startChat("machine");
   try {
@@ -210,6 +212,20 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await expect(page.getByRole("heading", { name: "Task board", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Previous section" }).click();
     await expect(page.getByRole("heading", { name: /Manage team Launch/ })).toBeVisible();
+    if (socket) {
+      const seen = () => socket.sent().filter((f) => f.includes("cp-dt-")).length;
+      const before = seen();
+      const failRead = socket.hold("doc.get");
+      await expect.poll(seen).toBeGreaterThan(before);
+      failRead(true);
+      await expect(page.getByRole("status").filter({ hasText: "Reconnecting to channel" })).toBeVisible();
+      const captain = page.getByLabel("Message captain", { exact: true });
+      await captain.fill("Keep this draft");
+      const send = page.getByRole("button", { name: "Send to captain" });
+      await expect(send).toBeDisabled();
+      await expect(send).toBeEnabled({ timeout: 12000 });
+      await expect(captain).toHaveValue("Keep this draft");
+    }
     await page.locator(".map-toggle").click();
     const nodes = page.locator(".participants button");
     await expect(nodes).toHaveCount(2);
@@ -243,6 +259,20 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
       await expect(page.getByRole("button", { name: "Launch", exact: true })).toBeVisible();
       await teams.click();
       await page.getByRole("button", { name: "Launch", exact: true }).click();
+      if (socket) {
+        const seen = () => socket.sent().filter((f) => f.includes("cp-dt-")).length;
+        const before = seen();
+        const failRead = socket.hold("doc.get");
+        await expect.poll(seen).toBeGreaterThan(before);
+        failRead(true);
+        await expect(page.getByRole("status").filter({ hasText: "Reconnecting to channel" })).toBeVisible();
+        const captain = page.getByLabel("Message captain", { exact: true });
+        await captain.fill("Keep this draft");
+        const send = page.getByRole("button", { name: "Send to captain" });
+        await expect(send).toBeDisabled();
+        await expect(send).toBeEnabled({ timeout: 12000 });
+        await expect(captain).toHaveValue("Keep this draft");
+      }
       await page.locator(".map-toggle").click();
     } else await expect(page.locator(".handoff").first()).toBeVisible({ timeout: 17000 });
 

@@ -175,6 +175,7 @@ export function Teams({
   const core = connection.hello.core.id;
   const mailbox = useMailbox(core);
   const [posting, post] = useState(false);
+  const [unreachable, setUnreachable] = useState("");
   const [issue, warn] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -191,6 +192,7 @@ export function Teams({
   useEffect(() => {
     roster.current = members;
   }, [members]);
+  const offline = unreachable === stream;
   const run = view?.key === stream ? view?.data : undefined;
   const graphNames = past
     ? [...new Set(run?.entries.flatMap((e) => [e.from, e.to]).filter((n) => n !== "You" && n !== "Team"))]
@@ -203,21 +205,28 @@ export function Teams({
     if (!visible || !selected) return;
     let dead = false;
     let timer = 0;
+    let failures = 0;
     async function refresh() {
       try {
         const result = runnerHost
           ? await teamRPC(connection, selected ?? "", map ? "read" : "read-captain", roster.current, { limit })
           : await readThread(connection, selected ?? "", !map);
         if (!dead) {
-          warn((old) => (old.startsWith("Team unavailable") ? "" : old));
+          failures = 0;
+          setUnreachable("");
           setView({ key: stream, data: result.data });
           older("more" in result && result.more === true);
           if (past && !result.data.active) return;
         }
       } catch {
-        if (!dead) warn("Team unavailable. Reopen to reconnect.");
+        failures++;
+        if (!dead) setUnreachable(stream);
       }
-      if (!dead) timer = window.setTimeout(() => void refresh(), document.hidden ? 12000 : 1500);
+      if (!dead)
+        timer = window.setTimeout(
+          () => void refresh(),
+          document.hidden ? 12000 : Math.min(12000, 1500 * 2 ** Math.min(failures, 3)),
+        );
     }
     void refresh();
     return () => {
@@ -268,7 +277,7 @@ export function Teams({
     warn("");
   }
   async function send() {
-    if (!selected || !draft.trim() || active || !run) return;
+    if (!selected || !draft.trim() || active || !run || offline) return;
     const text = draft.trim();
     highlight(-1);
     post(true);
@@ -823,7 +832,12 @@ export function Teams({
                       void send();
                     }}
                   >
-                    <FormatBar expanded={!!target} names={names} field={field} change={setDraft} />
+                    {offline && (
+                      <div className="team-reconnect" role="status">
+                        Reconnecting to channel…
+                      </div>
+                    )}
+                    {!offline && <FormatBar expanded={!!target} names={names} field={field} change={setDraft} />}
                     <textarea
                       ref={field}
                       rows={1}
@@ -840,14 +854,16 @@ export function Teams({
                       }}
                       aria-label={map ? "Message team" : "Message captain"}
                       placeholder={
-                        active
-                          ? "Team · " + (run?.phase || "Starting…")
-                          : map
-                            ? "Message #" + team[1]
-                            : "Message captain…"
+                        offline
+                          ? "Write a draft…"
+                          : active
+                            ? "Team · " + (run?.phase || "Starting…")
+                            : map
+                              ? "Message #" + team[1]
+                              : "Message captain…"
                       }
                       maxLength={4000}
-                      disabled={active || !run}
+                      disabled={posting}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                     />
@@ -872,7 +888,7 @@ export function Teams({
                       <button
                         type="submit"
                         aria-label={map ? "Send to team" : "Send to captain"}
-                        disabled={active || !draft.trim()}
+                        disabled={active || !run || offline || !draft.trim()}
                       >
                         <SendHorizontal size={17} />
                       </button>
