@@ -5049,8 +5049,7 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   gap: 4px;
   flex-wrap: wrap;
 }
-.file-controls button,
-.file-controls select {
+.file-controls button {
   border: 1px solid var(--edge);
   border-radius: 5px;
   background: var(--base);
@@ -5062,7 +5061,10 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   background: #24516c;
   color: white;
 }
-.file-controls select {
+.file-controls .file-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-inline-start: auto;
 }
 .workspace-file-list .file-kind-icon {

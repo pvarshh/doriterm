@@ -1,5 +1,6 @@
+import { Menu, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
 import type { HcConnection } from "@doriface/client";
-import { FileText, Files, Image, Search, Film, File } from "lucide-react";
+import { FileText, Files, Image, Search, Film, File, ChevronDown } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { Session } from "../model.ts";
@@ -150,11 +151,23 @@ export default function WorkspaceFiles({
                 </button>
               ))}
             </div>
-            <select aria-label="Sort files" value={sort} onChange={(e) => setSort(e.target.value)}>
-              {["Newest first", "Oldest first", "Name A–Z"].map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
+            <Menu
+              align="end"
+              trigger={
+                <button type="button" className="file-sort" aria-label={"Sort files: " + sort}>
+                  {sort}
+                  <ChevronDown size={14} />
+                </button>
+              }
+            >
+              <MenuRadioGroup label="Sort files" value={sort} onValueChange={setSort}>
+                {["Newest first", "Oldest first", "Name A–Z"].map((option) => (
+                  <MenuRadioItem key={option} value={option}>
+                    {option}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </Menu>
           </div>
           {visible.map((i) => {
             const Icon = icons[i.category];
