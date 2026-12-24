@@ -473,3 +473,22 @@
 .chat-file-chip small {
   color: var(--muted);
 }
+
+.workspace-shell .chat-phone:has(.chat-drop-target) {
+  position: relative;
+}
+.chat-drop-target {
+  position: absolute;
+  inset: 8px;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: var(--foreground);
+  border: 2px dashed var(--muted);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--base) 95%, transparent);
+}

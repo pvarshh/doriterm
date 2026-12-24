@@ -25,7 +25,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ApprovalOverlay } from "../../approval/approval-overlay.tsx";
 import { MAX_PUT_BYTES } from "../../terminal/file-plan.ts";
 import { sendFiles } from "../../terminal/file-send.ts";
-import { quotePaths } from "../../terminal/paste-files.ts";
+import { filesOf, quotePaths } from "../../terminal/paste-files.ts";
 import { readContainedFile } from "../../viewer/read-file.ts";
 import { imageType } from "../../viewer/viewer-kind.ts";
 import { DictateButton } from "../../voice/dictate-button.tsx";
@@ -306,6 +306,7 @@ export default function PhoneChat(props: Props) {
   );
   const waiting = terminal.status?.state === "blocked" || terminal.status?.state === "error";
   const recording = chatApp && voice.state.kind !== "idle";
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const locked = disabled || waiting || sending || recording;
   function attach(selected: readonly File[]) {
     const accepted = selected.filter(
@@ -369,8 +370,34 @@ export default function PhoneChat(props: Props) {
       )}
       <div
         className="chat-phone"
+        onDragOver={(event) => {
+          if (!props.openFiles || !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = locked ? "none" : "copy";
+          setDraggingFiles(!locked);
+        }}
+        onDragLeave={(event) => {
+          if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget))
+            setDraggingFiles(false);
+        }}
+        onDrop={(event) => {
+          setDraggingFiles(false);
+          if (!props.openFiles || !event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!locked) {
+            attach(filesOf(event.dataTransfer));
+            field.current?.focus();
+          }
+        }}
         style={{ ...theme(face), marginBottom: inset, ...(props.filesOpen ? { display: "none" } : {}) }}
       >
+        {draggingFiles && !locked && (
+          <div className="chat-drop-target" role="status">
+            <Upload size={28} aria-hidden />
+            <strong>Drop files to attach to {title}</strong>
+          </div>
+        )}
         <ApprovalOverlay
           connection={connection}
           terminal={terminal}
