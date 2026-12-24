@@ -1,4 +1,5 @@
 import { messageTime as formatMessageTime, useMessageDisplay } from "./message-display.tsx";
+import { activeTeamSize, assignmentStreams } from "./workstreams.ts";
 import { messagePreview } from "./message-preview.ts";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { useMailbox, writeMail } from "./mailbox.ts";
@@ -326,6 +327,11 @@ export function Teams({
   }, [visible, key, editing, target, !!team]);
   const graphStart = requests[requestIndex]?.index ?? 0;
   const graphEnd = requests[requestIndex + 1]?.index ?? run?.entries.length ?? 0;
+  const [handoffChoice, chooseHandoffs] = useState<{ channel: string; mode: string }>();
+  const mode = handoffChoice?.channel === key ? handoffChoice.mode : "auto";
+  const concurrent = activeTeamSize(run, requestIndex === Math.max(0, requests.length - 1));
+  const overview = mode === "workstreams" || (mode === "auto" && concurrent >= 6);
+  const assignments = overview && run && map ? assignmentStreams(run.entries, graphStart, graphEnd) : [];
   useEffect(() => {
     if (!visible || !selected) return;
     let dead = false;
@@ -1131,54 +1137,94 @@ export function Teams({
                       </select>
                     </label>
                   )}
-                  <div className="constellation" style={{ minWidth: graphNames.length * 90 }}>
-                    <div className="tracks" aria-hidden>
-                      {graphNames.map((n) => (
-                        <i key={n} />
+                  <label className="handoff-request handoff-view">
+                    View
+                    <select
+                      aria-label="Handoff view"
+                      value={mode}
+                      onChange={(event) => chooseHandoffs({ channel: key, mode: event.target.value })}
+                    >
+                      <option value="auto">Auto · {concurrent >= 6 ? "Workstreams" : "Sequence"}</option>
+                      <option value="sequence">Sequence</option>
+                      <option value="workstreams">Workstreams</option>
+                    </select>
+                    {concurrent > 0 && <small>{concurrent} active</small>}
+                  </label>
+                  {overview ? (
+                    <div className="assignment-streams" aria-label="Assignment workstreams">
+                      {!assignments.length && <p>No assignments recorded for this request.</p>}
+                      {assignments.map(({ owner, task, index, events }) => (
+                        <details key={index}>
+                          <summary>
+                            <strong>{owner}</strong>
+                            <span>{messagePreview(task)}</span>
+                          </summary>
+                          <button type="button" onClick={() => jump(index, true)}>
+                            View assignment
+                          </button>
+                          {events.map((i) => {
+                            const line = run?.entries[i];
+                            return (
+                              line && (
+                                <button key={i} type="button" onClick={() => jump(i, true)}>
+                                  {line.from} → {line.to} · {line.kind}
+                                </button>
+                              )
+                            );
+                          })}
+                        </details>
                       ))}
                     </div>
-                    <div className="participants">
-                      {past && graphNames.map((n) => <strong key={n}>{n}</strong>)}
-                      {members.map(({ t, title, status }, i) => (
-                        <button
-                          key={t.address}
-                          type="button"
-                          title={title}
-                          aria-label={title + ", " + status}
-                          onClick={() => {
-                            show(false);
-                            open(t);
-                          }}
-                        >
-                          {members[i] && <Avatar face={members[i].face} size={35} />}
-                          <strong>{title}</strong>
-                          {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
-                        </button>
-                      ))}
+                  ) : (
+                    <div className="constellation" style={{ minWidth: graphNames.length * 90 }}>
+                      <div className="tracks" aria-hidden>
+                        {graphNames.map((n) => (
+                          <i key={n} />
+                        ))}
+                      </div>
+                      <div className="participants">
+                        {past && graphNames.map((n) => <strong key={n}>{n}</strong>)}
+                        {members.map(({ t, title, status }, i) => (
+                          <button
+                            key={t.address}
+                            type="button"
+                            title={title}
+                            aria-label={title + ", " + status}
+                            onClick={() => {
+                              show(false);
+                              open(t);
+                            }}
+                          >
+                            {members[i] && <Avatar face={members[i].face} size={35} />}
+                            <strong>{title}</strong>
+                            {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
+                          </button>
+                        ))}
+                      </div>
+                      {run?.entries.map((line, i) => {
+                        const a = graphNames.indexOf(line.from),
+                          b = graphNames.indexOf(line.to);
+                        if (a < 0 || b < 0 || a === b || i < graphStart || i >= graphEnd) return null;
+                        const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
+                          width = (100 * Math.abs(a - b)) / graphNames.length;
+                        const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
+                        return (
+                          <button
+                            key={i}
+                            className="handoff"
+                            type="button"
+                            data-back={a > b}
+                            aria-pressed={focus === i}
+                            aria-label={label + " from " + line.from + " to " + line.to}
+                            style={{ marginLeft: left + "%", width: width + "%", color: members[a]?.face.color }}
+                            onClick={() => jump(i)}
+                          >
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
-                    {run?.entries.map((line, i) => {
-                      const a = graphNames.indexOf(line.from),
-                        b = graphNames.indexOf(line.to);
-                      if (a < 0 || b < 0 || a === b || i < graphStart || i >= graphEnd) return null;
-                      const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
-                        width = (100 * Math.abs(a - b)) / graphNames.length;
-                      const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
-                      return (
-                        <button
-                          key={i}
-                          className="handoff"
-                          type="button"
-                          data-back={a > b}
-                          aria-pressed={focus === i}
-                          aria-label={label + " from " + line.from + " to " + line.to}
-                          style={{ marginLeft: left + "%", width: width + "%", color: members[a]?.face.color }}
-                          onClick={() => jump(i)}
-                        >
-                          <span>{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  )}
                 </div>
               )}
               {team && (

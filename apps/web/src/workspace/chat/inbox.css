@@ -6061,3 +6061,35 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .channel-section-picker [role="separator"] {
   margin-block: 6px;
 }
+
+.team-room .handoff-view {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.handoff-view small {
+  margin-left: auto;
+}
+.assignment-streams {
+  padding: 0 12px 8px;
+}
+.assignment-streams details {
+  border-block-start: 1px solid var(--edge);
+}
+.assignment-streams summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.assignment-streams summary span {
+  display: block;
+  margin-inline-start: 16px;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.assignment-streams button {
+  display: block;
+  padding: 4px 16px;
+  text-align: left;
+}
