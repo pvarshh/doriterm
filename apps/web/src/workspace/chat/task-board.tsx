@@ -42,6 +42,7 @@ export function TaskBoard({
   agents,
   connection,
   back,
+  restoredTask,
   openHandoffs,
   open,
 }: {
@@ -49,7 +50,8 @@ export function TaskBoard({
   agents: Agent[];
   connection: HcConnection;
   back: (() => void) | undefined;
-  openHandoffs: (key: string) => boolean;
+  restoredTask: string | undefined;
+  openHandoffs: (key: string, taskId: string) => boolean;
   open: (session: Session) => void;
 }) {
   const { activity, showActivity, scope, filter, layout, setLayout, query, setQuery, owner, setOwner } = view;
@@ -296,6 +298,7 @@ export function TaskBoard({
         </div>
       ) : (
         <IssueBoard
+          restoredTask={restoredTask}
           openHandoffs={openHandoffs}
           key={connection.hello.core.name}
           connection={connection}

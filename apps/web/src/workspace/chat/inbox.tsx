@@ -97,6 +97,7 @@ interface HistoryEntry {
   section: string;
   session?: string;
   channel?: string;
+  taskId?: string;
   agentsView?: boolean;
   title?: string;
 }
@@ -130,6 +131,7 @@ function ChatHome(props: Props) {
   const [recent, record] = useState<HistoryEntry[]>([{ section: "Home" }]);
   const [cursor, move] = useState(0);
   const boardView = useBoardView();
+  const [restoredTask, setRestoredTask] = useState<string>();
   const [dmQuery, findDM] = useState("");
   const [savedTarget, revealSaved] = useState<Saved>();
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
@@ -189,6 +191,7 @@ function ChatHome(props: Props) {
     }
     if (at !== undefined) move(at);
     else rememberVisit({ section: next });
+    setRestoredTask(at === undefined ? undefined : recent[at]?.taskId);
     findDM("");
     setSplit(false);
     navigate(next);
@@ -295,7 +298,7 @@ function ChatHome(props: Props) {
     setJump(null);
     item.choose();
   }
-  function rememberVisit(entry: HistoryEntry) {
+  function rememberVisit(entry: HistoryEntry, departingTask?: string) {
     const current = recent[cursor];
     if (
       current?.section === entry.section &&
@@ -304,7 +307,9 @@ function ChatHome(props: Props) {
       current.agentsView === entry.agentsView
     )
       return;
-    const history = [...recent.slice(0, cursor + 1), entry].slice(-100);
+    const previous = recent.slice(0, cursor + 1);
+    if (departingTask && current?.section === "Board") previous[cursor] = { ...current, taskId: departingTask };
+    const history = [...previous, entry].slice(-100);
     record(history);
     move(history.length - 1);
   }
@@ -1087,11 +1092,12 @@ function ChatHome(props: Props) {
         ) : board ? (
           <TaskBoard
             view={boardView}
-            openHandoffs={(key) => {
+            restoredTask={restoredTask}
+            openHandoffs={(key, taskId) => {
               const channel = channelNavigation.current?.channels().find((item) => item.id === key);
               if (!channel || !channelNavigation.current?.reopen(key, true)) return false;
               navigate("Home");
-              rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title });
+              rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title }, taskId);
               return true;
             }}
             agents={agents.map((c) => ({

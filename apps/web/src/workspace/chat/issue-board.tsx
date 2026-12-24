@@ -7,18 +7,25 @@ const icons = { Backlog: CircleDashed, "To do": Circle, "In progress": CircleDot
 export function IssueBoard({
   connection,
   owners,
+  restoredTask,
   openHandoffs,
   query,
   owner,
 }: {
   connection: HcConnection;
   owners: Map<string, string>;
-  openHandoffs: (key: string) => boolean;
+  restoredTask: string | undefined;
+  openHandoffs: (key: string, taskId: string) => boolean;
   query: string;
   owner: string;
 }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof readTasks>>>();
   const [draft, edit] = useState<BoardTask>();
+  const [pendingRestore, restore] = useState(restoredTask);
+  if (pendingRestore && data) {
+    edit(data.tasks.find((task) => task.id === pendingRestore));
+    restore(undefined);
+  }
   const [busy, saving] = useState(false);
   const [error, report] = useState("");
   const [readError, warn] = useState(false);
@@ -141,7 +148,7 @@ export function IssueBoard({
                 type="button"
                 disabled={busy}
                 onClick={() => {
-                  if (draft.execution && !openHandoffs("dori.team." + draft.execution.key))
+                  if (draft.execution && !openHandoffs("dori.team." + draft.execution.key, draft.id))
                     report("The team channel is unavailable. Its latest result is shown here.");
                 }}
               >
