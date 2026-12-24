@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { reachableMachines } from "../devices/devices-model.ts";
 import { MonitorSmartphone, PanelLeftOpen, Plus, Search, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { chatApp } from "../appearance/chat-mode.ts";
 import { useAppearance } from "../appearance/appearance.ts";
 import { RegionBoundary } from "../crash/region-boundary.tsx";
 import { useActionKeys } from "../keys/use-action-keys.ts";
@@ -104,7 +105,7 @@ export function Sidebar({
               <BrandLogo />
               {showWordmark ? (
                 <span className="shrink-0 whitespace-nowrap text-base font-semibold text-sidebar-foreground">
-                  Doriterm
+                  {chatApp ? "Nodus Factory" : "Doriterm"}
                 </span>
               ) : null}
             </div>

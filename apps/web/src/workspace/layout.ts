@@ -1,3 +1,4 @@
+import { chatApp } from "../appearance/chat-mode.ts";
 import { guardedLocalStorage } from "../storage/guarded.ts";
 /** Workspace layout choices that outlive a reload, kept beside the other local settings (doriface.appearance). */
 export interface Layout {
@@ -31,7 +32,7 @@ export const RAIL_BELOW = 160;
 export const MIN_SIDEBAR_WIDTH = 200;
 export const MAX_SIDEBAR_WIDTH = 480;
 /** Width past --titlebar-leading reserved for app icon (16) + gap (11) + "Doriterm" (~60) + gap (4) + search (26) + pad (11). */
-export const SIDEBAR_BRAND_RESERVE = 128;
+export const SIDEBAR_BRAND_RESERVE = chatApp ? 176 : 128;
 /** Width past --titlebar-leading reserved when the wordmark is hidden: app icon (16) + gap (4) + search (26) + pad (18). */
 export const SIDEBAR_ICON_RESERVE = 64;
 
