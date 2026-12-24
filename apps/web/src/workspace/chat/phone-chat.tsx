@@ -26,6 +26,7 @@ interface Props {
   readonly connection: HcConnection;
   readonly voice: Voice;
   readonly inset: number;
+  readonly searchText?: string;
   readonly title: string;
   readonly disabled: boolean;
 }
@@ -183,7 +184,12 @@ export default function PhoneChat(props: Props) {
   const [away, setAway] = useState(false);
   const [limit, setLimit] = useState(16);
   const { messages, screen, error, resolved } = useHistory(props, revision);
-  const days = useMemo(() => daysOfMessages(messages.slice(-limit)), [messages, limit]);
+  const query = props.searchText?.trim().toLowerCase();
+  const visibleMessages = useMemo(
+    () => (query ? messages.filter((m) => m.text.toLowerCase().includes(query)) : messages.slice(-limit)),
+    [messages, query, limit],
+  );
+  const days = useMemo(() => daysOfMessages(visibleMessages), [visibleMessages]);
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
@@ -303,7 +309,16 @@ export default function PhoneChat(props: Props) {
                   }}
                 >
                   <div ref={stack} className="chat-stack">
-                    {messages.length > limit ? (
+                    {query && resolved && (
+                      <p role="status" className="dm-match-count">
+                        {visibleMessages.length === 0
+                          ? "No matching messages"
+                          : visibleMessages.length === 1
+                            ? "1 matching message"
+                            : visibleMessages.length + " matching messages"}
+                      </p>
+                    )}
+                    {!query && messages.length > limit ? (
                       <button
                         type="button"
                         className="chat-earlier"
@@ -335,7 +350,7 @@ export default function PhoneChat(props: Props) {
                         {day.messages.map((m, i) => (
                           <Bubble
                             face={face}
-                            previous={day.messages[i - 1]}
+                            previous={query ? undefined : day.messages[i - 1]}
                             key={m.time + "-" + i}
                             message={echo === m && pending ? { ...m, text: pending.text } : m}
                             files={echo === m ? pending?.files : undefined}
@@ -360,7 +375,7 @@ export default function PhoneChat(props: Props) {
                         <pre>{screen || "Waiting for output…"}</pre>
                       </details>
                     ) : null}
-                    {pending && !echo ? (
+                    {!query && pending && !echo ? (
                       <Bubble
                         face={face}
                         message={{ role: "user", text: pending.text, time: "" }}

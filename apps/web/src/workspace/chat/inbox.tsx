@@ -1174,6 +1174,17 @@ function OpenChat({
   const ask = useAskSession();
   const [manage, setManage] = useState(false);
   const [about, info] = useState(false);
+  const [findText, findInChat] = useState<string | null>(null);
+  const findInput = useRef<HTMLInputElement>(null);
+  const findButton = useRef<HTMLButtonElement>(null);
+  const finding = findText !== null;
+  useEffect(() => {
+    if (finding) findInput.current?.focus();
+  }, [finding]);
+  function closeFind() {
+    findInChat(null);
+    findButton.current?.focus();
+  }
   const voice = useDictation();
   const [scope, setScope] = useState<HTMLElement | null>(null);
   const keyboard = useSoftKeyboard(scope);
@@ -1209,6 +1220,20 @@ function OpenChat({
             {face.name} <span>·</span> {activity(t)}
           </p>
         </div>
+        <button
+          ref={findButton}
+          type="button"
+          aria-label="Find in conversation"
+          title="Find in conversation"
+          aria-expanded={finding}
+          onClick={() => {
+            info(false);
+            if (finding) closeFind();
+            else findInChat("");
+          }}
+        >
+          <Search size={18} />
+        </button>
         <button type="button" aria-label="Open raw terminal" title="Open raw terminal" onClick={terminal}>
           <SquareTerminal size={19} />
         </button>
@@ -1222,6 +1247,28 @@ function OpenChat({
           <button aria-pressed={about} onClick={() => info(!about)} type="button">
             <Info size={15} />
             About
+          </button>
+        </div>
+      )}
+      {finding && (
+        <div className="dm-find-message" role="search">
+          <Search size={16} aria-hidden />
+          <input
+            ref={findInput}
+            type="search"
+            aria-label="Search recent messages"
+            placeholder="Search recent messages…"
+            value={findText ?? ""}
+            onChange={(e) => findInChat(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                closeFind();
+              }
+            }}
+          />
+          <button type="button" aria-label="Close conversation search" onClick={closeFind}>
+            <X size={16} />
           </button>
         </div>
       )}
@@ -1270,6 +1317,7 @@ function OpenChat({
           disabled={t.offline === true}
           title={title}
           face={face}
+          searchText={findText ?? ""}
           inset={keyboard.inset}
         />
       </Suspense>
