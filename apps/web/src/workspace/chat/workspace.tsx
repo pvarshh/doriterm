@@ -20,6 +20,7 @@ import {
   Code,
   SquareCode,
   Pilcrow,
+  Minus,
   Quote,
   List,
   ListOrdered,
@@ -278,7 +279,10 @@ export function FormatBar({
     return node ? trackDraftHistory(node, commitDraft) : undefined;
   }, [field]);
   const preference = "factory.composer.formatting";
-  const [formatting, setFormatting] = useState(() => guardedLocalStorage().getItem(preference) === "on");
+  const [formatting, setFormatting] = useState(() => {
+    const saved = guardedLocalStorage().getItem(preference);
+    return saved === null ? window.matchMedia("(min-width: 701px)").matches : saved === "on";
+  });
   const [marks, setMarks] = useState("");
   useEffect(() => {
     const node = field.current;
@@ -341,6 +345,11 @@ export function FormatBar({
     node.focus();
     node.setSelectionRange(at + value.length, at + value.length);
   }
+  function insertDivider(el: HTMLTextAreaElement) {
+    const left = el.value.slice(0, el.selectionStart);
+    const gap = !left || left.endsWith("\n\n") ? "" : left.endsWith("\n") ? "\n" : "\n\n";
+    insert(gap + "---\n\n");
+  }
   return (
     <div className="compose-tools">
       <button
@@ -381,6 +390,7 @@ export function FormatBar({
               ["Quote", Quote, "> ", ""],
               ["Code", Code, String.fromCharCode(96), String.fromCharCode(96)],
               ["Code block", SquareCode, "", ""],
+              ["Divider", Minus, "", ""],
             ] as const
           ).map(([label, Icon, before, after]) =>
             label === "Paragraph" ? (
@@ -393,10 +403,7 @@ export function FormatBar({
                     const el = field.current;
                     if (el && !el.disabled && !el.readOnly) {
                       if (event.target.value === "divider") {
-                        const left = el.value.slice(0, el.selectionStart);
-                        insert(
-                          (left && !left.endsWith("\n\n") ? (left.endsWith("\n") ? "\n" : "\n\n") : "") + "---\n\n",
-                        );
+                        insertDivider(el);
                       } else formatParagraph(el, Number(event.target.value), change);
                     }
                     event.target.value = "";
@@ -429,7 +436,8 @@ export function FormatBar({
                   if (!el || el.disabled || el.readOnly) return;
                   if (label === "Link") {
                     editLink(selectedLink(el));
-                  } else if (label === "Code block") formatCodeBlock(el, change);
+                  } else if (label === "Divider") insertDivider(el);
+                  else if (label === "Code block") formatCodeBlock(el, change);
                   else formatSelection(el, before, after, change);
                 }}
               >
