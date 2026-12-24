@@ -232,7 +232,7 @@ export const Bubble = memo(function Bubble({
         <div className="chat-bubble">
           {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. )/im.test(caption) ? (
             <Suspense fallback={caption}>
-              <Markdown text={caption} path={path} readImage={readImage} fullWidth />
+              <Markdown text={caption} path={path} readImage={readImage} linkedPreview={chatApp} fullWidth />
             </Suspense>
           ) : (
             caption
@@ -252,7 +252,7 @@ export const Bubble = memo(function Bubble({
             part.diff ? (
               <Patch key={i} text={part.text} />
             ) : (
-              <Markdown key={i} text={part.text} path={path} readImage={readImage} fullWidth />
+              <Markdown key={i} text={part.text} path={path} readImage={readImage} linkedPreview={chatApp} fullWidth />
             ),
           )}
         </Suspense>

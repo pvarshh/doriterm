@@ -81,18 +81,61 @@ function loadImages(root: HTMLElement, path: string, readImage: ReadImage): () =
   };
 }
 
+/** Preview the first linked screenshot when the reply scrolls into view. The original link remains usable on read failure. */
+function previewScreenshot(root: HTMLElement, path: string, readImage: ReadImage) {
+  if (typeof IntersectionObserver === "undefined") return;
+  for (const link of root.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+    const href = link.getAttribute("href") ?? "";
+    if (!href || /^(?:[#?]|\/\/|[a-z][a-z0-9+.-]*:)/i.test(href) || link.querySelector("img")) continue;
+    const file = besideFile(path, href);
+    if (!file || !/\.(png|jpe?g|gif|webp)$/i.test(file)) continue;
+    const card = document.createElement("a");
+    card.href = href;
+    card.className = "chat-linked-preview";
+    card.setAttribute("aria-label", "Open screenshot " + (file.split("/").pop() ?? file));
+    let active = true;
+    let release: (() => void) | undefined;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      void readImage(file)
+        .then((blob) => {
+          if (!active || !blob) return;
+          const image = document.createElement("img");
+          image.alt = "";
+          image.decoding = "async";
+          release = showImage(image, blob);
+          card.append(image);
+          root.append(card);
+        })
+        .catch(() => {
+          /* The original file link still opens the viewer. */
+        });
+    });
+    observer.observe(link);
+    return () => {
+      active = false;
+      observer.disconnect();
+      card.remove();
+      release?.();
+    };
+  }
+}
+
 /** A Markdown file rendered: headings, lists, tables, links, images beside it, and code fences highlighted by Pierre. */
 export default function MarkdownView({
   path,
   text,
   readImage,
   fullWidth = false,
+  linkedPreview = false,
 }: {
   readonly path: string;
   readonly text: string;
   readonly readImage: ReadImage;
   /** Across the pane instead of the reading measure. */
   readonly fullWidth?: boolean;
+  readonly linkedPreview?: boolean;
 }) {
   const [html, setHtml] = useState<string | null>(null);
   useEffect(() => {
@@ -127,11 +170,13 @@ export default function MarkdownView({
     if (root === null || html === null) return;
     const views = highlightFences(root);
     const release = loadImages(root, path, readImage);
+    const releasePreview = linkedPreview ? previewScreenshot(root, path, readImage) : undefined;
     return () => {
       views.forEach((view) => view.cleanUp());
       release();
+      releasePreview?.();
     };
-  }, [html, path, readImage]);
+  }, [html, path, readImage, linkedPreview]);
   if (html === null) return <div className="whitespace-pre-wrap break-words">{text}</div>;
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-card" tabIndex={0}>
