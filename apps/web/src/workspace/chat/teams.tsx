@@ -1,3 +1,4 @@
+import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { useMailbox, writeMail } from "./mailbox.ts";
 import { RowActions } from "./row-actions.tsx";
 import { readDirectory, updateDirectory } from "./team-directory.ts";
@@ -178,6 +179,8 @@ export function Teams({
   const [view, setView] = useState<{ key: string; data: Thread }>();
   const core = connection.hello.core.id;
   const mailbox = useMailbox(core);
+  const resumeKey = "factory.lastChannel." + core;
+  const [resume, setResume] = useState(() => guardedLocalStorage().getItem(resumeKey));
   const [posting, post] = useState(false);
   const [unreachable, setUnreachable] = useState("");
   const [issue, warn] = useState("");
@@ -194,6 +197,22 @@ export function Teams({
   const [map, setMap] = useState(false);
   const [focusDraft, setFocusDraft] = useState(false);
   const stream = selected + (map ? "/agents" : "/captain");
+  const resumeTeam = resume && groups.find(([id]) => id === resume.split("/")[0]);
+  useEffect(() => {
+    if (!target || !resume || !resumeTeam) return;
+    const agentsView = resume.endsWith("/agents");
+    select(resumeTeam[0]);
+    setMap(agentsView);
+    show(true);
+    onVisit(resumeTeam[0], resumeTeam[1], agentsView);
+    setResume(null);
+  }, [target, resume, resumeTeam, show, onVisit]);
+  useEffect(() => {
+    if (!target || resume) return;
+    const storage = guardedLocalStorage();
+    if (visible && selected) storage.setItem(resumeKey, stream);
+    else storage.removeItem(resumeKey);
+  }, [target, resume, visible, selected, stream, resumeKey]);
   const destination = { id: stream, title: "#" + (team?.[1] ?? ""), channel: selected ?? "", agents: map };
   const draft = mailbox.drafts.find((item) => item.id === stream)?.text ?? "";
   const setDraft = (text: string) => writeMail(core, destination, text, "draft");
@@ -304,6 +323,7 @@ export function Teams({
     seekSaved(undefined);
   }, [visible, run, savedTarget, selected, map, more]);
   function switchTo(id: string) {
+    setResume(null);
     positions.current = { captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } };
     setHandoff(undefined);
     seekSaved(undefined);
@@ -320,7 +340,10 @@ export function Teams({
   useImperativeHandle(navigation, () => ({
     channels: () =>
       groups.map(([id, title]) => ({ id, title, visible: sidebarIds.has(id) || (visible && key === id) })),
-    close: () => show(false),
+    close() {
+      setResume(null);
+      show(false);
+    },
     reopen(id, agentsView = false, targetMessage) {
       if (!groups.some(([group]) => group === id)) return false;
       switchTo(id);
