@@ -830,7 +830,7 @@ export function Teams({
                       const sender =
                         members[names.indexOf(line.from)] ?? (line.from === "You" ? members[0] : undefined);
                       const root = sender?.t.cwd ?? "";
-                      const body = /https?:\/\/|mailto:|\]\(/i.test(line.body) ? (
+                      const body = (
                         <ChatLinks
                           connection={connection}
                           root={root}
@@ -840,8 +840,6 @@ export function Teams({
                             <Markdown path={root + "/chat.md"} text={line.body} readImage={noImage} fullWidth />
                           </Suspense>
                         </ChatLinks>
-                      ) : (
-                        line.body
                       );
                       return (
                         <div key={i} data-kind={line.kind} data-index={i} data-focused={focus === i}>
