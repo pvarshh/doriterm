@@ -1,4 +1,3 @@
-import { latestMessage } from "./conversation.ts";
 import { dmPreviews, historyKey } from "./dm-preview.ts";
 import { Menu, MenuItem } from "@doriface/ui";
 import { useMailbox, writeMail } from "./mailbox.ts";
@@ -34,7 +33,14 @@ import { DictateButton } from "../../voice/dictate-button.tsx";
 import type { Voice } from "../../voice/use-dictation.ts";
 import { VoiceDock } from "../../voice/voice-dock.tsx";
 import { machineOf, type Session } from "../model.ts";
-import { attachmentPreview, earlierTranscript, currentCodex, transcript, type Message } from "./conversation.ts";
+import {
+  latestMessage,
+  attachmentPreview,
+  earlierTranscript,
+  currentCodex,
+  transcript,
+  type Message,
+} from "./conversation.ts";
 import { Bubble, Thumbnail, previewableImage, teamText } from "./messages.tsx";
 
 interface Props {

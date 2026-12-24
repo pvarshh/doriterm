@@ -119,6 +119,8 @@ interface HistoryEntry {
 }
 const vipId = (t: Session) => t.address + "#" + t.created_ms;
 
+const previewVersion = (t: Session) => JSON.stringify([historyKey(t), t.turn, t.status_ms]);
+
 function ChatHome(props: Props) {
   const previews = useDMPreviews(props.connection);
   const ask = useAskSession();
@@ -555,7 +557,6 @@ function ChatHome(props: Props) {
   const mainChats = groupStars ? remaining.filter(({ t }) => !starred.includes(t.address)) : shown;
   // Fetch only sidebar snippets, one at a time, after giving the selected DM priority.
   const previewRows = page === "DMs" && !narrow ? shown.slice(0, 16).filter(({ t }) => !t.offline) : [];
-  const previewVersion = (t: Session) => JSON.stringify([historyKey(t), t.turn, t.status_ms]);
   const roster = JSON.stringify(previewRows.map(({ t }) => previewVersion(t)).toSorted());
   const attempted = useRef(new Set<string>());
   const pendingRows = useEffectEvent(() => previewRows.map(({ t }) => t));
@@ -564,23 +565,24 @@ function ChatHome(props: Props) {
     const rows = pendingRows();
     const versions = new Set(rows.map(previewVersion));
     for (const key of attempted.current) if (!versions.has(key)) attempted.current.delete(key);
-    async function fill() {
-      for (const t of rows) {
-        if (cancelled || document.hidden) break;
-        const version = previewVersion(t);
-        if (attempted.current.has(version)) continue;
+    async function fill(index = 0): Promise<void> {
+      const t = rows[index];
+      if (!t || cancelled || document.hidden) return;
+      const version = previewVersion(t);
+      if (!attempted.current.has(version)) {
         attempted.current.add(version);
         try {
           const { readDMPreview } = await import("./phone-chat.tsx");
           if (cancelled) {
             attempted.current.delete(version);
-            break;
+            return;
           }
           await readDMPreview(props.connection, t);
         } catch {
           attempted.current.delete(version);
         }
       }
+      return fill(index + 1);
     }
     let running = false;
     const start = async () => {
