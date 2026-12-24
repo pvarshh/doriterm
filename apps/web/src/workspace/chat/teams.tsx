@@ -196,7 +196,7 @@ export function Teams({
 }) {
   const [channelsCollapsed, collapseChannels] = useState(false);
   const channelsExpanded = !!filter.trim() || !channelsCollapsed;
-  const [details, setDetails] = useState<DetailTab | null>(null);
+  const [detailTab, setDetails] = useState<DetailTab | null>(null);
   const detailTrigger = useRef<HTMLButtonElement | null>(null);
   function openDetails(tab: DetailTab, trigger: HTMLButtonElement) {
     detailTrigger.current = trigger;
@@ -935,11 +935,11 @@ export function Teams({
                 <Users size={16} /> {members.length}
               </button>
             )}
-            {details && (
+            {detailTab && (
               <ChannelDetails
                 name={team[1]}
                 members={members}
-                initialTab={details}
+                initialTab={detailTab}
                 close={() => setDetails(null)}
                 disabled={!!active}
                 returnFocus={() => detailTrigger.current ?? true}
