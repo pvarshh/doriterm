@@ -14,7 +14,7 @@ import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from ".
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Button, Dialog, Input, Menu, MenuItem, Tabs, TabList, Tab, TabPanel } from "@doriface/ui";
+import { Button, Dialog, DialogClose, Input, Menu, MenuItem, Tabs, TabList, Tab, TabPanel } from "@doriface/ui";
 import {
   EllipsisVertical,
   Trash2,
@@ -80,16 +80,27 @@ function ChannelDetails({
 }) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
-  const matches = members.filter(({ title }) => title.toLowerCase().includes(term));
+  const [statusFilter, setStatusFilter] = useState("");
+  const statuses = [...new Set([...members.map(({ status }) => status), statusFilter].filter(Boolean))].sort();
+  const matches = members.filter(
+    ({ title, status }) => title.toLowerCase().includes(term) && (!statusFilter || status === statusFilter),
+  );
   return (
     <Dialog
       open
-      title={"# " + name}
+      title={<span className="block break-words pr-9"># {name}</span>}
       onOpenChange={(shown) => {
         if (!shown) close();
       }}
       finalFocus={returnFocus}
     >
+      <DialogClose
+        type="button"
+        aria-label="Close channel details"
+        className="absolute right-3 top-3 grid size-8 place-items-center rounded hover:bg-secondary"
+      >
+        <X size={18} />
+      </DialogClose>
       <Tabs defaultValue={initialTab}>
         <TabList aria-label={"Details for #" + name}>
           <Tab value="about">About</Tab>
@@ -104,13 +115,28 @@ function ChannelDetails({
           </Button>
         </TabPanel>
         <TabPanel value="members" className="py-3">
-          <Input
-            type="search"
-            aria-label="Find members"
-            placeholder="Find members"
-            value={query}
-            onValueChange={setQuery}
-          />
+          <div className="flex items-center gap-2">
+            <Input
+              type="search"
+              aria-label="Find members"
+              placeholder="Find members"
+              value={query}
+              onValueChange={setQuery}
+            />
+            <select
+              aria-label="Filter members by status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded border border-border bg-background px-2 py-1 text-sm"
+            >
+              <option value="">All</option>
+              {statuses.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </div>
           <ul aria-label="Channel members" className="factory-members">
             {matches.map(({ t, title, face, status }) => (
               <li key={t.address}>
