@@ -4860,3 +4860,13 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
     margin-left: 6px;
   }
 }
+
+.workspace-shell .dm-result-excerpt {
+  margin: 2px 0 5px;
+  overflow-wrap: anywhere;
+}
+.workspace-shell .dm-result-excerpt mark {
+  color: #241b00;
+  background: #f4d578;
+  border-radius: 2px;
+}

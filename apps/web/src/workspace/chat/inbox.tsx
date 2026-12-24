@@ -1806,6 +1806,13 @@ function OpenChat({
             value={findText ?? ""}
             onChange={(e) => findInChat(e.target.value)}
             onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                const result = scope?.querySelector<HTMLButtonElement>(".dm-show-context");
+                if (result) {
+                  e.preventDefault();
+                  result.click();
+                }
+              }
               if (e.key === "Escape") {
                 e.preventDefault();
                 closeFind();

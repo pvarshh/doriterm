@@ -144,6 +144,22 @@ export function SavedImage({ number, small, load }: { number: number; small: boo
   );
 }
 
+function MatchExcerpt({ text, query }: { text: string; query: string }) {
+  const match = text.toLowerCase().indexOf(query);
+  if (match < 0) return <p>{text.slice(0, 200)}</p>;
+  const start = Math.max(0, match - 96);
+  const end = Math.min(text.length, match + query.length + 124);
+  return (
+    <p className="dm-result-excerpt">
+      {start > 0 && "…"}
+      {text.slice(start, match)}
+      <mark>{text.slice(match, match + query.length)}</mark>
+      {text.slice(match + query.length, end)}
+      {end < text.length && "…"}
+    </p>
+  );
+}
+
 export const Bubble = memo(function Bubble({
   message,
   session,
@@ -151,6 +167,7 @@ export const Bubble = memo(function Bubble({
   preview,
   inContext,
   focusRequest,
+  searchQuery,
   showContext,
   face,
   path,
@@ -164,6 +181,7 @@ export const Bubble = memo(function Bubble({
   readonly previous?: Message | undefined;
   readonly inContext?: boolean;
   readonly focusRequest?: object | undefined;
+  readonly searchQuery?: string | undefined;
   readonly showContext?: (() => void) | undefined;
   readonly path: string;
   readonly readImage: ReadImage;
@@ -259,7 +277,9 @@ export const Bubble = memo(function Bubble({
           {actions}
         </div>
       ) : null}
-      {mine ? (
+      {searchQuery ? (
+        <MatchExcerpt text={teamText(message.text)} query={searchQuery} />
+      ) : mine ? (
         <div className="chat-bubble">
           {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. |#{1,6} |---\s*$)/im.test(caption) ? (
             <Suspense fallback={caption}>

@@ -225,7 +225,10 @@ export default function PhoneChat(props: Props) {
   const { messages, screen, error, resolved } = useHistory(props, revision);
   const query = props.searchText?.trim().toLowerCase();
   const visibleMessages = useMemo(
-    () => (query ? messages.filter((m) => m.text.toLowerCase().includes(query)) : messages.slice(-limit)),
+    () =>
+      query
+        ? messages.filter((m) => teamText(m.text).toLowerCase().includes(query)).toReversed()
+        : messages.slice(-limit),
     [messages, query, limit],
   );
   const days = useMemo(() => daysOfMessages(visibleMessages), [visibleMessages]);
@@ -256,6 +259,11 @@ export default function PhoneChat(props: Props) {
   const feed = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  useLayoutEffect(() => {
+    if (!query || !feed.current) return;
+    follow.current = false;
+    feed.current.scrollTop = 0;
+  }, [query, resolved]);
   const applied = useRef<ChatTarget | undefined>(undefined);
   const target = props.savedTarget;
   const [missing, setMissing] = useState(false);
@@ -421,7 +429,7 @@ export default function PhoneChat(props: Props) {
                   ref={feed}
                   onScroll={(e) => {
                     const box = e.currentTarget;
-                    follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 68;
+                    follow.current = !query && box.scrollHeight - box.scrollTop - box.clientHeight < 68;
                     setAway(!follow.current);
                   }}
                 >
@@ -514,6 +522,7 @@ export default function PhoneChat(props: Props) {
                               contextMessage.role === m.role &&
                               contextMessage.text === m.text
                             }
+                            searchQuery={query}
                             showContext={
                               query && props.closeSearch
                                 ? () => {
