@@ -4890,3 +4890,10 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .workspace-shell .chat-bubble .dt-markdown :is(blockquote > p:last-child, :scope > p:last-child) {
   margin-bottom: 0;
 }
+
+.workspace-shell .archive-navigation {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+}
