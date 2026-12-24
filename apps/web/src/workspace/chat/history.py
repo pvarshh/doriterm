@@ -145,7 +145,15 @@ if len(matches) != 1:
 path = matches.pop()
 stat = path.stat()
 version = str(stat.st_ino) + '-' + str(stat.st_size)
-if version == known:
+before = sys.argv[9] if len(sys.argv) > 9 else ''
+end = stat.st_size
+if before:
+    inode, sep, offset = before.partition(':')
+    if inode != str(stat.st_ino) or not sep or not offset.isdigit() or not 0 < int(offset) <= end:
+        print('null')
+        sys.exit()
+    end = int(offset)
+if not before and version == known:
     print('{"unchanged":true}')
     sys.exit()
 # Return only a preview the reader explicitly opened. Regular history polling
@@ -193,10 +201,22 @@ def visible_reply(value):
 
 messages = []
 with path.open('rb') as stream:
-    if stat.st_size > 12 * 1024 * 1024:
-        stream.seek(-12 * 1024 * 1024, 2)
-        stream.readline()
-    for line in stream:
+    start = max(0, end - 12 * 1024 * 1024)
+    # Page boundaries are always complete JSONL records, even with large attachments.
+    while start:
+        block = min(start, 65536)
+        stream.seek(start - block)
+        newline = stream.read(block).rfind(b'\n')
+        start -= block
+        if newline >= 0:
+            start += newline + 1
+            break
+    stream.seek(start)
+    while stream.tell() < end:
+        offset = stream.tell()
+        line = stream.readline(end - offset)
+        if not line:
+            break
         if b'"response_item"' not in line[:128] or b'"message"' not in line[:256]:
             continue
         try:
@@ -237,15 +257,21 @@ with path.open('rb') as stream:
             item = {'role':role, 'text':text[:48000], 'time':row.get('timestamp','')}
             if images:
                 item['images'] = images
-            messages.append(item)
+            messages.append((offset,item))
 if image_time:
     print('null')
     sys.exit()
 recent = []
 total = 0
-for item in reversed(messages[-60:]):
-    total += len(item['text'])
-    if total > 180000:
+cursor = start
+for offset, item in reversed(messages):
+    if len(recent) == 60 or total + len(item['text']) > 180000:
+        cursor = oldest
         break
+    oldest = offset
+    total += len(item['text'])
     recent.append(item)
-print(json.dumps({'version':version,'messages':recent[::-1]},ensure_ascii=False))
+page = {'version': version, 'messages': recent[::-1]}
+if cursor:
+    page['before'] = str(stat.st_ino) + ':' + str(cursor)
+print(json.dumps(page, ensure_ascii=False))

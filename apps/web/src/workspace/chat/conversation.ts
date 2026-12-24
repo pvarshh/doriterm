@@ -13,7 +13,7 @@ const message = z.object({
 export type Message = z.infer<typeof message>;
 const snapshot = z.union([
   z.object({ unchanged: z.literal(true) }),
-  z.object({ version: z.string(), messages: z.array(message) }),
+  z.object({ version: z.string(), messages: z.array(message), before: z.string().optional() }),
   z.null(),
 ]);
 
@@ -51,8 +51,20 @@ export async function transcript(connection: HcConnection, terminal: Session, kn
   return snapshot.parse(await readRollout(connection, terminal, known, marker));
 }
 
-export async function attachmentPreview(connection: HcConnection, terminal: Session, time: string, part: number) {
-  const src = await readRollout(connection, terminal, "", "", [time, String(part)]);
+export async function earlierTranscript(connection: HcConnection, terminal: Session, before: string) {
+  const result = snapshot.parse(await readRollout(connection, terminal, "", "", ["", "", before]));
+  if (!result || "unchanged" in result) throw Error("Earlier messages unavailable");
+  return result;
+}
+
+export async function attachmentPreview(
+  connection: HcConnection,
+  terminal: Session,
+  time: string,
+  part: number,
+  before = "",
+) {
+  const src = await readRollout(connection, terminal, "", "", [time, String(part), before]);
   if (typeof src !== "string" || !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(src))
     throw Error("Image unavailable");
   return src;

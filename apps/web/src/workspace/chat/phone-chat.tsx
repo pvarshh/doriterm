@@ -33,7 +33,7 @@ import { DictateButton } from "../../voice/dictate-button.tsx";
 import type { Voice } from "../../voice/use-dictation.ts";
 import { VoiceDock } from "../../voice/voice-dock.tsx";
 import { machineOf, type Session } from "../model.ts";
-import { attachmentPreview, currentCodex, transcript, type Message } from "./conversation.ts";
+import { attachmentPreview, earlierTranscript, currentCodex, transcript, type Message } from "./conversation.ts";
 import { Bubble, Thumbnail, previewableImage, teamText } from "./messages.tsx";
 
 interface Props {
@@ -54,7 +54,7 @@ interface Props {
 
 // Keep only recent, successfully resolved conversations in this connection's memory.
 // A reused address or new foreground process never inherits a previous chat.
-type HistoryPage = { version: string; messages: readonly Message[] };
+type HistoryPage = { before?: string | undefined; version: string; messages: readonly Message[] };
 const histories = new WeakMap<HcConnection, Map<string, HistoryPage>>();
 const reads = new WeakMap<HcConnection, Map<string, Promise<HistoryPage | null>>>();
 function readHistory(connection: HcConnection, terminal: Session): Promise<HistoryPage | null> {
@@ -176,7 +176,7 @@ function useHistory({ terminal, connection }: Props, revision: number) {
       document.removeEventListener("visibilitychange", wake);
     };
   }, [address, connection, active, turn, created, cwd, pid, shell, revision, key, terminal.offline]);
-  return { messages, screen, error, resolved: snapshot !== undefined };
+  return { messages, before: snapshot?.before, screen, error, resolved: snapshot !== undefined };
 }
 
 interface Pending {
@@ -222,7 +222,50 @@ export default function PhoneChat(props: Props) {
   const [away, setAway] = useState(false);
   const [limit, setLimit] = useState(16);
   const [contextMessage, setContextMessage] = useState<Message>();
-  const { messages, screen, error, resolved } = useHistory(props, revision);
+  const live = useHistory(props, revision);
+  const identity = historyKey(terminal);
+  const [archive, setArchive] = useState<{
+    identity: string;
+    connection: HcConnection;
+    cursor: string;
+    page: HistoryPage;
+  }>();
+  const viewed = archive?.identity === identity && archive.connection === connection ? archive : undefined;
+  const [paging, setPaging] = useState(false);
+  const [pageError, setPageError] = useState(false);
+  const request = useRef(0);
+  useEffect(() => {
+    setPaging(false);
+    setPageError(false);
+    setArchive(undefined);
+    return () => {
+      request.current++;
+    };
+  }, [identity, connection]);
+  const { screen, error, resolved } = live;
+  const messages = viewed?.page.messages ?? live.messages;
+  const before = viewed ? viewed.page.before : live.before;
+  async function loadEarlier() {
+    if (!before || paging) return;
+    const ticket = ++request.current;
+    setPaging(true);
+    setPageError(false);
+    try {
+      const page = await earlierTranscript(connection, terminal, before);
+      if (ticket !== request.current) return;
+      follow.current = false;
+      setArchive({ identity, connection, cursor: before, page });
+      setLimit(page.messages.length);
+      setContextMessage(undefined);
+      requestAnimationFrame(() => {
+        if (ticket === request.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+      });
+    } catch {
+      if (ticket === request.current) setPageError(true);
+    } finally {
+      if (ticket === request.current) setPaging(false);
+    }
+  }
   const query = props.searchText?.trim().toLowerCase();
   const visibleMessages = useMemo(
     () =>
@@ -310,6 +353,14 @@ export default function PhoneChat(props: Props) {
     return () => observer.disconnect();
   }, []);
   const bottom = () => {
+    request.current++;
+    setPaging(false);
+    setPageError(false);
+    if (viewed) {
+      setArchive(undefined);
+      setLimit(16);
+    }
+
     setContextMessage(undefined);
     follow.current = true;
     setAway(false);
@@ -444,6 +495,25 @@ export default function PhoneChat(props: Props) {
                             : visibleMessages.length + " matching messages"}
                       </p>
                     )}
+                    {viewed && (
+                      <button className="chat-earlier" type="button" onClick={bottom}>
+                        Back to latest messages
+                      </button>
+                    )}
+                    {!query && before && messages.length <= limit && (
+                      <button
+                        type="button"
+                        className="chat-earlier"
+                        disabled={paging}
+                        onClick={() => void loadEarlier()}
+                      >
+                        {paging
+                          ? "Loading earlier messages…"
+                          : pageError
+                            ? "Retry earlier messages"
+                            : "Load earlier history"}
+                      </button>
+                    )}
                     {!query && messages.length > limit ? (
                       <button
                         type="button"
@@ -533,7 +603,7 @@ export default function PhoneChat(props: Props) {
                                   }
                                 : undefined
                             }
-                            preview={(part) => attachmentPreview(connection, terminal, m.time, part)}
+                            preview={(part) => attachmentPreview(connection, terminal, m.time, part, viewed?.cursor)}
                             previous={query ? undefined : day.messages[i - 1]}
                             key={m.time + "-" + i}
                             message={echo === m && pending ? { ...m, text: pending.text } : m}
@@ -544,18 +614,19 @@ export default function PhoneChat(props: Props) {
                         ))}
                       </div>
                     ))}
-                    {!messages.length &&
+                    {!viewed &&
+                    !messages.length &&
                     !pending &&
                     !error &&
                     !terminal.offline &&
                     chatApp &&
                     (resolved || (terminal.turn ?? 0) === 0) ? (
                       <p className="chat-first-message">Start a conversation with {face.name}.</p>
-                    ) : !messages.length && !pending && terminal.offline ? (
+                    ) : !viewed && !messages.length && !pending && terminal.offline ? (
                       <p role="status" className="chat-first-message">
                         Offline · Waiting to reconnect
                       </p>
-                    ) : !messages.length && !pending && screen === null && !error ? (
+                    ) : !viewed && !messages.length && !pending && screen === null && !error ? (
                       <div role="status" aria-label="Opening conversation" className="chat-loading">
                         <i />
                         <i />
@@ -568,7 +639,7 @@ export default function PhoneChat(props: Props) {
                         <pre>{screen || "Waiting for output…"}</pre>
                       </details>
                     ) : null}
-                    {!query && pending && !echo ? (
+                    {!viewed && !query && pending && !echo ? (
                       <Bubble
                         face={face}
                         message={{ role: "user", text: pending.text, time: "" }}

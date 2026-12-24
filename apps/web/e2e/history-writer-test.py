@@ -11,10 +11,10 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 
-def read(descriptors):
+def read(descriptors, before=""):
     out = io.StringIO()
     with patch.object(sys, 'platform', 'darwin'), patch.object(sys, 'argv', [
-        'history.py', 'index', '/project', '1000000', '', '11',
+        'history.py', 'index', '/project', '1000000', '', '11', '', '', '', before,
     ]), patch('subprocess.check_output', return_value='11 1 zsh\n12 11 bun\n13 12 python\n14 13 codex'), \
             patch('subprocess.run', return_value=SimpleNamespace(stdout=descriptors)), redirect_stdout(out):
         try:
@@ -52,3 +52,17 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, HOME=tmp):
     assert read(writer('answers', reply))['messages'][0]['text'] == '> First question?\n\nFirst answer\n\n> Second question?\n\nSecond answer'
     for literal in (wrapper.format('not json'), wrapper.format('[{"answer":3}]'), 'Example: ' + reply):
         assert read(writer('literal', literal))['messages'][0]['text'] == literal
+
+    source = writer('paged')
+    log = folder / 'rollout-paged.jsonl'
+    with log.open('a') as output:
+        for i in range(137):
+            print(json.dumps(dict(type='response_item', payload=dict(type='message', role='assistant',
+                content=[dict(type='output_text', text=str(i))]))), file=output)
+    page = read(source)
+    all_text = [m['text'] for m in page['messages']]
+    while 'before' in page:
+        page = read(source, page['before'])
+        all_text[:0] = [m['text'] for m in page['messages']]
+    assert all_text == ['paged'] + [str(i) for i in range(137)]
+    assert read(source, '0:4') is None
