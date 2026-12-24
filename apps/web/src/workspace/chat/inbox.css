@@ -4694,3 +4694,12 @@ body:has(.workspace-shell[data-scheme="dark"]) .factory-prefs[role="dialog"] {
   background: #1d1e22;
   color: #eeeef0;
 }
+
+.factory-prefs .prefs-agent .bot-face {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 7px;
+  font-weight: 700;
+  line-height: 1;
+}
