@@ -228,15 +228,16 @@ export default function PhoneChat(props: Props) {
     identity: string;
     connection: HcConnection;
     cursor: string;
+    newer: readonly string[];
     page: HistoryPage;
   }>();
   const viewed = archive?.identity === identity && archive.connection === connection ? archive : undefined;
   const [paging, setPaging] = useState(false);
-  const [pageError, setPageError] = useState(false);
+  const [pageError, setPageError] = useState<"older" | "newer" | null>(null);
   const request = useRef(0);
   useEffect(() => {
     setPaging(false);
-    setPageError(false);
+    setPageError(null);
     setArchive(undefined);
     return () => {
       request.current++;
@@ -245,23 +246,30 @@ export default function PhoneChat(props: Props) {
   const { screen, error, resolved } = live;
   const messages = viewed?.page.messages ?? live.messages;
   const before = viewed ? viewed.page.before : live.before;
-  async function loadEarlier() {
-    if (!before || paging) return;
+  async function loadPage(direction: "older" | "newer") {
+    const cursor = direction === "older" ? before : viewed?.newer.at(-1);
+    if (!cursor || paging) return;
     const ticket = ++request.current;
     setPaging(true);
-    setPageError(false);
+    setPageError(null);
     try {
-      const page = await earlierTranscript(connection, terminal, before);
+      const page = await earlierTranscript(connection, terminal, cursor);
       if (ticket !== request.current) return;
       follow.current = false;
-      setArchive({ identity, connection, cursor: before, page });
+      const newer = viewed
+        ? direction === "older"
+          ? [...viewed.newer, viewed.cursor]
+          : viewed.newer.slice(0, -1)
+        : [];
+      setArchive({ identity, connection, cursor, newer, page });
       setLimit(page.messages.length);
       setContextMessage(undefined);
       requestAnimationFrame(() => {
-        if (ticket === request.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+        if (ticket === request.current && feed.current)
+          feed.current.scrollTop = direction === "older" ? feed.current.scrollHeight : 0;
       });
     } catch {
-      if (ticket === request.current) setPageError(true);
+      if (ticket === request.current) setPageError(direction);
     } finally {
       if (ticket === request.current) setPaging(false);
     }
@@ -355,7 +363,7 @@ export default function PhoneChat(props: Props) {
   const bottom = () => {
     request.current++;
     setPaging(false);
-    setPageError(false);
+    setPageError(null);
     if (viewed) {
       setArchive(undefined);
       setLimit(16);
@@ -495,21 +503,16 @@ export default function PhoneChat(props: Props) {
                             : visibleMessages.length + " matching messages"}
                       </p>
                     )}
-                    {viewed && (
-                      <button className="chat-earlier" type="button" onClick={bottom}>
-                        Back to latest messages
-                      </button>
-                    )}
                     {!query && before && messages.length <= limit && (
                       <button
                         type="button"
                         className="chat-earlier"
                         disabled={paging}
-                        onClick={() => void loadEarlier()}
+                        onClick={() => void loadPage("older")}
                       >
                         {paging
                           ? "Loading earlier messages…"
-                          : pageError
+                          : pageError === "older"
                             ? "Retry earlier messages"
                             : "Load earlier history"}
                       </button>
@@ -614,6 +617,23 @@ export default function PhoneChat(props: Props) {
                         ))}
                       </div>
                     ))}
+                    {viewed && (
+                      <div className="archive-navigation">
+                        {viewed.newer.length > 0 && (
+                          <button
+                            className="chat-earlier"
+                            type="button"
+                            disabled={paging}
+                            onClick={() => void loadPage("newer")}
+                          >
+                            {pageError === "newer" ? "Retry newer messages" : "Newer messages"}
+                          </button>
+                        )}
+                        <button className="chat-earlier" type="button" onClick={bottom}>
+                          Back to latest messages
+                        </button>
+                      </div>
+                    )}
                     {!viewed &&
                     !messages.length &&
                     !pending &&
