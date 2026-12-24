@@ -60,6 +60,20 @@ export function same(a: Saved, b: Saved) {
     (!a.channel || !b.channel || a.channel === b.channel)
   );
 }
+/** Commit composer commands through the editing engine so typing, formatting and undo share one history. */
+function replaceDraftRange(
+  el: HTMLTextAreaElement,
+  start: number,
+  end: number,
+  replacement: string,
+  change: (s: string) => void,
+) {
+  el.focus();
+  el.setSelectionRange(start, end);
+  if (el.ownerDocument.execCommand?.("insertText", false, replacement)) return;
+  flushSync(() => change(el.value.slice(0, start) + replacement + el.value.slice(end)));
+}
+
 function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {
   const { value, selectionStart: start, selectionEnd: end } = el;
   const first = value.slice(0, start).lastIndexOf("\n") + 1;
@@ -85,7 +99,7 @@ function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string
   if (el.maxLength > 0 && next.length > el.maxLength) return;
   const from = Math.max(first, start + firstShift);
   const to = Math.max(from, end + next.length - value.length);
-  flushSync(() => change(next));
+  replaceDraftRange(el, first, last, block, change);
   el.focus();
   el.setSelectionRange(from, to);
 }
@@ -104,7 +118,7 @@ function formatParagraph(el: HTMLTextAreaElement, level: number, change: (s: str
     .join("\n");
   const next = value.slice(0, start) + block + value.slice(stop);
   if (el.maxLength > 0 && next.length > el.maxLength) return;
-  flushSync(() => change(next));
+  replaceDraftRange(el, start, stop, block, change);
   el.focus();
   el.setSelectionRange(start, start + block.length);
 }
@@ -127,7 +141,13 @@ function formatCodeBlock(el: HTMLTextAreaElement, change: (s: string) => void) {
   const tail = remove ? right.slice(opening.length + 1) : "\n" + fence + right;
   const next = head + body + tail;
   if (el.maxLength > 0 && next.length > el.maxLength) return;
-  flushSync(() => change(next));
+  replaceDraftRange(
+    el,
+    remove ? first - opening.length - 1 : first,
+    remove ? last + opening.length + 1 : last,
+    remove ? body : fence + "\n" + body + "\n" + fence,
+    change,
+  );
   el.focus();
   el.setSelectionRange(head.length + start - first, head.length + Math.min(end, last) - first);
 }
@@ -143,7 +163,13 @@ function formatSelection(el: HTMLTextAreaElement, before: string, after: string,
   const head = unwrap ? left.slice(0, -before.length) : left + before;
   const next = head + selected + (unwrap ? right.slice(after.length) : after + right);
   if (el.maxLength > 0 && next.length > el.maxLength) return;
-  flushSync(() => change(next));
+  replaceDraftRange(
+    el,
+    unwrap ? start - before.length : start,
+    unwrap ? end + after.length : end,
+    unwrap ? selected : before + selected + after,
+    change,
+  );
   el.focus();
   el.setSelectionRange(head.length, head.length + selected.length);
 }
@@ -194,7 +220,7 @@ export function pasteLink(event: ClipboardEvent<HTMLTextAreaElement>, change: (s
   const next = draft.original.slice(0, draft.start) + markup + draft.original.slice(draft.end);
   if (draft.limit > 0 && next.length > draft.limit) return;
   event.preventDefault();
-  flushSync(() => change(next));
+  replaceDraftRange(el, draft.start, draft.end, markup, change);
   el.setSelectionRange(draft.start + markup.length, draft.start + markup.length);
 }
 
@@ -233,10 +259,8 @@ export function FormatBar({
   function applyLink() {
     const el = field.current;
     if (!el || el.disabled || el.readOnly || !link || !markup || !fits || el.value !== link.original) return;
-    flushSync(() => {
-      change(el.value.slice(0, link.start) + markup + el.value.slice(link.end));
-      editLink(null);
-    });
+    flushSync(() => editLink(null));
+    replaceDraftRange(el, link.start, link.end, markup, change);
     el.focus();
     el.setSelectionRange(link.start + markup.length, link.start + markup.length);
   }
@@ -246,7 +270,7 @@ export function FormatBar({
     const at = node.selectionStart;
     const next = node.value.slice(0, at) + value + node.value.slice(node.selectionEnd);
     if (node.maxLength > 0 && next.length > node.maxLength) return;
-    flushSync(() => change(next));
+    replaceDraftRange(node, at, node.selectionEnd, value, change);
     setMentions(false);
     node.focus();
     node.setSelectionRange(at + value.length, at + value.length);
