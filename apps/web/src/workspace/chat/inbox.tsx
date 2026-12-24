@@ -279,6 +279,7 @@ function ChatHome(props: Props) {
   }, [dmWidth]);
   const directory = !narrow && page === "Agents & tools";
   const [agentQuery, searchAgents] = useState("");
+  const [agentScope, setAgentScope] = useState("All agents");
   const board = page === "Board";
   const mailbox = !narrow && page === "Drafts & sent";
   const [teamsVisible, showTeams] = useState(false);
@@ -292,6 +293,7 @@ function ChatHome(props: Props) {
       return;
     }
     searchAgents("");
+    setAgentScope("All agents");
     if (at !== undefined) move(at);
     else rememberVisit({ section: next });
     setRemovedBookmark(undefined);
@@ -442,9 +444,13 @@ function ChatHome(props: Props) {
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
   const directoryChats = directory
-    ? chats.filter(({ title, face }) =>
-        (title + " " + face.name).toLowerCase().includes(agentQuery.trim().toLowerCase()),
-      )
+    ? chats.filter(({ title, face, t }) => {
+        if (agentScope === "Starred" && !starred.includes(t.address)) return false;
+        if (agentScope === "Working" && activity(t) !== "Working") return false;
+        if (agentScope === "Needs attention" && !["Needs you", "Check chat", "Reconnecting"].includes(activity(t)))
+          return false;
+        return (title + " " + face.name).toLowerCase().includes(agentQuery.trim().toLowerCase());
+      })
     : [];
   const destinationQuery = jump ?? (newChat && !pickProject ? recipient : null);
   const candidates =
@@ -1720,19 +1726,38 @@ function ChatHome(props: Props) {
               <header>
                 <h1>All agents</h1>
               </header>
-              <h2>Workspace agents</h2>
+              <h2>
+                <span>Workspace agents</span>
+              </h2>
               <div className="directory-results">
                 <label>
                   <Search size={16} />
                   <input
                     type="search"
-                    aria-label="Find an agent"
-                    placeholder="Find an agent"
+                    aria-label="Search agents"
+                    placeholder="Search agents"
                     value={agentQuery}
                     onChange={(event) => searchAgents(event.target.value)}
                   />
                 </label>
-                <ul>
+                <Menu
+                  modal={false}
+                  trigger={
+                    <button type="button" className="directory-filter" aria-label={"Filter agents: " + agentScope}>
+                      {agentScope}
+                      <ChevronDown size={14} />
+                    </button>
+                  }
+                >
+                  <MenuRadioGroup label="Filter agents" value={agentScope} onValueChange={setAgentScope}>
+                    {["All agents", "Working", "Needs attention", "Starred"].map((scope) => (
+                      <MenuRadioItem key={scope} value={scope}>
+                        {scope}
+                      </MenuRadioItem>
+                    ))}
+                  </MenuRadioGroup>
+                </Menu>
+                <ul aria-label="Workspace agents">
                   {directoryChats.map(({ t, title, face }) => (
                     <li key={t.address}>
                       <button type="button" onClick={() => enter(t)}>
@@ -1748,7 +1773,22 @@ function ChatHome(props: Props) {
                   ))}
                 </ul>
                 {directoryChats.length === 0 && (
-                  <p role="status">{agentQuery ? "No matching agents" : "No agents yet"}</p>
+                  <div>
+                    <p role="status">
+                      {agentQuery || agentScope !== "All agents" ? "No matching agents" : "No agents yet"}
+                    </p>
+                    {(agentQuery || agentScope !== "All agents") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          searchAgents("");
+                          setAgentScope("All agents");
+                        }}
+                      >
+                        Clear filters
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </section>
