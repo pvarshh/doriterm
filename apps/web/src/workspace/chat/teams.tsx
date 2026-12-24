@@ -14,6 +14,8 @@ import type { HcConnection } from "@doriface/client";
 import { Button, Dialog, Input } from "@doriface/ui";
 import {
   ChevronRight,
+  ChevronLeft,
+  Search,
   Hash,
   MessageSquare,
   SendHorizontal,
@@ -101,6 +103,9 @@ export function Teams({
   const [busy, saving] = useState(false);
   const [error, report] = useState("");
   const [focus, highlight] = useState(-1);
+  const [find, setFind] = useState<string | null>(null);
+  const findTrigger = useRef<HTMLButtonElement>(null);
+  const findInput = useRef<HTMLInputElement>(null);
   const [archive, setArchive] = useState<[string, string][]>([]);
   const [directory, setDirectory] = useState<Record<string, string | null>>({});
   const [quick, setQuick] = useState<{ id: string; title: string; remove: boolean } | null>(null);
@@ -222,6 +227,42 @@ export function Teams({
   const requests =
     run?.entries.flatMap((line, index) => (line.kind === "request" ? [{ title: line.body, index }] : [])) ?? [];
   const requestIndex = Math.max(0, requests.length - 1 - graphOffset);
+  const term = find?.trim().toLowerCase();
+  const hits = term
+    ? (run?.entries.flatMap((line, i) => (line.body.toLowerCase().includes(term) ? [i] : [])) ?? [])
+    : [];
+  function moveMatch(back = false) {
+    const i = back
+      ? (hits.findLast((index) => index < focus) ?? hits.at(-1))
+      : (hits.find((index) => index > focus) ?? hits[0]);
+    if (i === undefined) return;
+    selectGraph(requests.filter((request) => request.index > i).length);
+    jump(i);
+  }
+  function closeFind() {
+    setFind(null);
+    findTrigger.current?.focus();
+  }
+  useEffect(() => {
+    if (!visible || !team || editing || !target) return;
+    function shortcut(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.metaKey || event.ctrlKey) ||
+        event.key.toLowerCase() !== "f" ||
+        document.querySelector('[role="dialog"], [role="menu"]')
+      )
+        return;
+      event.preventDefault();
+      setFind((value) => value ?? "");
+      findInput.current?.focus();
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [visible, key, editing, target, !!team]);
   const graphStart = requests[requestIndex]?.index ?? 0;
   const graphEnd = requests[requestIndex + 1]?.index ?? run?.entries.length ?? 0;
   useEffect(() => {
@@ -301,6 +342,7 @@ export function Teams({
     seekSaved(undefined);
   }, [visible, run, savedTarget, selected, map, more]);
   function switchTo(id: string) {
+    setFind(null);
     setResume(null);
     positions.current = { captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } };
     setHandoff(undefined);
@@ -340,6 +382,7 @@ export function Teams({
   }
   function switchStream(agentsView: boolean) {
     if (map === agentsView) return;
+    setFind(null);
     if (team) onVisit(team[0], team[1], agentsView);
     positions.current[map ? "agents" : "captain"] = { limit, offset: graphOffset };
     if (map && run) {
@@ -738,7 +781,65 @@ export function Teams({
                   <Network size={16} />
                   Agents
                 </button>
+                <button
+                  ref={findTrigger}
+                  type="button"
+                  aria-label="Find in channel"
+                  title="Find in channel"
+                  aria-expanded={find !== null}
+                  onClick={() => (find === null ? setFind("") : closeFind())}
+                >
+                  <Search size={16} />
+                </button>
                 <small className="team-core">{posting ? "Sending…" : phase || members.length + " members"}</small>
+              </div>
+            )}
+            {team && find !== null && (
+              <div className="dm-find-message" role="search">
+                <input
+                  ref={findInput}
+                  autoFocus
+                  aria-label="Find in loaded messages"
+                  placeholder="Find in loaded messages…"
+                  value={find}
+                  onChange={(event) => {
+                    setFind(event.target.value);
+                    highlight(-1);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      closeFind();
+                    }
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      moveMatch(event.shiftKey);
+                    }
+                  }}
+                />
+                {term && (
+                  <small role="status">
+                    {hits.includes(focus)
+                      ? hits.indexOf(focus) + 1 + " of " + hits.length
+                      : hits.length + (hits.length === 1 ? " match" : " matches")}
+                  </small>
+                )}
+                <button
+                  type="button"
+                  aria-label="Previous match"
+                  disabled={!hits.length}
+                  onClick={() => moveMatch(true)}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button type="button" aria-label="Next match" disabled={!hits.length} onClick={() => moveMatch()}>
+                  <ChevronRight size={16} />
+                </button>
+                <button type="button" aria-label="Close channel search" onClick={closeFind}>
+                  <X size={16} />
+                </button>
               </div>
             )}
             {!team && !groups.length && (
