@@ -6126,3 +6126,21 @@ body:has(.workspace-shell[data-scheme="dark"]) .channel-section-picker[role="men
 .workspace-shell .team-launch button:hover {
   background: var(--hover);
 }
+
+.factory-members {
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+.factory-members li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 2px;
+}
+.factory-members strong {
+  overflow-wrap: anywhere;
+}
+.factory-members small {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+}

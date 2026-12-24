@@ -59,6 +59,40 @@ function Sender({ face, name }: { face: Persona | undefined; name: string }) {
     </span>
   );
 }
+function ChannelMembers({ name, members }: { name: string; members: Agent[] }) {
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const matches = members.filter(({ title }) => title.toLowerCase().includes(term));
+  return (
+    <Dialog
+      title={"Members of #" + name}
+      onOpenChange={() => setQuery("")}
+      trigger={
+        <button type="button" aria-label={`View ${members.length} team members`}>
+          <Users size={16} /> {members.length}
+        </button>
+      }
+    >
+      <Input
+        type="search"
+        aria-label="Find members"
+        placeholder="Find members"
+        value={query}
+        onValueChange={setQuery}
+      />
+      <ul aria-label="Channel members" className="factory-members">
+        {matches.map(({ t, title, face, status }) => (
+          <li key={t.address}>
+            <Avatar face={face} size={32} />
+            <strong>{title}</strong>
+            <small>{status}</small>
+          </li>
+        ))}
+      </ul>
+      {!matches.length && <p role="status">No matching members</p>}
+    </Dialog>
+  );
+}
 function ChannelSurface({
   target,
   sectionToggle,
@@ -851,16 +885,7 @@ export function Teams({
       >
         {target && team && !editing ? (
           <div className="channel-header-actions" role="toolbar" aria-label="Channel actions">
-            {!past && (
-              <button
-                type="button"
-                disabled={!!active}
-                aria-label={`View ${members.length} team members`}
-                onClick={() => begin(false)}
-              >
-                <Users size={16} /> {members.length}
-              </button>
-            )}
+            {!past && <ChannelMembers key={team[0]} name={team[1]} members={members} />}
             {searchButton}
             <Menu
               key={team[0]}
