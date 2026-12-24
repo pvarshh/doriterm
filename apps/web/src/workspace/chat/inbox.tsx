@@ -150,6 +150,8 @@ function ChatHome(props: Props) {
   const [restoredTask, setRestoredTask] = useState<string>();
   const [draftToFocus, focusDraft] = useState<string>();
   const [dmQuery, findDM] = useState("");
+  const [prefPane, setPrefPane] = useState<"VIP" | "Appearance" | null>(null);
+  const [vipSearch, setVipSearch] = useState("");
   const [dmScope, setDMScope] = useState("All conversations");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [savedTarget, revealSaved] = useState<ChatTarget>();
@@ -158,6 +160,7 @@ function ChatHome(props: Props) {
     try {
       return z
         .object({
+          vipUnreads: z.boolean().default(true),
           vip: z.array(z.string()).default([]),
           starred: z.array(z.string()),
           unread: z
@@ -176,7 +179,13 @@ function ChatHome(props: Props) {
         })
         .parse(JSON.parse(browserStorage("localStorage").getItem(bookmarkKey) ?? "{}"));
     } catch {
-      return { vip: [] as string[], starred: [] as string[], saved: [] as Saved[], unread: [] as UnreadMark[] };
+      return {
+        vipUnreads: true,
+        vip: [] as string[],
+        starred: [] as string[],
+        saved: [] as Saved[],
+        unread: [] as UnreadMark[],
+      };
     }
   });
   const { starred, saved } = bookmarks;
@@ -337,6 +346,8 @@ function ChatHome(props: Props) {
   }, [selectedId, setup]);
   const unreadIds = new Set(bookmarks.unread.map((item) => item.session));
   const isUnread = (t: Session) => unreadIds.has(t.address + "#" + t.created_ms);
+  const vipId = (t: Session) => t.address + "#" + t.created_ms;
+  const isVIP = (t: Session) => bookmarks.vip.includes(vipId(t));
   const unreadCount = chats.filter(({ t }) => isUnread(t)).length;
   const shown = chats
     .filter(({ t }) => page !== "DMs" || narrow || !unreadOnly || isUnread(t))
@@ -349,6 +360,7 @@ function ChatHome(props: Props) {
         page !== "DMs" || !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()),
     )
     .toSorted((a, b) => Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address)))
+    .toSorted((a, b) => Number(isVIP(b.t)) - Number(isVIP(a.t)))
     .filter(
       ({ title, face, t }) =>
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
@@ -503,8 +515,11 @@ function ChatHome(props: Props) {
     props.start(near, name, () => trackLaunch((current) => (current === name ? "" : current)));
   };
   const groupStars = !narrow && (page === "Home" || board || mailbox);
-  const pinned = groupStars ? shown.filter(({ t }) => starred.includes(t.address)) : [];
-  const mainChats = groupStars ? shown.filter(({ t }) => !starred.includes(t.address)) : shown;
+  const vipUnread =
+    page === "Home" && !narrow && bookmarks.vipUnreads ? shown.filter(({ t }) => isVIP(t) && isUnread(t)) : [];
+  const remaining = vipUnread.length ? shown.filter((chat) => !vipUnread.includes(chat)) : shown;
+  const pinned = groupStars ? remaining.filter(({ t }) => starred.includes(t.address)) : [];
+  const mainChats = groupStars ? remaining.filter(({ t }) => !starred.includes(t.address)) : shown;
   function renderChat({ t, face, title, time }: (typeof shown)[number]) {
     const unread = isUnread(t);
     return (
@@ -1065,32 +1080,14 @@ function ChatHome(props: Props) {
                         </button>
                       }
                     >
-                      <MenuSubmenu label="Manage VIP">
-                        {chats.map(({ t, title }) => {
-                          const id = t.address + "#" + t.created_ms;
-                          const included = bookmarks.vip.includes(id);
-                          return (
-                            <MenuItem
-                              key={id}
-                              role="menuitemcheckbox"
-                              aria-checked={included}
-                              closeOnClick={false}
-                              icon={<Star fill={included ? "currentColor" : "none"} />}
-                              onClick={() =>
-                                setBookmarks((old) => ({
-                                  ...old,
-                                  vip: old.vip.includes(id)
-                                    ? old.vip.filter((value) => value !== id)
-                                    : [...old.vip, id],
-                                }))
-                              }
-                            >
-                              {title}
-                            </MenuItem>
-                          );
-                        })}
-                        {!chats.length && <MenuCaption>No direct messages</MenuCaption>}
-                      </MenuSubmenu>
+                      <MenuItem
+                        onClick={() => {
+                          setVipSearch("");
+                          setPrefPane("VIP");
+                        }}
+                      >
+                        Manage VIP
+                      </MenuItem>
                       <MenuSubmenu label="Filter conversations">
                         <MenuRadioGroup label="Show" value={dmScope} onValueChange={setDMScope}>
                           <MenuRadioItem value="All conversations">All conversations</MenuRadioItem>
@@ -1179,6 +1176,12 @@ function ChatHome(props: Props) {
                   </span>
                 </button>
               </div>
+            )}
+            {vipUnread.length > 0 && (
+              <section className="starred-section" aria-label="VIP unreads">
+                <span className="starred-heading">VIP unreads</span>
+                {vipUnread.map(renderChat)}
+              </section>
             )}
             {groupStars && (
               <section
@@ -1459,6 +1462,104 @@ function ChatHome(props: Props) {
             </div>
           )
         )}
+        <Dialog
+          title="Preferences"
+          open={prefPane !== null}
+          onOpenChange={(open) => {
+            if (!open) setPrefPane(null);
+          }}
+          className="factory-prefs"
+        >
+          <button className="prefs-close" aria-label="Close preferences" onClick={() => setPrefPane(null)}>
+            <X size={18} />
+          </button>
+          <div className="prefs-layout">
+            <nav aria-label="Preferences">
+              {(["VIP", "Appearance"] as const).map((pane) => (
+                <button
+                  key={pane}
+                  aria-current={prefPane === pane ? "page" : undefined}
+                  onClick={() => setPrefPane(pane)}
+                >
+                  {pane === "VIP" ? <Star size={15} /> : <SunMoon size={15} />} {pane}
+                </button>
+              ))}
+            </nav>
+            {prefPane === "Appearance" ? (
+              <section>
+                <h3>Appearance</h3>
+                <label>
+                  <input type="checkbox" checked={dark} onChange={toggleTheme} /> Dark mode
+                </label>
+              </section>
+            ) : (
+              <section>
+                <h3>VIP notifications</h3>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={bookmarks.vipUnreads}
+                    onChange={(event) => {
+                      const value = event.target.checked;
+                      setBookmarks((old) => ({ ...old, vipUnreads: value }));
+                    }}
+                  />
+                  Create VIP unreads section
+                </label>
+                <p>Show unread VIP conversations at the top of Home.</p>
+                <hr />
+                <h3>VIP list</h3>
+                <p>Choose which agents appear first in Home, DMs and Activity.</p>
+                <label className="prefs-find">
+                  <Search size={16} />
+                  <input
+                    value={vipSearch}
+                    onChange={(event) => setVipSearch(event.target.value)}
+                    placeholder="Search to add agents"
+                  />
+                </label>
+                {[true, false].map((included) => {
+                  const matches = chats.filter(
+                    ({ t, title, face }) =>
+                      isVIP(t) === included &&
+                      (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
+                  );
+                  return (
+                    matches.length > 0 && (
+                      <div key={String(included)}>
+                        <h4>{included ? "VIPs" : "Recommended"}</h4>
+                        {matches.map(({ t, title, face }) => (
+                          <div key={t.address} className="prefs-agent">
+                            <Avatar face={face} size={32} />
+                            <strong>{title}</strong>
+                            <small>{face.name}</small>
+                            <button
+                              aria-label={(included ? "Remove " : "Add ") + title}
+                              onClick={() => {
+                                const id = vipId(t);
+                                setBookmarks((old) => ({
+                                  ...old,
+                                  vip: old.vip.includes(id)
+                                    ? old.vip.filter((value) => value !== id)
+                                    : [...old.vip, id],
+                                }));
+                              }}
+                            >
+                              {included ? "Remove" : "Add"}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  );
+                })}
+                {!chats.some(({ title, face }) =>
+                  (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
+                ) && <p>No matching agents</p>}
+              </section>
+            )}
+          </div>
+        </Dialog>
         <Dialog
           className="profile-dialog new-dm"
           title={hookReview ? "Review Codex hooks" : "Opening your chat"}

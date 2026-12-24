@@ -4593,3 +4593,104 @@ body:has(.workspace-shell[data-scheme="dark"]) .dm-header-menu[role="menu"] {
   background: #222327;
   color: #eeeef0;
 }
+
+.factory-prefs[role="dialog"] {
+  width: min(800px, calc(100vw - 32px));
+  padding: 0;
+  border-radius: 10px;
+  color: var(--foreground);
+  background: var(--popover);
+  & > h2 {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  & > div {
+    margin: 0;
+  }
+  .prefs-close {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    padding: 4px;
+  }
+  .prefs-layout {
+    display: grid;
+    grid-template-columns: minmax(125px, 28%) 1fr;
+    height: min(630px, 70vh);
+    font-size: 15px;
+  }
+  nav,
+  section {
+    padding: 20px 16px;
+    overflow-y: auto;
+  }
+  nav button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    text-align: left;
+    border-radius: 5px;
+  }
+  nav button[aria-current] {
+    background: #126a99;
+    color: white;
+  }
+  section {
+    padding-inline: 20px 26px;
+  }
+  h3,
+  strong {
+    font-weight: 650;
+  }
+  h4 {
+    margin: 20px 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 14px 0 3px;
+  }
+  p,
+  small {
+    color: var(--muted-foreground);
+  }
+  hr {
+    margin: 18px 0;
+    border-color: var(--border);
+  }
+  .prefs-find {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .prefs-find input {
+    width: 100%;
+    outline: none;
+  }
+  .prefs-find:focus-within {
+    outline: 2px solid #498fb5;
+  }
+  .prefs-agent {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 54px;
+  }
+  .prefs-agent button {
+    margin-left: auto;
+    padding: 4px 8px;
+    border-radius: 5px;
+  }
+  button:hover {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+body:has(.workspace-shell[data-scheme="dark"]) .factory-prefs[role="dialog"] {
+  background: #1d1e22;
+  color: #eeeef0;
+}
