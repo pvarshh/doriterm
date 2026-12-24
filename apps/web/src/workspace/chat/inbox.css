@@ -4319,7 +4319,8 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .profile-dialog.tab-browser.desktop-jump {
   top: 3px;
   left: clamp(8px, 27%, calc(100% - 468px));
-  translate: none;
+  --tw-translate-x: 0px;
+  --tw-translate-y: 0px;
   transform: none;
   width: min(max(43vw, 460px), calc(100vw - 16px));
   max-height: min(68dvh, 480px);
