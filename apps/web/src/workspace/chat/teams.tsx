@@ -12,8 +12,11 @@ import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from ".
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Button, Dialog, Input } from "@doriface/ui";
+import { Button, Dialog, Input, Menu, MenuItem } from "@doriface/ui";
 import {
+  EllipsisVertical,
+  Trash2,
+  Users,
   ChevronRight,
   ChevronLeft,
   Search,
@@ -562,6 +565,18 @@ export function Teams({
       </RowActions>
     );
   }
+  const searchButton = (
+    <button
+      ref={findTrigger}
+      type="button"
+      aria-label="Find in channel"
+      title="Find in channel"
+      aria-expanded={find !== null}
+      onClick={() => (find === null ? setFind("") : closeFind())}
+    >
+      <Search size={16} />
+    </button>
+  );
   return (
     <>
       <div className="channel-links">
@@ -680,15 +695,56 @@ export function Teams({
           </button>
         }
       >
-        <button
-          className="profile-close"
-          type="button"
-          aria-label="Close teams"
-          disabled={busy}
-          onClick={() => show(false)}
-        >
-          <X size={19} />
-        </button>
+        {target && team && !editing ? (
+          <div className="channel-header-actions" role="toolbar" aria-label="Channel actions">
+            {!past && (
+              <button
+                type="button"
+                disabled={!!active}
+                aria-label={`View ${members.length} team members`}
+                onClick={() => begin(false)}
+              >
+                <Users size={16} /> {members.length}
+              </button>
+            )}
+            {searchButton}
+            <Menu
+              key={team[0]}
+              align="end"
+              modal={false}
+              trigger={
+                <button type="button" aria-label="More channel actions">
+                  <EllipsisVertical size={17} />
+                </button>
+              }
+            >
+              <MenuItem disabled={!!active} icon={<Pencil />} onClick={() => actions(team[0], team[1], false)}>
+                Rename team
+              </MenuItem>
+              <MenuItem
+                disabled={!!active}
+                icon={<Trash2 />}
+                destructive
+                onClick={() => actions(team[0], team[1], true)}
+              >
+                Delete team…
+              </MenuItem>
+              <MenuItem icon={<X />} onClick={() => show(false)}>
+                Close channel
+              </MenuItem>
+            </Menu>
+          </div>
+        ) : (
+          <button
+            className="profile-close"
+            type="button"
+            aria-label="Close teams"
+            disabled={busy}
+            onClick={() => show(false)}
+          >
+            <X size={19} />
+          </button>
+        )}
         {!editing && !team && (
           <button
             type="button"
@@ -705,7 +761,7 @@ export function Teams({
             <ArrowLeft size={19} />
           </button>
         )}
-        {!editing && team && !past && (
+        {!target && !editing && team && !past && (
           <button
             type="button"
             className="directory-edit"
@@ -821,17 +877,10 @@ export function Teams({
                   <Network size={16} />
                   Agents
                 </button>
-                <button
-                  ref={findTrigger}
-                  type="button"
-                  aria-label="Find in channel"
-                  title="Find in channel"
-                  aria-expanded={find !== null}
-                  onClick={() => (find === null ? setFind("") : closeFind())}
-                >
-                  <Search size={16} />
-                </button>
-                <small className="team-core">{posting ? "Sending…" : phase || members.length + " members"}</small>
+                {!target && searchButton}
+                <small className="team-core">
+                  {posting ? "Sending…" : phase || (target ? "" : members.length + " members")}
+                </small>
               </div>
             )}
             {team && find !== null && (

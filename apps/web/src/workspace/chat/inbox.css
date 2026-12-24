@@ -5947,3 +5947,30 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .workspace-shell[data-small="false"] .dm-message-actions:has([aria-expanded="true"]) {
   opacity: 1;
 }
+
+.channel-header-actions {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.team-room .channel-header-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.team-room .channel-header-actions button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
