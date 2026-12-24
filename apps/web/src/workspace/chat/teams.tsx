@@ -788,185 +788,191 @@ export function Teams({
                 {!members.length && <p>Start a chat to add your first agent.</p>}
               </div>
             )}
-            {team && map && (
-              <div className="handoff-scroll">
-                {requests.length > 1 && (
-                  <label className="handoff-request">
-                    Request
-                    <select
-                      aria-label="Request shown in graph"
-                      value={requestIndex}
-                      onChange={(event) => {
-                        const index = Number(event.target.value);
-                        selectGraph(requests.length - 1 - index);
-                        const request = requests[index];
-                        if (request) jump(request.index);
-                      }}
-                    >
-                      {requests.map((request, index) => (
-                        <option key={request.index} value={index}>
-                          {request.title}
-                        </option>
+            <div className="channel-reading" data-handoffs={Boolean(team && map && count)}>
+              {team && map && (
+                <div className="handoff-scroll" role="region" aria-label="Handoff graph">
+                  {requests.length > 1 && (
+                    <label className="handoff-request">
+                      Request
+                      <select
+                        aria-label="Request shown in graph"
+                        value={requestIndex}
+                        onChange={(event) => {
+                          const index = Number(event.target.value);
+                          selectGraph(requests.length - 1 - index);
+                          const request = requests[index];
+                          if (request) jump(request.index);
+                        }}
+                      >
+                        {requests.map((request, index) => (
+                          <option key={request.index} value={index}>
+                            {request.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <div className="constellation" style={{ minWidth: graphNames.length * 90 }}>
+                    <div className="tracks" aria-hidden>
+                      {graphNames.map((n) => (
+                        <i key={n} />
                       ))}
-                    </select>
-                  </label>
-                )}
-                <div className="constellation" style={{ minWidth: graphNames.length * 90 }}>
-                  <div className="tracks" aria-hidden>
-                    {graphNames.map((n) => (
-                      <i key={n} />
-                    ))}
-                  </div>
-                  <div className="participants">
-                    {past && graphNames.map((n) => <strong key={n}>{n}</strong>)}
-                    {members.map(({ t, title, status }, i) => (
-                      <button
-                        key={t.address}
-                        type="button"
-                        title={title}
-                        aria-label={title + ", " + status}
-                        onClick={() => {
-                          show(false);
-                          open(t);
-                        }}
-                      >
-                        {members[i] && <Avatar face={members[i].face} size={35} />}
-                        <strong>{title}</strong>
-                        {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
-                      </button>
-                    ))}
-                  </div>
-                  {run?.entries.map((line, i) => {
-                    const a = graphNames.indexOf(line.from),
-                      b = graphNames.indexOf(line.to);
-                    if (a < 0 || b < 0 || a === b || i < graphStart || i >= graphEnd) return null;
-                    const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
-                      width = (100 * Math.abs(a - b)) / graphNames.length;
-                    const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
-                    return (
-                      <button
-                        key={i}
-                        className="handoff"
-                        type="button"
-                        data-back={a > b}
-                        aria-pressed={focus === i}
-                        aria-label={label + " from " + line.from + " to " + line.to}
-                        style={{ marginLeft: left + "%", width: width + "%", color: members[a]?.face.color }}
-                        onClick={() => jump(i)}
-                      >
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {team && (
-              <>
-                {!map && handoff && (
-                  <details className="captain-handoff">
-                    <summary>Team request · {handoff.request}</summary>
-                    <p>{handoff.request}</p>
-                    {handoff.answer && (
-                      <p>
-                        <strong>{handoff.answer.from}</strong> {handoff.answer.body}
-                      </p>
-                    )}
-                  </details>
-                )}
-                {!map && !count && run && (
-                  <p className="captain-empty">
-                    {past
-                      ? "This channel is archived. Open Agents for its handoffs."
-                      : "Message " + (members[0]?.title || "the captain") + " directly."}
-                  </p>
-                )}
-                {count ? (
-                  <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
-                    {more && (
-                      <button
-                        className="earlier-run"
-                        type="button"
-                        onClick={() => {
-                          highlight(-1);
-                          expand(true);
-                          selectGraph(requests.length);
-                          showRuns((n) => n + 1);
-                        }}
-                      >
-                        Earlier request
-                      </button>
-                    )}
-                    {run?.entries[0]?.at && (
-                      <div className="day-rule">
-                        <span>
-                          {new Date(run.entries[0].at).toLocaleDateString(undefined, {
-                            weekday: "long",
-                            month: "long",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    )}
-                    {run?.entries.map((line, i) => {
-                      const sender =
-                        members[names.indexOf(line.from)] ?? (line.from === "You" ? members[0] : undefined);
-                      const root = sender?.t.cwd ?? "";
-                      const body = (
-                        <ChatLinks
-                          connection={connection}
-                          root={root}
-                          on={sender ? (machineOf(sender.t.address) ?? null) : null}
+                    </div>
+                    <div className="participants">
+                      {past && graphNames.map((n) => <strong key={n}>{n}</strong>)}
+                      {members.map(({ t, title, status }, i) => (
+                        <button
+                          key={t.address}
+                          type="button"
+                          title={title}
+                          aria-label={title + ", " + status}
+                          onClick={() => {
+                            show(false);
+                            open(t);
+                          }}
                         >
-                          <Suspense fallback={line.body}>
-                            <Markdown path={root + "/chat.md"} text={line.body} readImage={noImage} fullWidth />
-                          </Suspense>
-                        </ChatLinks>
-                      );
+                          {members[i] && <Avatar face={members[i].face} size={35} />}
+                          <strong>{title}</strong>
+                          {run?.pending[t.address] && <small>{run.pending[t.address]}</small>}
+                        </button>
+                      ))}
+                    </div>
+                    {run?.entries.map((line, i) => {
+                      const a = graphNames.indexOf(line.from),
+                        b = graphNames.indexOf(line.to);
+                      if (a < 0 || b < 0 || a === b || i < graphStart || i >= graphEnd) return null;
+                      const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
+                        width = (100 * Math.abs(a - b)) / graphNames.length;
+                      const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
                       return (
-                        <div key={i} tabIndex={-1} data-kind={line.kind} data-index={i} data-focused={focus === i}>
-                          <Sender face={faces.get(line.from)} name={line.from} />
-                          <section>
-                            <strong>
-                              {line.from}
-                              {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
-                              {line.at && (
-                                <time>
-                                  {new Date(line.at).toLocaleString(undefined, {
-                                    hour: "numeric",
-                                    minute: "2-digit",
-                                  })}
-                                </time>
-                              )}
-                              <SaveMessage
-                                message={{
-                                  from: line.from,
-                                  body: line.body,
-                                  time: String(line.at ?? i),
-                                  channel: selected,
-                                  agents: map,
-                                }}
-                              />
-                            </strong>
-                            {line.kind === "review" ? (
-                              <details>
-                                <summary>Shared a report for review</summary>
-                                {body}
-                              </details>
-                            ) : line.body.length > 250 && line.kind !== "answer" ? (
-                              <details>
-                                <summary>{messagePreview(line.body).slice(0, 110)}…</summary>
-                                {body}
-                              </details>
-                            ) : (
-                              <div>{body}</div>
-                            )}
-                          </section>
-                        </div>
+                        <button
+                          key={i}
+                          className="handoff"
+                          type="button"
+                          data-back={a > b}
+                          aria-pressed={focus === i}
+                          aria-label={label + " from " + line.from + " to " + line.to}
+                          style={{ marginLeft: left + "%", width: width + "%", color: members[a]?.face.color }}
+                          onClick={() => jump(i)}
+                        >
+                          <span>{label}</span>
+                        </button>
                       );
                     })}
                   </div>
-                ) : null}
+                </div>
+              )}
+              {team && (
+                <>
+                  {!map && handoff && (
+                    <details className="captain-handoff">
+                      <summary>Team request · {handoff.request}</summary>
+                      <p>{handoff.request}</p>
+                      {handoff.answer && (
+                        <p>
+                          <strong>{handoff.answer.from}</strong> {handoff.answer.body}
+                        </p>
+                      )}
+                    </details>
+                  )}
+                  {!map && !count && run && (
+                    <p className="captain-empty">
+                      {past
+                        ? "This channel is archived. Open Agents for its handoffs."
+                        : "Message " + (members[0]?.title || "the captain") + " directly."}
+                    </p>
+                  )}
+                  {count ? (
+                    <div ref={feed} className="team-feed" aria-label="Team activity" role="log">
+                      {more && (
+                        <button
+                          className="earlier-run"
+                          type="button"
+                          onClick={() => {
+                            highlight(-1);
+                            expand(true);
+                            selectGraph(requests.length);
+                            showRuns((n) => n + 1);
+                          }}
+                        >
+                          Earlier request
+                        </button>
+                      )}
+                      {run?.entries[0]?.at && (
+                        <div className="day-rule">
+                          <span>
+                            {new Date(run.entries[0].at).toLocaleDateString(undefined, {
+                              weekday: "long",
+                              month: "long",
+                              day: "numeric",
+                            })}
+                          </span>
+                        </div>
+                      )}
+                      {run?.entries.map((line, i) => {
+                        const sender =
+                          members[names.indexOf(line.from)] ?? (line.from === "You" ? members[0] : undefined);
+                        const root = sender?.t.cwd ?? "";
+                        const body = (
+                          <ChatLinks
+                            connection={connection}
+                            root={root}
+                            on={sender ? (machineOf(sender.t.address) ?? null) : null}
+                          >
+                            <Suspense fallback={line.body}>
+                              <Markdown path={root + "/chat.md"} text={line.body} readImage={noImage} fullWidth />
+                            </Suspense>
+                          </ChatLinks>
+                        );
+                        return (
+                          <div key={i} tabIndex={-1} data-kind={line.kind} data-index={i} data-focused={focus === i}>
+                            <Sender face={faces.get(line.from)} name={line.from} />
+                            <section>
+                              <strong>
+                                {line.from}
+                                {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
+                                {line.at && (
+                                  <time>
+                                    {new Date(line.at).toLocaleString(undefined, {
+                                      hour: "numeric",
+                                      minute: "2-digit",
+                                    })}
+                                  </time>
+                                )}
+                                <SaveMessage
+                                  message={{
+                                    from: line.from,
+                                    body: line.body,
+                                    time: String(line.at ?? i),
+                                    channel: selected,
+                                    agents: map,
+                                  }}
+                                />
+                              </strong>
+                              {line.kind === "review" ? (
+                                <details>
+                                  <summary>Shared a report for review</summary>
+                                  {body}
+                                </details>
+                              ) : line.body.length > 250 && line.kind !== "answer" ? (
+                                <details>
+                                  <summary>{messagePreview(line.body).slice(0, 110)}…</summary>
+                                  {body}
+                                </details>
+                              ) : (
+                                <div>{body}</div>
+                              )}
+                            </section>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </>
+              )}
+            </div>
+            {team && (
+              <>
                 {issue && <p role="alert">{issue}</p>}
                 {past && !active ? null : members.length < (map ? 2 : 1) && !active ? (
                   <button className="team-add" onClick={() => begin(false)} type="button">
