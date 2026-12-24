@@ -412,7 +412,7 @@ function ChatHome(props: Props) {
         kind="agent"
         disabled={t.offline}
         rename={() => ask({ kind: "rename", address: t.address })}
-        remove={() => ask({ kind: "end", address: t.address })}
+        remove={() => ask({ kind: "delete-agent", address: t.address })}
       >
         <button
           type="button"
@@ -1437,7 +1437,7 @@ function OpenChat({
           disabled={t.offline}
           onClick={() => {
             setManage(false);
-            ask({ kind: "end", address: t.address });
+            ask({ kind: "delete-agent", address: t.address });
           }}
         >
           Delete agent…

@@ -30,12 +30,22 @@ export interface SessionDialogsProps {
 }
 
 const COPY = {
-  end: "The program stops and its output is gone. This cannot be undone.",
-  close: "The running program will end.",
+  end: {
+    verb: "End",
+    action: "End session",
+    detail: "The program stops and its output is gone. This cannot be undone.",
+  },
+  close: { verb: "Close", action: "Close", detail: "The running program will end." },
+  "delete-agent": {
+    verb: "Delete",
+    action: "Delete agent",
+    detail: "This stops the agent’s session and removes its terminal output. This cannot be undone.",
+  },
 } as const;
 
 const ENDED = {
   rename: "It ended before you answered, so there is nothing to rename.",
+  "delete-agent": "This agent’s session has already ended.",
   end: "It ended before you answered, so there is nothing to end.",
   close: "It ended before you answered, so there is nothing to close.",
 } as const;
@@ -159,15 +169,15 @@ export function SessionDialogs(props: SessionDialogsProps) {
         if (!open) dismiss();
       }}
       finalFocus={backTo}
-      title={ask.kind === "end" ? `End ${title}?` : `Close ${title}?`}
-      description={COPY[ask.kind]}
+      title={`${COPY[ask.kind].verb} ${title}?`}
+      description={COPY[ask.kind].detail}
       actions={
         <>
           <Button variant="ghost" onClick={dismiss}>
             Cancel
           </Button>
           <Button variant="destructive" loading={busy} onClick={end}>
-            {ask.kind === "close" ? "Close" : "End session"}
+            {COPY[ask.kind].action}
           </Button>
         </>
       }
