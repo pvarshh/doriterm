@@ -1866,22 +1866,20 @@ function ChatHome(props: Props) {
                         </Menu>
                       </div>
                       <h4>Suggested prompts</h4>
-                      {["Ask for help", "Plan a task", "Draft an update"].map((prompt, i) => (
+                      {(
+                        [
+                          ["Ask for help", "What can you help me with in this conversation?"],
+                          ["Plan a task", "Help me plan the next task."],
+                          ["Draft an update", "Draft a progress update for this conversation."],
+                        ] as const
+                      ).map(([prompt, text]) => (
                         <button
                           className="profile-prompt"
                           key={prompt}
                           type="button"
                           onClick={() => {
                             const id = vipId(profile.t);
-                            appendDraft(
-                              props.connection.hello.core.id,
-                              { id, title: profile.title },
-                              [
-                                "What can you help me with in this conversation?",
-                                "Help me plan the next task.",
-                                "Draft a progress update for this conversation.",
-                              ][i],
-                            );
+                            appendDraft(props.connection.hello.core.id, { id, title: profile.title }, text);
                             enter(profile.t);
                             focusDraft(id);
                           }}
