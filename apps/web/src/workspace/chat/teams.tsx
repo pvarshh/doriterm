@@ -88,10 +88,11 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
     </>
   );
 }
+type ChannelTarget = Saved & { receiptTime?: number };
 export interface ChannelNavigation {
   channels(): { id: string; title: string; visible: boolean }[];
   close(): void;
-  reopen(id: string, agentsView?: boolean, destination?: Saved | "draft"): boolean;
+  reopen(id: string, agentsView?: boolean, destination?: ChannelTarget | "draft"): boolean;
 }
 export function Teams({
   target,
@@ -184,7 +185,7 @@ export function Teams({
   const feed = useRef<HTMLDivElement>(null);
   const selected = team?.[0];
   const [expanded, expand] = useState(false);
-  const [savedTarget, seekSaved] = useState<Saved>();
+  const [savedTarget, seekSaved] = useState<ChannelTarget>();
   const [limit, showRuns] = useState(1);
   const [graphOffset, selectGraph] = useState(0);
   const positions = useRef({ captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } });
@@ -258,29 +259,43 @@ export function Teams({
   useEffect(() => {
     if (feed.current && !expanded) feed.current.scrollTop = feed.current.scrollHeight;
   }, [count, visible, selected, expanded, map]);
-  function jump(i: number) {
+  function jump(i: number, focusMessage = false) {
     highlight(i);
     expand(true);
-    const entry = feed.current?.querySelector('[data-index="' + i + '"]');
+    const entry = feed.current?.querySelector<HTMLElement>('[data-index="' + i + '"]');
     const details = entry?.querySelector<HTMLDetailsElement>("section > details");
     if (details) details.open = true;
+    if (focusMessage) entry?.focus({ preventScroll: true });
     entry?.scrollIntoView({ block: "start" });
   }
   useEffect(() => {
     if (!visible || !run || !savedTarget || selected !== savedTarget.channel || map !== !!savedTarget.agents) return;
-    const i = run.entries.findIndex(
+    let i = run.entries.findIndex(
       (e, index) =>
         e.from === savedTarget.from && e.body === savedTarget.body && String(e.at ?? index) === savedTarget.time,
     );
+    if (i < 0 && savedTarget.receiptTime !== undefined) {
+      // Older receipts recorded local delivery time instead of the host message timestamp.
+      const receiptTime = savedTarget.receiptTime;
+      const matches = run.entries.filter(
+        (e) =>
+          e.kind === "request" &&
+          e.from === "You" &&
+          e.body === savedTarget.body &&
+          e.at &&
+          Math.abs(e.at - receiptTime) < 30000,
+      );
+      if (matches.length === 1 && matches[0]) i = run.entries.indexOf(matches[0]);
+    }
     if (i >= 0) {
       const following = run.entries.slice(i + 1).filter((e) => e.kind === "request").length;
       selectGraph(following);
-      jump(i);
+      jump(i, true);
     } else if (more) {
       showRuns((n) => n + 1);
       return;
     } else {
-      warn("This saved message is no longer in the channel history.");
+      warn("This message could not be located in the channel history.");
     }
     seekSaved(undefined);
   }, [visible, run, savedTarget, selected, map, more]);
@@ -344,6 +359,7 @@ export function Teams({
     post(true);
     warn("");
     try {
+      let messageTime: number | undefined;
       if (runnerHost) {
         const result = await teamRPC(
           connection,
@@ -352,13 +368,16 @@ export function Teams({
           map ? members : members.slice(0, 1),
           { request: text },
         );
+        messageTime = result.data.entries.findLast(
+          (e) => e.kind === "request" && e.from === "You" && e.body === text,
+        )?.at;
         setView({ key: stream, data: result.data });
         older(result.more);
         selectGraph(0);
         showRuns(1);
         expand(false);
       } else await collaborate(connection, selected, map ? members : members.slice(0, 1), text, undefined, !map);
-      writeMail(core, destination, text, "sent", draft);
+      writeMail(core, { ...destination, messageTime }, text, "sent", draft);
     } catch {
       warn("Couldn’t confirm delivery. Check the team before retrying.");
     } finally {
@@ -877,7 +896,7 @@ export function Teams({
                         </ChatLinks>
                       );
                       return (
-                        <div key={i} data-kind={line.kind} data-index={i} data-focused={focus === i}>
+                        <div key={i} tabIndex={-1} data-kind={line.kind} data-index={i} data-focused={focus === i}>
                           <Sender face={faces.get(line.from)} name={line.from} />
                           <section>
                             <strong>

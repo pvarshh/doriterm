@@ -11,6 +11,7 @@ const message = z.object({
   channel: z.string().optional(),
   agents: z.boolean().optional(),
   receipt: z.string().optional(),
+  messageTime: z.number().optional(),
 });
 export type MailItem = z.infer<typeof message>;
 export type Destination = Omit<MailItem, "text" | "time" | "receipt">;

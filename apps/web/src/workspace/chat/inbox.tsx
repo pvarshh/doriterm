@@ -1109,7 +1109,22 @@ function ChatHome(props: Props) {
             core={props.connection.hello.core.id}
             open={(item, draft) => {
               if (item.channel) {
-                if (!channelNavigation.current?.reopen(item.channel, item.agents, draft ? "draft" : undefined))
+                if (
+                  !channelNavigation.current?.reopen(
+                    item.channel,
+                    item.agents,
+                    draft
+                      ? "draft"
+                      : {
+                          from: "You",
+                          body: item.text.trim(),
+                          channel: item.channel,
+                          agents: item.agents,
+                          time: String(item.messageTime ?? ""),
+                          ...(item.messageTime === undefined ? { receiptTime: item.time } : {}),
+                        },
+                  )
+                )
                   return false;
                 navigate("Home");
                 rememberVisit({ section: "Home", channel: item.channel, agentsView: !!item.agents, title: item.title });
