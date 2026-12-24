@@ -7,7 +7,7 @@ import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
 import { ArrowDown, SendHorizontal, Plus, X, Check, Square, AudioLines } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApprovalOverlay } from "../../approval/approval-overlay.tsx";
 import { sendFiles } from "../../terminal/file-send.ts";
 import { quotePaths } from "../../terminal/paste-files.ts";
@@ -149,6 +149,23 @@ interface Pending {
   readonly files: readonly File[];
   readonly after: string;
 }
+const calendarDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+
+function daysOfMessages(messages: readonly Message[]) {
+  const days: { key: string; first: string; messages: Message[] }[] = [];
+  for (const message of messages) {
+    const date = new Date(message.time);
+    const key = Number.isFinite(date.getTime()) ? date.toDateString() : "";
+    let day = days.at(-1);
+    if (!day || day.key !== key) {
+      day = { key, first: message.time, messages: [] };
+      days.push(day);
+    }
+    day.messages.push(message);
+  }
+  return days;
+}
+
 export default function PhoneChat(props: Props) {
   const { connection, terminal, voice, inset, title, disabled, face } = props;
   const { address, cwd } = terminal;
@@ -163,6 +180,10 @@ export default function PhoneChat(props: Props) {
   const [away, setAway] = useState(false);
   const [limit, setLimit] = useState(16);
   const { messages, screen, error } = useHistory(props, revision);
+  const days = useMemo(() => daysOfMessages(messages.slice(-limit)), [messages, limit]);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
   const ready = messages.length > 0;
   const cached = useRef(ready);
   useLayoutEffect(() => (ready ? afterMessages(connection, id, cached.current) : undefined), [connection, id, ready]);
@@ -295,15 +316,30 @@ export default function PhoneChat(props: Props) {
                         Earlier messages
                       </button>
                     ) : null}
-                    {messages.slice(-limit).map((m, i) => (
-                      <Bubble
-                        face={face}
-                        key={m.time + "-" + i}
-                        message={echo === m && pending ? { ...m, text: pending.text } : m}
-                        files={echo === m ? pending?.files : undefined}
-                        path={cwd + "/chat.md"}
-                        readImage={readImage}
-                      />
+                    {days.map((day, index) => (
+                      <div className="chat-day" key={day.key + index}>
+                        {chatApp && day.key && (
+                          <div className="chat-day-divider">
+                            <time dateTime={day.first} title={calendarDate.format(new Date(day.first))}>
+                              {day.key === today.toDateString()
+                                ? "Today"
+                                : day.key === yesterday.toDateString()
+                                  ? "Yesterday"
+                                  : calendarDate.format(new Date(day.first))}
+                            </time>
+                          </div>
+                        )}
+                        {day.messages.map((m, i) => (
+                          <Bubble
+                            face={face}
+                            key={m.time + "-" + i}
+                            message={echo === m && pending ? { ...m, text: pending.text } : m}
+                            files={echo === m ? pending?.files : undefined}
+                            path={cwd + "/chat.md"}
+                            readImage={readImage}
+                          />
+                        ))}
+                      </div>
                     ))}
                     {!messages.length && !pending && !error && chatApp && (terminal.turn ?? 0) === 0 ? (
                       <p className="chat-first-message">Start a conversation with {face.name}.</p>

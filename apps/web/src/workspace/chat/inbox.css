@@ -4042,3 +4042,35 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   font-size: 12px;
   line-height: 1.4;
 }
+
+.workspace-shell .chat-day {
+  display: block;
+  align-self: stretch;
+  min-width: 0;
+}
+.workspace-shell .chat-day-divider {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 4px 0 8px;
+  pointer-events: none;
+}
+.workspace-shell .chat-day-divider::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--edge);
+}
+.workspace-shell .chat-day-divider time {
+  position: relative;
+  padding: 3px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--base);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
