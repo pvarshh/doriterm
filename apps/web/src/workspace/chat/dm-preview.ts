@@ -6,20 +6,23 @@ export function historyKey(t: Session) {
   return JSON.stringify([t.address, t.created_ms, t.pid, t.foreground?.pid, t.cwd]);
 }
 
+type Preview = { text: string; time: number };
+
 function previewStore() {
   const listeners = new Set<() => void>();
-  let items = new Map<string, string>();
+  let items = new Map<string, Preview>();
   return {
     snapshot: () => items,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    set(key: string, text: string) {
-      if ((items.get(key) ?? "") === text) return;
+    set(key: string, text: string, time: number) {
+      const old = items.get(key);
+      if ((old?.text === text && old.time === time) || (!old && !text)) return;
       items = new Map(items);
       items.delete(key);
-      if (text) items.set(key, text);
+      if (text) items.set(key, { text, time });
       const oldest = items.keys().next();
       if (items.size > 64 && !oldest.done) items.delete(oldest.value);
       for (const listener of listeners) listener();

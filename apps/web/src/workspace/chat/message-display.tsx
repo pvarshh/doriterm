@@ -12,6 +12,18 @@ export function messageTime(date: number | string, clock24: boolean) {
   const value = new Date(date);
   return Number.isFinite(value.getTime()) ? (clock24 ? fullTime : localTime).format(value) : "";
 }
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: "long" });
+const monthDay = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+export function inboxDate(time: number, now: number, clock24: boolean) {
+  const date = new Date(time),
+    today = new Date(now);
+  if (date.toDateString() === today.toDateString()) return messageTime(time, clock24);
+  const weekStart = new Date(now);
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - 6);
+  return time >= weekStart.getTime() && time <= now ? weekday.format(date) : monthDay.format(date);
+}
+
 export function useDisplaySettings() {
   const [display, setDisplay] = useState<Display>(() => {
     const storage = guardedLocalStorage();

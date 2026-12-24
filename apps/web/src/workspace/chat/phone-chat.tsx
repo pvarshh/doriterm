@@ -82,7 +82,11 @@ export function readHistory(connection: HcConnection, terminal: Session): Promis
               .replace(/\s+/g, " ")
               .slice(0, 320) || "Image"
           : "";
-        dmPreviews(connection).set(key, last?.role === "user" ? "You: " + text : text);
+        dmPreviews(connection).set(
+          key,
+          last?.role === "user" ? "You: " + text : text,
+          last ? Date.parse(last.time) || 0 : 0,
+        );
       }
       pages.delete(key);
       pages.set(key, data);
@@ -95,6 +99,12 @@ export function readHistory(connection: HcConnection, terminal: Session): Promis
     .finally(() => pending.delete(key));
   pending.set(key, request);
   return request;
+}
+
+// A deliberate hover or keyboard focus can get a cold read started before selection.
+export async function warmHistory(connection: HcConnection, terminal: Session) {
+  if (terminal.offline || histories.get(connection)?.has(historyKey(terminal)) || reads.get(connection)?.size) return;
+  await readHistory(connection, terminal);
 }
 
 function useHistory({ terminal, connection }: Props, revision: number) {

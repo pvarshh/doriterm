@@ -1,4 +1,4 @@
-import { DisplaySettings, MessageDisplay, useDisplaySettings } from "./message-display.tsx";
+import { DisplaySettings, MessageDisplay, inboxDate, useDisplaySettings } from "./message-display.tsx";
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
 import { MailboxView } from "./mailbox-view.tsx";
@@ -543,8 +543,29 @@ function ChatHome(props: Props) {
   const remaining = vipUnread.length ? shown.filter((chat) => !vipUnread.includes(chat)) : shown;
   const pinned = groupStars ? remaining.filter(({ t }) => starred.includes(t.address)) : [];
   const mainChats = groupStars ? remaining.filter(({ t }) => !starred.includes(t.address)) : shown;
+  const warmTimer = useRef(0);
+  const warmTicket = useRef(0);
+  function cancelWarm() {
+    window.clearTimeout(warmTimer.current);
+    warmTicket.current++;
+  }
+  useEffect(() => cancelWarm, [props.connection, page]);
+  function warmDM(t: Session) {
+    cancelWarm();
+    if (page !== "DMs" || narrow || t.offline) return;
+    const ticket = warmTicket.current;
+    warmTimer.current = window.setTimeout(() => {
+      void import("./phone-chat.tsx")
+        .then(({ warmHistory }) => {
+          if (ticket === warmTicket.current) return warmHistory(props.connection, t);
+        })
+        .catch(() => undefined);
+    }, 140);
+  }
   function renderChat({ t, face, title, time }: (typeof shown)[number]) {
     const unread = isUnread(t);
+    const preview = previews.get(historyKey(t));
+    const stamp = preview?.time || time;
     return (
       <RowActions
         key={t.address}
@@ -559,6 +580,12 @@ function ChatHome(props: Props) {
           className="thread-link"
           data-unread={unread || undefined}
           aria-label={unread ? title + ", unread" : undefined}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") warmDM(t);
+          }}
+          onPointerLeave={cancelWarm}
+          onFocus={() => warmDM(t)}
+          onBlur={cancelWarm}
           draggable={groupStars}
           onDragStart={(event) => {
             event.dataTransfer.setData("application/x-factory-conversation", t.address);
@@ -579,14 +606,14 @@ function ChatHome(props: Props) {
           <span className="thread-detail">
             <span>
               <strong>{title}</strong>
-              <small>{formatAge(time, now)}</small>
+              <small title={new Date(stamp).toLocaleString()}>
+                {page === "DMs" ? inboxDate(stamp, now, displaySettings.display.clock24) : formatAge(time, now)}
+              </small>
             </span>
             <span>
               {page === "DMs" && (
                 <span>
-                  {previews.get(historyKey(t)) ||
-                    t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") ||
-                    face.name}
+                  {preview?.text || t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}
                 </span>
               )}
               {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
