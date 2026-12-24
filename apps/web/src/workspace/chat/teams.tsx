@@ -59,11 +59,21 @@ function Sender({ face, name }: { face: Persona | undefined; name: string }) {
     </span>
   );
 }
-function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { target: HTMLElement | null }) {
-  if (!target) return <Dialog {...props} />;
+function ChannelSurface({
+  target,
+  sectionToggle,
+  ...props
+}: ComponentProps<typeof Dialog> & { target: HTMLElement | null; sectionToggle: ReactNode }) {
+  const heading = (action: ReactNode) => (
+    <div className="team-launch">
+      {sectionToggle}
+      {action}
+    </div>
+  );
+  if (!target) return heading(<Dialog {...props} />);
   return (
     <>
-      {props.trigger}
+      {heading(props.trigger)}
       {props.open &&
         createPortal(
           <section className={props.className} aria-label="Channel">
@@ -117,6 +127,8 @@ export function Teams({
   connection: HcConnection;
   open: (session: Session) => void;
 }) {
+  const [channelsCollapsed, collapseChannels] = useState(false);
+  const channelsExpanded = !!filter.trim() || !channelsCollapsed;
   const display = useMessageDisplay();
   const customSection = (id: string) => sections.find((section) => section.channels.includes(id));
   const pressedChannel = useRef<{ id: string; pointerId: number } | null>(null);
@@ -669,7 +681,7 @@ export function Teams({
   );
   return (
     <>
-      <div className="channel-links">
+      <div className="channel-links" hidden={!channelsExpanded}>
         {sidebarChannels
           .filter(([id]) => !starredSlot || (!starred.includes(id) && !customSection(id)))
           .map(channelRow)}
@@ -753,6 +765,17 @@ export function Teams({
         </Dialog>
       )}
       <ChannelSurface
+        sectionToggle={
+          <button
+            type="button"
+            className="channel-disclosure"
+            aria-expanded={channelsExpanded}
+            disabled={!!filter.trim()}
+            onClick={() => collapseChannels(!channelsCollapsed)}
+          >
+            <ChevronDown size={15} /> Channels
+          </button>
+        }
         target={team && !editing ? target : null}
         title={
           <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
@@ -798,7 +821,8 @@ export function Teams({
         }}
         trigger={
           <button
-            className="team-launch"
+            className="team-directory-launch"
+            title="Browse and manage channels"
             type="button"
             aria-label="Teams"
             onClick={() => {
@@ -806,7 +830,7 @@ export function Teams({
               show(true);
             }}
           >
-            Channels <Plus size={16} />
+            <Plus size={16} />
           </button>
         }
       >
