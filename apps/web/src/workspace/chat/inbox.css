@@ -6034,3 +6034,30 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   height: 26px;
   flex: none;
 }
+
+.channel-section-picker[role="menu"] {
+  width: min(280px, calc(100vw - 24px));
+  padding: 8px 0;
+  border-radius: 6px;
+}
+.channel-section-picker .section-picker-caption {
+  padding: 4px 16px 2px;
+  color: var(--muted-foreground);
+  font:
+    500 13px/20px system-ui,
+    sans-serif;
+}
+.channel-section-picker :is([role="menuitem"], [role="menuitemcheckbox"]) {
+  min-height: 32px;
+  padding-inline: 16px;
+  gap: 8px;
+  border-radius: 0;
+  font-size: 15px;
+}
+.channel-section-picker [role="menuitemcheckbox"] > span:first-child {
+  order: 1;
+  margin-inline-start: auto;
+}
+.channel-section-picker [role="separator"] {
+  margin-block: 6px;
+}

@@ -12,7 +12,7 @@ import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from ".
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Button, Dialog, Input, Menu, MenuCheckboxItem, MenuItem } from "@doriface/ui";
+import { Button, Dialog, Input, Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from "@doriface/ui";
 import {
   EllipsisVertical,
   Trash2,
@@ -783,6 +783,7 @@ export function Teams({
             {target && team && !editing && (
               <Menu
                 key={team[0]}
+                className="channel-section-picker"
                 modal={false}
                 align="start"
                 trigger={
@@ -791,11 +792,12 @@ export function Teams({
                   </button>
                 }
               >
+                <div className="section-picker-caption">Move to…</div>
                 <MenuCheckboxItem
                   checked={starred.includes(team[0])}
                   onCheckedChange={(checked) => moveChannel(team[0], checked)}
                 >
-                  Starred
+                  <Star size={16} aria-hidden /> Starred
                 </MenuCheckboxItem>
                 {sections.map((section) => (
                   <MenuCheckboxItem
@@ -806,6 +808,7 @@ export function Teams({
                     {section.name}
                   </MenuCheckboxItem>
                 ))}
+                <MenuSeparator />
                 <MenuItem icon={<Plus />} onClick={() => setSectionDraft({ channel: team[0], name: "" })}>
                   {sections.length ? "Create section" : "Create your first section"}
                 </MenuItem>
