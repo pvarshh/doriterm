@@ -324,6 +324,14 @@ function ChatHome(props: Props) {
     if (launching && (launching.state !== "live" || launching.status?.app === "codex")) trackLaunch("");
   }, [launching]);
   const [newChat, setNewChat] = useState(false);
+  const [pickProject, setPickProject] = useState(false);
+  const [recipient, setRecipient] = useState("");
+  function newMessage() {
+    setRecipient("");
+    setPickProject(false);
+    setJumpChannels(channelNavigation.current?.channels() ?? []);
+    setNewChat(true);
+  }
   const [filter, setFilter] = useState("");
   const [overrides, change] = useState<Record<string, Persona>>({});
   const { spaces } = useSpaceSelection();
@@ -399,12 +407,13 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+  const destinationQuery = jump ?? (newChat && !pickProject ? recipient : null);
   const candidates =
-    jump === null
+    destinationQuery === null
       ? []
       : [
           ...jumpChannels
-            .filter((channel) => channel.visible || jump.trim())
+            .filter((channel) => channel.visible || destinationQuery.trim())
             .map(({ id, title }) => ({
               id,
               name: "#" + title,
@@ -421,7 +430,7 @@ function ChatHome(props: Props) {
             search: chat.title + " " + chat.face.name,
             choose: () => enter(chat.t),
           })),
-        ].filter((item) => item.search.toLowerCase().includes(jump.trim().toLowerCase()));
+        ].filter((item) => item.search.toLowerCase().includes(destinationQuery.trim().toLowerCase()));
   const recentIds = recent
     .slice(0, cursor + 1)
     .toReversed()
@@ -502,6 +511,19 @@ function ChatHome(props: Props) {
     if (tools || more || setup) return;
     function shortcut(e: KeyboardEvent) {
       if (e.isComposing || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (
+        !narrow &&
+        !props.disabled &&
+        e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "n"
+      ) {
+        e.preventDefault();
+        if (!e.repeat) newMessage();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (narrow) visit("Search");
@@ -787,7 +809,7 @@ function ChatHome(props: Props) {
             }
           >
             <MenuCaption>Create</MenuCaption>
-            <MenuItem icon={<SquarePen />} disabled={props.disabled} onClick={() => setNewChat(true)}>
+            <MenuItem icon={<SquarePen />} disabled={props.disabled} onClick={newMessage}>
               New direct message
             </MenuItem>
             <MenuItem
@@ -1236,7 +1258,14 @@ function ChatHome(props: Props) {
                   Unreads <span aria-hidden />
                 </button>
               )}
-              <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
+              <button
+                type="button"
+                aria-label="New message"
+                title="New message (⌘N)"
+                aria-keyshortcuts="Meta+N"
+                onClick={newMessage}
+                disabled={props.disabled}
+              >
                 {narrow ? <Plus size={22} /> : <SquarePen size={19} />}
               </button>
             </div>
@@ -1602,7 +1631,7 @@ function ChatHome(props: Props) {
             <div className="inbox-empty">
               <MessageCircle size={34} />
               <h2>{props.loaded ? "What are you working on?" : "Opening chats…"}</h2>
-              <button type="button" disabled={props.disabled} onClick={() => setNewChat(true)}>
+              <button type="button" disabled={props.disabled} onClick={newMessage}>
                 New chat
               </button>
             </div>
@@ -1745,10 +1774,10 @@ function ChatHome(props: Props) {
         </Dialog>
         <Dialog
           className="profile-dialog new-dm"
-          title="New message"
+          title={pickProject ? "Start a new agent" : "New message"}
           open={newChat}
           onOpenChange={setNewChat}
-          description="Choose a project to start in."
+          description={pickProject ? "Choose a project to start in." : undefined}
         >
           <button
             type="button"
@@ -1758,18 +1787,57 @@ function ChatHome(props: Props) {
           >
             <X size={18} />
           </button>
-          <div className="project-choices">
-            {[...projects].map(([path, t]) => (
-              <button type="button" key={path} onClick={() => choose(t)}>
-                {path.split("/").at(-1) || "Project"}
+          {!pickProject && (
+            <div className="dm-recipient-picker">
+              <label>
+                To{" "}
+                <input
+                  autoFocus
+                  type="search"
+                  value={recipient}
+                  placeholder="Find an agent or channel"
+                  onChange={(event) => setRecipient(event.target.value)}
+                />
+              </label>
+              <div className="dm-recipient-results">
+                {destinations.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setNewChat(false);
+                      item.choose();
+                    }}
+                  >
+                    {item.name.startsWith("#") ? <Hash size={16} /> : <MessageCircle size={16} />}
+                    {item.name.replace(/^#/, "")}
+                  </button>
+                ))}
+                {destinations.length === 0 && <p role="status">No matching conversations</p>}
+              </div>
+              <button type="button" onClick={() => setPickProject(true)}>
+                <Plus size={17} /> Start a new agent
+              </button>
+            </div>
+          )}
+          {pickProject && (
+            <div className="project-choices">
+              <button type="button" onClick={() => setPickProject(false)}>
+                <ArrowLeft size={16} /> Back to recipients
+              </button>
+
+              {[...projects].map(([path, t]) => (
+                <button type="button" key={path} onClick={() => choose(t)}>
+                  {path.split("/").at(-1) || "Project"}
+                  <ChevronRight size={18} />
+                </button>
+              ))}
+              <button type="button" onClick={() => choose()}>
+                Home
                 <ChevronRight size={18} />
               </button>
-            ))}
-            <button type="button" onClick={() => choose()}>
-              Home
-              <ChevronRight size={18} />
-            </button>
-          </div>
+            </div>
+          )}
         </Dialog>
       </div>
     </Later.Provider>

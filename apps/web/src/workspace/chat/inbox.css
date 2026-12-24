@@ -5469,3 +5469,29 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   color: var(--foreground);
   font-weight: 600;
 }
+
+.dm-recipient-picker label,
+.dm-recipient-picker button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+}
+.dm-recipient-picker input {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+.dm-recipient-results {
+  max-height: min(40vh, 350px);
+  overflow: auto;
+  padding-block: 4px;
+  border-block: 1px solid var(--edge);
+}
+.dm-recipient-picker button:hover,
+.dm-recipient-picker button:focus-visible {
+  background: var(--surface);
+}
