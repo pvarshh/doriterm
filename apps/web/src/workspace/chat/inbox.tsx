@@ -292,8 +292,8 @@ function ChatHome(props: Props) {
     (narrow ? undefined : (chats.find(({ t }) => t.address === fallback) ?? chats[0]));
   const selectedId = selected?.t.address;
   useEffect(() => {
-    if (selectedId) remember(selectedId);
-  }, [selectedId]);
+    if (selectedId && !setup) remember(selectedId);
+  }, [selectedId, setup]);
   const shown = chats
     .filter((c) => !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()))
     .toSorted((a, b) => Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address)))
@@ -1203,7 +1203,7 @@ function ChatHome(props: Props) {
               enter(session);
             }}
           />
-        ) : selected ? (
+        ) : setup ? null : selected ? (
           <OpenChat
             key={selected.t.address + ":" + selected.t.created_ms}
             {...selected}
