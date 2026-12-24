@@ -70,7 +70,14 @@ function replaceDraftRange(
 ) {
   el.focus();
   el.setSelectionRange(start, end);
-  if (el.ownerDocument.execCommand?.("insertText", false, replacement)) return;
+  // React batches input events nested in toolbar clicks and keyboard shortcuts.
+  // Commit the controlled value before the browser snapshots its redo state.
+  let inserted = false;
+  flushSync(() => {
+    inserted = el.ownerDocument.execCommand?.("insertText", false, replacement) ?? false;
+    if (inserted) change(el.value);
+  });
+  if (inserted) return;
   flushSync(() => change(el.value.slice(0, start) + replacement + el.value.slice(end)));
 }
 
