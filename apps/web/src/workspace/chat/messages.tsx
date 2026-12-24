@@ -1,3 +1,4 @@
+import { Dialog, DialogClose } from "@doriface/ui";
 import { SaveMessage } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { z } from "zod";
@@ -23,7 +24,7 @@ function teamText(text: string) {
   }
 }
 import { Avatar, type Persona } from "./persona.tsx";
-import { Check, ChevronDown, Copy, FileDiff } from "lucide-react";
+import { Check, ChevronDown, Copy, FileDiff, X } from "lucide-react";
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
@@ -67,7 +68,29 @@ export function Thumbnail({ file }: { readonly file: File }) {
 function SavedImage({ number, load }: { number: number; load: () => Promise<string> }) {
   const [src, setSrc] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
-  if (src) return <img src={src} alt={"Attached image " + number} />;
+  if (src) {
+    const label = "Attached image " + number;
+    return (
+      <Dialog
+        title={label}
+        className="w-[min(70rem,calc(100%-2rem))]"
+        trigger={
+          <button type="button" className="block max-w-full cursor-zoom-in" aria-label={"Enlarge image " + number}>
+            <img src={src} alt={label} />
+          </button>
+        }
+      >
+        <DialogClose
+          type="button"
+          aria-label="Close image"
+          className="absolute top-3 right-3 grid size-9 place-items-center"
+        >
+          <X size={20} />
+        </DialogClose>
+        <img src={src} alt={label} className="mx-auto max-h-[75dvh] w-full object-contain" />
+      </Dialog>
+    );
+  }
   return (
     <button
       type="button"
