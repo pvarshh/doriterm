@@ -201,6 +201,7 @@ export function ViewerPane({
   on,
   control,
   containedRoot,
+  showLocation = true,
 }: {
   readonly connection: HcConnection;
   readonly kind: ViewerKind;
@@ -208,12 +209,13 @@ export function ViewerPane({
   readonly on: string | null;
   readonly control: ViewerControl;
   readonly containedRoot?: string;
+  readonly showLocation?: boolean;
 }) {
   const [attempt, setAttempt] = useState(0);
   const shown = useFile(connection, path, on, attempt, control.state?.root === undefined, containedRoot);
   const effectiveOn = shown.phase === "done" ? shown.on : on;
   const system = useSystemOpen(connection, effectiveOn);
-  const where = `${effectiveOn ?? "local"}:${path}`;
+  const where = showLocation ? `${effectiveOn ?? "local"}:${path}` : fileName(path);
   return (
     <ViewerMachine value={control.state?.root === undefined ? (effectiveOn ?? "local") : null}>
       <section

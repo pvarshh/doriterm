@@ -47,8 +47,9 @@ export function ChatLinks({
                   path={path}
                   on={on}
                   containedRoot={root}
+                  showLocation={false}
                   control={{
-                    state: { path, root, ...(on ? { on } : {}), ...patch },
+                    state: { path, root, ...patch },
                     onChange: (change) => setPatch((old) => ({ ...old, ...change })),
                   }}
                 />
