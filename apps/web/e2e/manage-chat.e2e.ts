@@ -61,6 +61,15 @@ for (const phone of [false, true])
         await page.locator(".team-list input").first().check();
         await page.getByRole("button", { name: "Save team" }).click();
         if (phone) await page.getByRole("button", { name: "Close teams" }).click();
+        if (!phone) {
+          const channels = page.getByRole("button", { name: "Channels", exact: true });
+          const delivery = page.getByRole("button", { name: "Delivery", exact: true });
+          await channels.click();
+          await expect(delivery).toBeHidden();
+          await expect(page.getByRole("button", { name: "Teams", exact: true })).toBeVisible();
+          await channels.click();
+          await expect(delivery).toBeVisible();
+        }
         await page.getByRole("button", { name: "Actions for team Delivery" }).click();
         await expect(page.getByRole("menuitem", { name: "Delete team…" })).toBeVisible();
         await page.getByRole("button", { name: "Delivery", exact: true }).dispatchEvent("click");

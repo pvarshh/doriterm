@@ -6098,3 +6098,31 @@ body:has(.workspace-shell[data-scheme="dark"]) .channel-section-picker[role="men
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+
+.workspace-shell .team-launch .channel-disclosure,
+.workspace-shell .team-launch .team-directory-launch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  border-radius: 5px;
+  color: inherit;
+}
+.workspace-shell .team-launch .channel-disclosure {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.workspace-shell .team-launch .team-directory-launch {
+  width: 28px;
+}
+.workspace-shell .team-launch button svg {
+  margin: 0;
+  color: inherit;
+}
+.channel-disclosure[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.workspace-shell .team-launch button:hover {
+  background: var(--hover);
+}
