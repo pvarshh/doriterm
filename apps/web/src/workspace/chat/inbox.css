@@ -5160,3 +5160,91 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .file-nav-entries svg {
   flex-shrink: 0;
 }
+.file-templates {
+  margin-top: 20px;
+}
+.file-templates > button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.template-gallery {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 12px 2px 8px;
+  scroll-snap-type: x proximity;
+}
+.template-gallery > button {
+  flex: 0 0 min(245px, 78%);
+  scroll-snap-align: start;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  text-align: left;
+  padding-bottom: 13px;
+}
+.template-gallery > button:hover {
+  border-color: var(--muted-foreground);
+}
+.template-gallery strong,
+.template-gallery small {
+  margin: 7px 12px 0;
+}
+.template-gallery small {
+  margin-top: 2px;
+}
+.template-cover {
+  height: 116px;
+  overflow: hidden;
+  padding: 16px 0 0 18px;
+  background: #b1e7f5;
+  color: #eef0f3;
+}
+.template-cover[data-color="mint"] {
+  background: #deefc6;
+}
+.template-cover[data-color="violet"] {
+  background: #dcd4f4;
+}
+.template-cover[data-color="amber"] {
+  background: #ffe9b5;
+}
+.template-cover > div {
+  background: #202126;
+  border-radius: 5px 0 0 0;
+  height: 130px;
+  padding: 9px 12px;
+}
+.template-cover span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0;
+  border-bottom: 1px solid #41434a;
+  font-size: 12px;
+}
+.template-cover span:first-child {
+  font-weight: 650;
+}
+.file-template-preview p {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.file-template-editor {
+  display: grid;
+  gap: 12px;
+}
+.file-template-editor input,
+.file-template-editor textarea {
+  padding: 8px 10px;
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+}
+.file-template-editor textarea {
+  min-height: 180px;
+  resize: vertical;
+}

@@ -19,7 +19,8 @@ import {
   Music,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
-import { guardedLocalStorage } from "../../storage/guarded.ts";
+import { FileTemplates, readCanvases, type CanvasFile } from "./file-templates.tsx";
+import { browserStorage, guardedLocalStorage } from "../../storage/guarded.ts";
 import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { Session } from "../model.ts";
 import { historyKey } from "./dm-preview.ts";
@@ -42,7 +43,12 @@ const icons = {
 };
 type Category = keyof typeof icons;
 const categories = Object.keys(icons) as Category[];
-type Item = { key: string; name: string; target: UnreadMark; category: Category };
+type Item = {
+  key: string;
+  name: string;
+  target: UnreadMark | { canvas: CanvasFile; time: string; role: "user" };
+  category: Category;
+};
 function category(path: string): Category {
   const name = path.replace(/:\d+(?::\d+)?$/, "");
   if (viewerKind(name) === "image") return "Images";
@@ -79,6 +85,13 @@ export default function WorkspaceFiles({
   const [types, setTypes] = useState(categories);
   const [collapsed, setCollapsed] = useState({ "Recently viewed": false, Starred: false });
   const prefix = "factory.files." + connection.hello.core.id;
+  const canvasPrefix = prefix + ".canvas.";
+  const [canvases, setCanvases] = useState(() => readCanvases(canvasPrefix));
+  const [edit, setEdit] = useState<CanvasFile | null>(null);
+  function saveCanvas(canvas: CanvasFile) {
+    browserStorage("localStorage").setItem(canvasPrefix + canvas.id, JSON.stringify(canvas));
+    setCanvases(readCanvases(canvasPrefix));
+  }
   const starKey = prefix + ".stars";
   const recentKey = prefix + ".recent";
   const [stars, setStars] = useState(() => readKeys(starKey));
@@ -92,7 +105,8 @@ export default function WorkspaceFiles({
     const next = [item.key, ...recent.filter((key) => key !== item.key)].slice(0, 100);
     guardedLocalStorage().setItem(recentKey, JSON.stringify(next));
     setRecent(next);
-    onOpen(item.target.session, item.target);
+    if ("canvas" in item.target) setEdit(item.target.canvas);
+    else onOpen(item.target.session, item.target);
   }
   const [sender, setSender] = useState<"all" | "user" | "assistant">("all");
   const [sort, setSort] = useState("Newest first");
@@ -157,19 +171,29 @@ export default function WorkspaceFiles({
     };
   }, [connection, roster, revision]);
   const titles = new Map(chats.map(({ t, title }) => [t.address + "#" + t.created_ms, title]));
-  const byKey = new Map<string, Item>();
-  for (const item of items) {
-    const previous = byKey.get(item.key);
-    if (titles.has(item.target.session) && (!previous || item.target.time > previous.target.time))
-      byKey.set(item.key, item);
+  function location(item: Item) {
+    return "canvas" in item.target ? "You · Canvas" : titles.get(item.target.session);
   }
-  const matches = items
+  const library = items.concat(
+    canvases.map((canvas): Item => ({
+      key: "canvas:" + canvas.id,
+      name: canvas.title,
+      category: "Documents",
+      target: { canvas, time: canvas.time, role: "user" },
+    })),
+  );
+  const byKey = new Map<string, Item>();
+  for (const item of library) {
+    const previous = byKey.get(item.key);
+    if (location(item) && (!previous || item.target.time > previous.target.time)) byKey.set(item.key, item);
+  }
+  const matches = library
     .filter(
       (i) =>
-        titles.has(i.target.session) &&
+        location(i) &&
         types.includes(i.category) &&
         (sender === "all" || i.target.role === sender) &&
-        (i.name + " " + titles.get(i.target.session)).toLowerCase().includes(query.trim().toLowerCase()),
+        (i.name + " " + location(i)).toLowerCase().includes(query.trim().toLowerCase()),
     )
     .toSorted((a, b) => b.target.time.localeCompare(a.target.time));
   const visible = [...new Map(matches.toReversed().map((item) => [item.key, item])).values()].toSorted((a, b) => {
@@ -245,6 +269,7 @@ export default function WorkspaceFiles({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
+          <FileTemplates edit={edit} onEdit={setEdit} onSave={saveCanvas} />
           <div className="file-controls">
             <div role="group" aria-label="Shared by">
               {(
@@ -332,13 +357,18 @@ export default function WorkspaceFiles({
             const Icon = icons[i.category];
             return (
               <div className="workspace-file-row" key={i.key}>
-                <button type="button" className="file-source" onClick={() => openItem(i)} title="Show in conversation">
+                <button
+                  type="button"
+                  className="file-source"
+                  onClick={() => openItem(i)}
+                  title={"canvas" in i.target ? "Open canvas" : "Show in conversation"}
+                >
                   <span className="file-kind-icon" data-kind={i.category}>
                     <Icon size={19} />
                   </span>
                   <span>
                     <strong>{i.name}</strong>
-                    <small>{titles.get(i.target.session)}</small>
+                    <small>{location(i)}</small>
                   </span>
                 </button>
                 <button
