@@ -5639,7 +5639,9 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .workspace-shell .agent-directory {
   flex: 1;
   min-width: 0;
-  overflow: auto;
+  display: grid;
+  grid-template-columns: clamp(178px, 18vw, 252px) minmax(0, 1fr);
+  overflow: hidden;
   color: var(--foreground);
   background: var(--base);
 }
@@ -5661,13 +5663,14 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   font-weight: 700;
 }
 .agent-directory section {
-  max-width: 1024px;
-  margin: auto;
-  padding: 16px 32px;
+  min-width: 0;
+  overflow: auto;
 }
 .agent-directory h2 {
-  margin: 16px 0 12px;
-  font-size: 16px;
+  margin: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
   font-weight: 650;
 }
 .agent-directory label,
@@ -5685,7 +5688,7 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 }
 .agent-directory ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 0;
   margin: 16px 0 24px;
@@ -5711,10 +5714,40 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .agent-directory li small {
   color: var(--muted);
 }
-.agent-directory section > button {
+.agent-directory nav > button,
+.agent-directory .directory-current {
   padding: 8px;
   border-radius: 5px;
 }
 .agent-directory button:hover {
   background: var(--hover);
+}
+
+.agent-directory nav {
+  padding: 0 8px;
+  border-inline-end: 1px solid var(--edge);
+  background: var(--surface);
+}
+.agent-directory nav header {
+  padding-inline: 4px;
+  border: 0;
+}
+.agent-directory nav header button {
+  padding: 4px;
+  border: 0;
+}
+.agent-directory .directory-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--selected);
+  font-weight: 600;
+}
+.agent-directory nav > button {
+  width: 100%;
+}
+.directory-results {
+  max-width: 1000px;
+  padding: 20px clamp(16px, 4vw, 72px);
+  margin-inline: auto;
 }

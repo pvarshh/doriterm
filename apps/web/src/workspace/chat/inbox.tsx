@@ -1689,50 +1689,24 @@ function ChatHome(props: Props) {
           </main>
         ) : directory ? (
           <main className="agent-directory">
-            <header>
-              <h1>Agents &amp; tools</h1>
-              <button
-                type="button"
-                disabled={props.disabled}
-                onClick={() => {
-                  newMessage();
-                  setPickProject(true);
-                }}
-              >
-                <Plus size={16} /> New agent
-              </button>
-            </header>
-            <section>
-              <h2>Workspace agents</h2>
-              <label>
-                <Search size={16} />
-                <input
-                  type="search"
-                  aria-label="Find an agent"
-                  placeholder="Find an agent"
-                  value={agentQuery}
-                  onChange={(event) => searchAgents(event.target.value)}
-                />
-              </label>
-              <ul>
-                {directoryChats.map(({ t, title, face }) => (
-                  <li key={t.address}>
-                    <button type="button" onClick={() => enter(t)}>
-                      <Avatar face={face} size={36} />
-                      <span>
-                        <strong>{title}</strong>
-                        <small>
-                          {face.name} · {activity(t)}
-                        </small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {directoryChats.length === 0 && (
-                <p role="status">{agentQuery ? "No matching agents" : "No agents yet"}</p>
-              )}
-              <h2>Tools</h2>
+            <nav aria-label="Agents and tools navigation">
+              <header>
+                <h1>Agents &amp; tools</h1>
+                <button
+                  type="button"
+                  disabled={props.disabled}
+                  onClick={() => {
+                    newMessage();
+                    setPickProject(true);
+                  }}
+                >
+                  <Plus size={16} />
+                  <span className="sr-only">New agent</span>
+                </button>
+              </header>
+              <div className="directory-current">
+                <Shapes size={16} /> All agents
+              </div>
               <button type="button" onClick={() => visit("Board")}>
                 <CircleCheck size={18} />
                 Task board
@@ -1741,6 +1715,42 @@ function ChatHome(props: Props) {
                 <SquareTerminal size={18} />
                 Advanced workspace
               </button>
+            </nav>
+            <section>
+              <header>
+                <h1>All agents</h1>
+              </header>
+              <h2>Workspace agents</h2>
+              <div className="directory-results">
+                <label>
+                  <Search size={16} />
+                  <input
+                    type="search"
+                    aria-label="Find an agent"
+                    placeholder="Find an agent"
+                    value={agentQuery}
+                    onChange={(event) => searchAgents(event.target.value)}
+                  />
+                </label>
+                <ul>
+                  {directoryChats.map(({ t, title, face }) => (
+                    <li key={t.address}>
+                      <button type="button" onClick={() => enter(t)}>
+                        <Avatar face={face} size={36} />
+                        <span>
+                          <strong>{title}</strong>
+                          <small>
+                            {face.name} · {activity(t)}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {directoryChats.length === 0 && (
+                  <p role="status">{agentQuery ? "No matching agents" : "No agents yet"}</p>
+                )}
+              </div>
             </section>
           </main>
         ) : page === "Files" && !narrow ? (
