@@ -124,7 +124,7 @@ for (const phone of [true, false])
           await expect(page.locator(".workspace-rail")).toBeInViewport();
           await expect(page.locator(".inbox-top")).toBeInViewport();
         }
-        await page.getByRole("button", { name: "Teams", exact: true }).click();
+        await page.getByRole("button", { name: "Browse all channels", exact: true }).click();
         await page.getByRole("button", { name: "New team" }).click();
         await page.getByLabel("Team name").fill("Orbit lab");
         await page.locator(".team-list input").first().check();
@@ -255,7 +255,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     b = startChat("machine");
   try {
     await page.goto("/");
-    const teams = page.getByRole("button", { name: "Teams", exact: true });
+    const teams = page.getByRole("button", { name: "Browse all channels", exact: true });
     await expect(page.locator(".thread-link")).toHaveCount(2, { timeout: 12000 });
     const rows = page.locator(".thread-link");
     await rows.first().click();

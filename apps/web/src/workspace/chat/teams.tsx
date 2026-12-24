@@ -467,11 +467,7 @@ export function Teams({
     setView(undefined);
   }
   useImperativeHandle(navigation, () => ({
-    create() {
-      if (busy || posting || !agents.length) return;
-      begin(true);
-      show(true);
-    },
+    create: createChannel,
     channels: () =>
       groups.map(([id, title]) => ({ id, title, visible: sidebarIds.has(id) || (visible && key === id) })),
     close() {
@@ -546,6 +542,16 @@ export function Teams({
     } finally {
       post(false);
     }
+  }
+  function createChannel() {
+    if (busy || posting || !agents.length) return;
+    begin(true);
+    show(true);
+  }
+  function browseChannels() {
+    switchTo("");
+    edit(false);
+    show(true);
   }
   function begin(create: boolean) {
     if (create) switchTo(prefix + crypto.randomUUID());
@@ -686,6 +692,11 @@ export function Teams({
         {sidebarChannels
           .filter(([id]) => !starredSlot || (!starred.includes(id) && !customSection(id)))
           .map(channelRow)}
+        {!filter.trim() && (
+          <button type="button" onClick={browseChannels}>
+            <Search size={16} aria-hidden /> Browse all channels
+          </button>
+        )}
       </div>
       {starredSlot &&
         createPortal(
@@ -817,19 +828,17 @@ export function Teams({
         onOpenChange={(next) => {
           if (!busy) {
             show(next);
-            edit(false);
+            if (!next) edit(false);
           }
         }}
         trigger={
           <button
             className="team-directory-launch"
-            title="Browse and manage channels"
+            title="Create channel"
             type="button"
-            aria-label="Teams"
-            onClick={() => {
-              if (team) switchTo("");
-              show(true);
-            }}
+            aria-label="Create channel"
+            disabled={busy || posting || !agents.length}
+            onClick={createChannel}
           >
             <Plus size={16} />
           </button>
