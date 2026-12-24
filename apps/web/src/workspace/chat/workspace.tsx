@@ -1,3 +1,4 @@
+import { Button, Dialog, Input } from "@doriface/ui";
 import { flushSync } from "react-dom";
 import { createContext, useState, use, type KeyboardEvent, type RefObject } from "react";
 import { AtSign, Bold, Italic, Strikethrough, Code, Quote, List, ListOrdered, Link2, Bookmark } from "lucide-react";
@@ -78,6 +79,22 @@ export function formatShortcut(event: KeyboardEvent<HTMLTextAreaElement>, change
   if (!event.repeat) formatSelection(event.currentTarget, mark, mark, change);
 }
 
+interface LinkDraft {
+  start: number;
+  end: number;
+  original: string;
+  limit: number;
+  label: string;
+  url: string;
+}
+
+function linkMarkup(draft: LinkDraft) {
+  const url = draft.url.trim();
+  if (!URL.canParse(url) || !/^(https?:\/\/|mailto:)/i.test(url) || /[\s<>]/.test(url)) return "";
+  const label = (draft.label.trim() || url).replace(/[\\[\]]/g, "\\$&");
+  return "[" + label + "](" + url.replace(/[()\\]/g, "\\$&") + ")";
+}
+
 export function FormatBar({
   expanded = false,
   names = [],
@@ -90,6 +107,19 @@ export function FormatBar({
   change: (s: string) => void;
 }) {
   const [menu, show] = useState(expanded ? "format" : "");
+  const [link, editLink] = useState<LinkDraft | null>(null);
+  const markup = link ? linkMarkup(link) : "";
+  const fits = link && (link.limit < 0 || link.original.length - (link.end - link.start) + markup.length <= link.limit);
+  function applyLink() {
+    const el = field.current;
+    if (!el || el.disabled || el.readOnly || !link || !markup || !fits || el.value !== link.original) return;
+    flushSync(() => {
+      change(el.value.slice(0, link.start) + markup + el.value.slice(link.end));
+      editLink(null);
+    });
+    el.focus();
+    el.setSelectionRange(link.start + markup.length, link.start + markup.length);
+  }
   function insert(value: string) {
     const node = field.current;
     if (!node || node.disabled) return;
@@ -136,7 +166,7 @@ export function FormatBar({
               ["Bold", Bold, "**", "**"],
               ["Italic", Italic, "_", "_"],
               ["Strikethrough", Strikethrough, "~~", "~~"],
-              ["Link", Link2, "[", "](https://)"],
+              ["Link", Link2, "", ""],
               ["Numbered list", ListOrdered, "1. ", ""],
               ["Bulleted list", List, "- ", ""],
               ["Quote", Quote, "> ", ""],
@@ -152,13 +182,67 @@ export function FormatBar({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 const el = field.current;
-                if (el) formatSelection(el, before, after, change);
+                if (!el || el.disabled || el.readOnly) return;
+                if (label === "Link") {
+                  const selected = el.value.slice(el.selectionStart, el.selectionEnd);
+                  editLink({
+                    start: el.selectionStart,
+                    end: el.selectionEnd,
+                    original: el.value,
+                    limit: el.maxLength,
+                    label: selected,
+                    url: /^https?:\/\//i.test(selected) ? selected : "",
+                  });
+                } else formatSelection(el, before, after, change);
               }}
             >
               <Icon size={16} />
             </button>
           ))}
         </div>
+      )}
+      {link && (
+        <Dialog
+          open
+          title="Insert link"
+          finalFocus={() => field.current ?? true}
+          onOpenChange={(open) => {
+            if (!open) editLink(null);
+          }}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              applyLink();
+            }}
+          >
+            <label className="grid gap-1">
+              URL
+              <Input
+                type="text"
+                inputMode="url"
+                placeholder="https://"
+                value={link.url}
+                onChange={(e) => editLink({ ...link, url: e.target.value })}
+              />
+            </label>
+            <label className="grid gap-1">
+              Display text
+              <Input value={link.label} onChange={(e) => editLink({ ...link, label: e.target.value })} />
+            </label>
+            {!fits && <p role="status">This link exceeds the draft’s character limit.</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" onClick={() => editLink(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!markup || !fits}>
+                Insert link
+              </Button>
+            </div>
+          </form>
+        </Dialog>
       )}
     </div>
   );

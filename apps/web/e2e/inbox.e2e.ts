@@ -162,6 +162,18 @@ for (const phone of [true, false])
           await checkToggle("Numbered list", "1. First\n2. Second");
           await checkToggle("Bulleted list", "- First\n- Second");
           await checkToggle("Quote", "> First\n> Second");
+          await box.fill("Read this");
+          await box.press("ControlOrMeta+a");
+          const linkButton = page.getByRole("button", { name: "Link", exact: true });
+          await linkButton.click();
+          const linkEditor = page.getByRole("dialog", { name: "Insert link" });
+          await expect(linkEditor.getByLabel("Display text")).toHaveValue("Read this");
+          await linkEditor.getByRole("button", { name: "Cancel" }).click();
+          await expect(box).toHaveValue("Read this");
+          await linkButton.click();
+          await linkEditor.getByLabel("URL", { exact: true }).fill("https://example.com/guide");
+          await linkEditor.getByLabel("URL", { exact: true }).press("Enter");
+          await expect(box).toHaveValue("[Read this](https://example.com/guide)");
           await box.fill("- First\n- Second\nKeep");
           await box.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(1, 17));
           await page.getByRole("button", { name: "Numbered list", exact: true }).click();
