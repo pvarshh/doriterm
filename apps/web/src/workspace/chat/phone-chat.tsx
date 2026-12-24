@@ -28,6 +28,7 @@ interface Props {
   readonly voice: Voice;
   readonly inset: number;
   readonly savedTarget?: Saved | undefined;
+  readonly onDraftOpen?: (() => void) | undefined;
   readonly searchText?: string;
   readonly closeSearch?: () => void;
   readonly title: string;
@@ -217,6 +218,15 @@ export default function PhoneChat(props: Props) {
   useLayoutEffect(() => (ready ? afterMessages(connection, id, cached.current) : undefined), [connection, id, ready]);
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    if (!props.onDraftOpen) return;
+    const composer = field.current;
+    if (composer && !composer.disabled) {
+      composer.focus({ preventScroll: true });
+      composer.setSelectionRange(composer.value.length, composer.value.length);
+    }
+    props.onDraftOpen();
+  }, [props.onDraftOpen]);
   const feed = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const follow = useRef(true);

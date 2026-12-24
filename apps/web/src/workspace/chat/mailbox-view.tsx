@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { writeMail, useMailbox, type MailItem } from "./mailbox.ts";
 
-export function MailboxView({ core, open }: { core: string; open: (item: MailItem) => boolean }) {
+export function MailboxView({ core, open }: { core: string; open: (item: MailItem, draft: boolean) => boolean }) {
   const [folder, select] = useState<"drafts" | "sent">("drafts");
   const [unavailable, warn] = useState("");
   const mailbox = useMailbox(core);
@@ -51,7 +51,7 @@ export function MailboxView({ core, open }: { core: string; open: (item: MailIte
               className="mailbox-row"
               type="button"
               onClick={() => {
-                if (!open(item)) warn("This conversation is no longer available.");
+                if (!open(item, folder === "drafts")) warn("This conversation is no longer available.");
               }}
             >
               <strong>

@@ -132,6 +132,7 @@ function ChatHome(props: Props) {
   const [cursor, move] = useState(0);
   const boardView = useBoardView();
   const [restoredTask, setRestoredTask] = useState<string>();
+  const [draftToFocus, focusDraft] = useState<string>();
   const [dmQuery, findDM] = useState("");
   const [savedTarget, revealSaved] = useState<Saved>();
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
@@ -326,6 +327,7 @@ function ChatHome(props: Props) {
     if (entry.channel) channelNavigation.current?.reopen(entry.channel, entry.agentsView);
   }
   function enter(t: Session) {
+    focusDraft(undefined);
     revealSaved(undefined);
     if (board || mailbox) navigate("Home");
     if (agentKind(t) === "codex") {
@@ -1076,7 +1078,7 @@ function ChatHome(props: Props) {
         {mailbox ? (
           <MailboxView
             core={props.connection.hello.core.id}
-            open={(item) => {
+            open={(item, draft) => {
               if (item.channel) {
                 if (!channelNavigation.current?.reopen(item.channel, item.agents)) return false;
                 navigate("Home");
@@ -1086,6 +1088,7 @@ function ChatHome(props: Props) {
               const chat = historyChats.get(item.id);
               if (!chat) return false;
               enter(chat.t);
+              if (draft) focusDraft(item.id);
               return true;
             }}
           />
@@ -1122,6 +1125,11 @@ function ChatHome(props: Props) {
           <OpenChat
             key={selected.t.address + ":" + selected.t.created_ms}
             {...selected}
+            onDraftOpen={
+              draftToFocus === selected.t.address + "#" + selected.t.created_ms
+                ? () => focusDraft(undefined)
+                : undefined
+            }
             savedTarget={
               savedTarget?.session === selected.t.address + "#" + selected.t.created_ms ? savedTarget : undefined
             }
@@ -1213,6 +1221,7 @@ function ChatHome(props: Props) {
 }
 
 function OpenChat({
+  onDraftOpen,
   savedTarget,
   favorite,
   toggleStar,
@@ -1224,6 +1233,7 @@ function OpenChat({
   back,
   terminal,
 }: {
+  onDraftOpen: (() => void) | undefined;
   savedTarget: Saved | undefined;
   favorite: boolean;
   toggleStar: () => void;
@@ -1405,6 +1415,7 @@ function OpenChat({
       )}
       <Suspense fallback={<div role="status" aria-label="Opening chat" className="chat-loading" />}>
         <Chat
+          onDraftOpen={onDraftOpen}
           connection={connection}
           terminal={t}
           voice={voice}
