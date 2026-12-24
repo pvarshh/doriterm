@@ -803,11 +803,11 @@ function ChatHome(props: Props) {
           {more && recentOpens(props.connection).length > 0 && (
             <details className="chat-timing">
               <summary>Chat open times</summary>
-              {recentOpens(props.connection).map(({ title, ms, cached }, i) => (
+              {recentOpens(props.connection).map(({ title, ms, commitMs, cached }, i) => (
                 <div key={i}>
                   <span>{title}</span>
                   <small>
-                    {cached ? "Cached" : "Fetched"} · {ms} ms
+                    {cached ? "Cached" : "Fetched"} · {ms} ms ({commitMs} ms to render, {ms - commitMs} ms to paint)
                   </small>
                 </div>
               ))}
