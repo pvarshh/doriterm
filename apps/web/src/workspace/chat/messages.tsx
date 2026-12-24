@@ -1,3 +1,4 @@
+import { messageTime, useMessageDisplay } from "./message-display.tsx";
 import { Dialog, DialogClose, PointMenu, MenuItem } from "@doriface/ui";
 import { SaveMessage, Unread } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
@@ -168,6 +169,7 @@ export const Bubble = memo(function Bubble({
   readonly readImage: ReadImage;
   readonly files?: readonly File[] | undefined;
 }) {
+  const display = useMessageDisplay();
   const unread = use(Unread);
   const boundary =
     session && unread?.cursors.some((c) => c.session === session && c.time === message.time && c.role === message.role);
@@ -182,10 +184,8 @@ export const Bubble = memo(function Bubble({
   const mine = message.role === "user";
   const stamp = Date.parse(message.time);
   const gap = previous?.role === "assistant" ? stamp - Date.parse(previous.time) : NaN;
-  const continued = chatApp && !mine && gap >= 0 && gap <= 5 * 60_000;
-  const clock = Number.isFinite(stamp)
-    ? new Date(stamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : "";
+  const continued = !display.compact && chatApp && !mine && gap >= 0 && gap <= 5 * 60_000;
+  const clock = messageTime(stamp, display.clock24);
   const handoff = mine && message.text.startsWith("[Team ") && teamText(message.text) !== message.text;
   let caption = teamText(message.text);
   // The terminal prefixes attached files with numbered placeholders. Keep

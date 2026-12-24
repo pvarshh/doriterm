@@ -1,3 +1,4 @@
+import { messageTime, useMessageDisplay } from "./message-display.tsx";
 import { messagePreview } from "./message-preview.ts";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { useMailbox, writeMail } from "./mailbox.ts";
@@ -97,6 +98,7 @@ export function Teams({
   connection: HcConnection;
   open: (session: Session) => void;
 }) {
+  const display = useMessageDisplay();
   const [key, select] = useState("");
   const [editing, edit] = useState(false);
   const [name, rename] = useState("");
@@ -1036,14 +1038,7 @@ export function Teams({
                               <strong>
                                 {line.from}
                                 {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
-                                {line.at && (
-                                  <time>
-                                    {new Date(line.at).toLocaleString(undefined, {
-                                      hour: "numeric",
-                                      minute: "2-digit",
-                                    })}
-                                  </time>
-                                )}
+                                {line.at && <time>{messageTime(line.at, display.clock24)}</time>}
                                 <SaveMessage
                                   message={{
                                     from: line.from,

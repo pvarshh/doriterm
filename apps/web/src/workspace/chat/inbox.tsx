@@ -1,3 +1,4 @@
+import { DisplaySettings, MessageDisplay, useDisplaySettings } from "./message-display.tsx";
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
 import { MailboxView } from "./mailbox-view.tsx";
@@ -119,6 +120,7 @@ function ChatHome(props: Props) {
   const previews = useDMPreviews(props.connection);
   const ask = useAskSession();
   const { sessions, narrow, active, open, children } = props;
+  const displaySettings = useDisplaySettings();
   const appearance = useWorkspaceAppearance();
   const { dark } = appearance;
   const [more, menu] = useState(false);
@@ -147,7 +149,7 @@ function ChatHome(props: Props) {
   const [restoredTask, setRestoredTask] = useState<string>();
   const [draftToFocus, focusDraft] = useState<string>();
   const [dmQuery, findDM] = useState("");
-  const [prefPane, setPrefPane] = useState<"VIP" | "Appearance" | null>(null);
+  const [prefPane, setPrefPane] = useState<"VIP" | "Appearance" | "Messages & media" | null>(null);
   const [vipSearch, setVipSearch] = useState("");
   const [dmScope, setDMScope] = useState("All conversations");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -727,894 +729,916 @@ function ChatHome(props: Props) {
     </div>
   );
   const workspace = (
-    <Later.Provider
-      value={{
-        items: saved,
-        toggle: (item) =>
-          save((list) => (list.some((x) => same(x, item)) ? list.filter((x) => !same(x, item)) : [item, ...list])),
-      }}
-    >
-      <div
-        className="inbox workspace-shell"
-        style={appearance.style}
-        data-tinted={appearance.color !== "#481449" || undefined}
-        data-scheme={dark ? "dark" : "light"}
-        data-folded={split && !narrow}
-        data-chat-history-keys={narrow ? undefined : true}
-        data-section={page}
-        data-small={narrow}
+    <MessageDisplay.Provider value={displaySettings.display}>
+      <Later.Provider
+        value={{
+          items: saved,
+          toggle: (item) =>
+            save((list) => (list.some((x) => same(x, item)) ? list.filter((x) => !same(x, item)) : [item, ...list])),
+        }}
       >
-        {!narrow && rail}
-        {!narrow && (
-          <div className="query-row">
-            <button
-              className="inbox-search desktop-search-trigger"
-              type="button"
-              aria-label="Jump to a conversation"
-              aria-keyshortcuts="Meta+K Control+K"
-              onClick={openJump}
-            >
-              <Search size={16} />
-              Search Nodus Factory
-            </button>
-          </div>
-        )}
-        {!narrow && (
-          <div className="workspace-history">
-            <button
-              onClick={() => setSidebarCollapsed(!split)}
-              type="button"
-              aria-label="Toggle sidebar"
-              aria-expanded={!split}
-              aria-controls="factory-chat-sidebar"
-              title={split ? "Show sidebar" : "Hide sidebar"}
-            >
-              <PanelLeft size={18} />
-            </button>
-            <button
-              type="button"
-              disabled={previousVisit < 0}
-              aria-label="Previous section"
-              aria-keyshortcuts="Meta+["
-              title="Back (⌘[)"
-              onClick={() => restoreVisit(previousVisit)}
-            >
-              <ArrowLeft size={19} />
-            </button>
-            <button
-              type="button"
-              disabled={nextVisit < 0}
-              aria-label="Next section"
-              aria-keyshortcuts="Meta+]"
-              title="Forward (⌘])"
-              onClick={() => restoreVisit(nextVisit)}
-            >
-              <ArrowRight size={19} />
-            </button>
-            <Menu
-              modal={false}
-              trigger={
-                <button type="button" aria-label="Show history" title="Show history">
-                  <Clock size={19} />
-                </button>
-              }
-            >
-              {recent
-                .map((entry, at) => (
-                  <MenuItem
-                    key={at}
-                    disabled={!available(entry)}
-                    aria-current={cursor === at ? "page" : undefined}
-                    onClick={() => restoreVisit(at)}
-                  >
-                    {(entry.session ? historyChats.get(entry.session)?.title : undefined) ??
-                      entry.title ??
-                      (entry.section === "Later" ? "Saved" : entry.section === "Board" ? "Task board" : entry.section)}
-                    {entry.channel && (entry.agentsView ? " · Agents" : " · Captain")}
-                  </MenuItem>
-                ))
-                .toReversed()}
-            </Menu>
-          </div>
-        )}
-        {jump !== null && (
-          <Dialog
-            open
-            title="Jump to a conversation"
-            className="profile-dialog tab-browser desktop-jump"
-            onOpenChange={(opened) => {
-              if (!opened) setJump(null);
-            }}
-          >
-            <label>
-              <Search size={17} />
-              <input
-                aria-label="Find a channel or DM"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded="true"
-                aria-controls="jump-results"
-                aria-activedescendant={highlighted >= 0 ? "jump-option-" + highlighted : undefined}
-                placeholder="Search conversations and channels"
-                value={jump}
-                onChange={(e) => {
-                  setJump(e.target.value);
-                  setJumpIndex(0);
-                }}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return;
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    goToDestination(highlighted);
-                    return;
-                  }
-                  if (!destinations.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-                  e.preventDefault();
-                  const next =
-                    (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
-                  setJumpIndex(next);
-                  jumpList.current?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
-                }}
-              />
-            </label>
-            <div
-              className="tab-results jump-results"
-              role="listbox"
-              aria-label="Conversations"
-              id="jump-results"
-              ref={jumpList}
-            >
-              {destinations.map((item, i) => (
-                <Fragment key={item.id}>
-                  {i === 0 && recentDestinations.length > 0 && (
-                    <div role="presentation" className="jump-group">
-                      Recent places
-                    </div>
-                  )}
-                  {i === recentDestinations.length && (
-                    <div role="presentation" className="jump-group">
-                      {jump?.trim() ? "Matching conversations" : "Conversations"}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    role="option"
-                    key={item.id}
-                    id={"jump-option-" + i}
-                    aria-selected={i === highlighted}
-                    tabIndex={-1}
-                    onClick={() => goToDestination(i)}
-                  >
-                    {item.name.startsWith("#") ? <Hash size={18} /> : <MessageCircle size={18} />}
-                    <span>{item.name}</span>
-                    {i === highlighted && <kbd aria-hidden>Enter</kbd>}
-                  </button>
-                </Fragment>
-              ))}
+        <div
+          className="inbox workspace-shell"
+          style={appearance.style}
+          data-tinted={appearance.color !== "#481449" || undefined}
+          data-compact={displaySettings.display.compact || undefined}
+          data-hide-activity={!displaySettings.display.activity || undefined}
+          data-scheme={dark ? "dark" : "light"}
+          data-folded={split && !narrow}
+          data-chat-history-keys={narrow ? undefined : true}
+          data-section={page}
+          data-small={narrow}
+        >
+          {!narrow && rail}
+          {!narrow && (
+            <div className="query-row">
+              <button
+                className="inbox-search desktop-search-trigger"
+                type="button"
+                aria-label="Jump to a conversation"
+                aria-keyshortcuts="Meta+K Control+K"
+                onClick={openJump}
+              >
+                <Search size={16} />
+                Search Nodus Factory
+              </button>
             </div>
-            {!destinations.length && <p role="status">No matching conversations</p>}
-            {jump.trim() && (
+          )}
+          {!narrow && (
+            <div className="workspace-history">
+              <button
+                onClick={() => setSidebarCollapsed(!split)}
+                type="button"
+                aria-label="Toggle sidebar"
+                aria-expanded={!split}
+                aria-controls="factory-chat-sidebar"
+                title={split ? "Show sidebar" : "Hide sidebar"}
+              >
+                <PanelLeft size={18} />
+              </button>
               <button
                 type="button"
-                className="jump-search-all"
-                onClick={() => {
-                  visit("Search");
-                  setFilter(jump.trim());
-                  setJump(null);
-                }}
+                disabled={previousVisit < 0}
+                aria-label="Previous section"
+                aria-keyshortcuts="Meta+["
+                title="Back (⌘[)"
+                onClick={() => restoreVisit(previousVisit)}
               >
-                <Search size={15} /> Search workspace for “{jump.trim()}”
+                <ArrowLeft size={19} />
               </button>
-            )}
-          </Dialog>
-        )}
-        <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
-          <button className="profile-close" aria-label="Close tabs list" type="button" onClick={() => showTabs(false)}>
-            <X size={18} />
-          </button>
-          <label>
-            <Search size={17} />
-            <input
-              type="search"
-              placeholder="Find a tab"
-              aria-label="Find a tab"
-              value={tabQuery}
-              onChange={(e) => searchTabs(e.target.value)}
-            />
-          </label>
-          <div className="tab-results">
-            {matches.map((t) => {
-              const chat = agents.find((c) => c.t.address === t.address);
-              return (
-                <button
-                  type="button"
-                  key={t.address}
-                  disabled={t.offline}
-                  onClick={() => {
-                    showTabs(false);
-                    enter(t);
-                    if (!chat) setTools(true);
-                  }}
-                >
-                  {chat ? <Avatar face={chat.face} size={24} /> : <SquareTerminal size={21} />}
-                  <span>{t.labels[TITLE_LABEL] || names.get(t.address) || subject(t)}</span>
-                  <small>{t.offline ? "Reconnecting" : chat ? activity(t) : "Terminal"}</small>
-                </button>
-              );
-            })}
-            {!matches.length && <p>{tabQuery ? "No matching tabs" : "No open tabs"}</p>}
-          </div>
-        </Dialog>
-        <Dialog title="More" className="profile-dialog workspace-more" open={more} onOpenChange={menu}>
-          <button
-            type="button"
-            onClick={() => {
-              toggleTheme();
-              menu(false);
-            }}
-          >
-            <SunMoon size={19} />
-            Use {dark ? "light" : "dark"} mode
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              menu(false);
-              visit("DMs");
-            }}
-          >
-            <MessagesSquare size={18} />
-            Direct messages
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              menu(false);
-              visit("Board");
-            }}
-          >
-            <Columns3 size={18} />
-            Task board
-          </button>
-          <button className="profile-close" aria-label="Close menu" type="button" onClick={() => menu(false)}>
-            <X size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              menu(false);
-              visit("Later");
-            }}
-          >
-            <Bookmark size={19} />
-            Saved
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              menu(false);
-              props.connect();
-            }}
-          >
-            <Smartphone size={19} />
-            Add device
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              menu(false);
-              setTools(true);
-            }}
-          >
-            <SquareTerminal size={19} />
-            Advanced workspace
-          </button>
-          {more && recentOpens(props.connection).length > 0 && (
-            <details className="chat-timing">
-              <summary>Chat open times</summary>
-              {recentOpens(props.connection).map(({ title, ms, commitMs, cached }, i) => (
-                <div key={i}>
-                  <span>{title}</span>
-                  <small>
-                    {cached ? "Cached" : "Fetched"} · {ms} ms ({commitMs} ms to render, {ms - commitMs} ms to paint)
-                  </small>
-                </div>
-              ))}
-            </details>
-          )}
-        </Dialog>
-        {(!narrow || (!board && !selected)) && (
-          <aside
-            id="factory-chat-sidebar"
-            aria-label="Chats"
-            inert={!narrow && split}
-            style={narrow ? undefined : { position: "relative", width: sidebarWidth, maxWidth: sidebarMax }}
-          >
-            {!narrow && !split && (
-              <SidebarEdge
-                width={sidebarWidth}
-                rail={false}
-                railWidth={0}
-                showWordmark={false}
-                collapsible={false}
-                onChange={({ sidebarWidth: nextWidth }) => {
-                  if (nextWidth !== undefined) (isDMList ? setDMWidth : resizeSidebar)(nextWidth);
-                }}
-              />
-            )}
-            <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
-              <h1 aria-label="Chats">
-                {page === "Home" || board || mailbox ? (
-                  narrow ? (
-                    <>
-                      <span className="workspace-logo">
-                        <img alt="" src="/icon.svg" />
-                      </span>
-                      Nodus Factory
-                    </>
-                  ) : (
-                    <Menu
-                      modal={false}
-                      trigger={
-                        <button className="workspace-name" type="button" aria-label="Nodus Factory workspace menu">
-                          Nodus Factory <ChevronDown size={14} />
-                        </button>
-                      }
-                    >
-                      {workspaceActions}
-                    </Menu>
-                  )
-                ) : page === "DMs" ? (
-                  narrow ? (
-                    "Direct messages"
-                  ) : (
-                    <Menu
-                      className="dm-header-menu"
-                      modal={false}
-                      trigger={
-                        <button className="workspace-name" type="button">
-                          Direct messages <ChevronDown size={14} />
-                        </button>
-                      }
-                    >
-                      <MenuItem
-                        onClick={() => {
-                          setVipSearch("");
-                          setPrefPane("VIP");
-                        }}
-                      >
-                        Manage VIP
-                      </MenuItem>
-                      <MenuSubmenu label="Filter conversations">
-                        <MenuRadioGroup label="Show" value={dmScope} onValueChange={setDMScope}>
-                          <MenuRadioItem value="All conversations">All conversations</MenuRadioItem>
-                          <MenuRadioItem value="VIP">VIP only</MenuRadioItem>
-                        </MenuRadioGroup>
-                      </MenuSubmenu>
-                    </Menu>
-                  )
-                ) : page === "Later" ? (
-                  "Saved"
-                ) : (
-                  page
-                )}
-              </h1>
-              {page === "DMs" && !narrow && (
-                <button
-                  type="button"
-                  className="dm-unreads-switch"
-                  aria-pressed={unreadOnly}
-                  aria-label={`Filter by unread messages; ${unreadCount} unread`}
-                  onClick={() => setUnreadOnly(!unreadOnly)}
-                >
-                  Unreads <span aria-hidden />
-                </button>
-              )}
-              <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
-                {narrow ? <Plus size={22} /> : <SquarePen size={19} />}
+              <button
+                type="button"
+                disabled={nextVisit < 0}
+                aria-label="Next section"
+                aria-keyshortcuts="Meta+]"
+                title="Forward (⌘])"
+                onClick={() => restoreVisit(nextVisit)}
+              >
+                <ArrowRight size={19} />
               </button>
+              <Menu
+                modal={false}
+                trigger={
+                  <button type="button" aria-label="Show history" title="Show history">
+                    <Clock size={19} />
+                  </button>
+                }
+              >
+                {recent
+                  .map((entry, at) => (
+                    <MenuItem
+                      key={at}
+                      disabled={!available(entry)}
+                      aria-current={cursor === at ? "page" : undefined}
+                      onClick={() => restoreVisit(at)}
+                    >
+                      {(entry.session ? historyChats.get(entry.session)?.title : undefined) ??
+                        entry.title ??
+                        (entry.section === "Later"
+                          ? "Saved"
+                          : entry.section === "Board"
+                            ? "Task board"
+                            : entry.section)}
+                      {entry.channel && (entry.agentsView ? " · Agents" : " · Captain")}
+                    </MenuItem>
+                  ))
+                  .toReversed()}
+              </Menu>
             </div>
-            <ConnectionLine />
-            {page === "DMs" && (
-              <label className="dm-find">
-                <Search size={15} />
-                <input value={dmQuery} onChange={(e) => findDM(e.target.value)} placeholder="Find a DM…" />
-              </label>
-            )}
-            {narrow && searchField}
-            {!narrow && (page === "Home" || board || mailbox) && (
-              <label className="sidebar-find">
-                <SearchCode size={17} />
+          )}
+          {jump !== null && (
+            <Dialog
+              open
+              title="Jump to a conversation"
+              className="profile-dialog tab-browser desktop-jump"
+              onOpenChange={(opened) => {
+                if (!opened) setJump(null);
+              }}
+            >
+              <label>
+                <Search size={17} />
                 <input
-                  aria-label="Find a conversation"
-                  placeholder="Find a conversation…"
-                  value={filter}
+                  aria-label="Find a channel or DM"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="true"
+                  aria-controls="jump-results"
+                  aria-activedescendant={highlighted >= 0 ? "jump-option-" + highlighted : undefined}
+                  placeholder="Search conversations and channels"
+                  value={jump}
                   onChange={(e) => {
-                    setFilter(e.target.value);
-                    collapse(false);
+                    setJump(e.target.value);
+                    setJumpIndex(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      goToDestination(highlighted);
+                      return;
+                    }
+                    if (!destinations.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+                    e.preventDefault();
+                    const next =
+                      (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
+                    setJumpIndex(next);
+                    jumpList.current?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
                   }}
                 />
               </label>
-            )}
-            {(page === "Home" || board || mailbox) && (
-              <div className="jump-list">
-                {!narrow && (
-                  <button
-                    type="button"
-                    aria-current={mailbox ? "page" : undefined}
-                    onClick={() => visit("Drafts & sent")}
-                  >
-                    <SquarePen size={18} />
-                    <span>Drafts &amp; sent</span>
-                  </button>
-                )}
-                {narrow ? (
-                  <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
-                    <Columns3 size={18} />
-                    <span>Task board</span>
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => visit("Later")}>
-                    <Bookmark size={18} />
-                    <span>Saved</span>
-                  </button>
-                )}
+              <div
+                className="tab-results jump-results"
+                role="listbox"
+                aria-label="Conversations"
+                id="jump-results"
+                ref={jumpList}
+              >
+                {destinations.map((item, i) => (
+                  <Fragment key={item.id}>
+                    {i === 0 && recentDestinations.length > 0 && (
+                      <div role="presentation" className="jump-group">
+                        Recent places
+                      </div>
+                    )}
+                    {i === recentDestinations.length && (
+                      <div role="presentation" className="jump-group">
+                        {jump?.trim() ? "Matching conversations" : "Conversations"}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      role="option"
+                      key={item.id}
+                      id={"jump-option-" + i}
+                      aria-selected={i === highlighted}
+                      tabIndex={-1}
+                      onClick={() => goToDestination(i)}
+                    >
+                      {item.name.startsWith("#") ? <Hash size={18} /> : <MessageCircle size={18} />}
+                      <span>{item.name}</span>
+                      {i === highlighted && <kbd aria-hidden>Enter</kbd>}
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
+              {!destinations.length && <p role="status">No matching conversations</p>}
+              {jump.trim() && (
                 <button
                   type="button"
-                  aria-label="All tabs"
+                  className="jump-search-all"
                   onClick={() => {
-                    searchTabs("");
-                    showTabs(true);
+                    visit("Search");
+                    setFilter(jump.trim());
+                    setJump(null);
                   }}
                 >
-                  <PanelsTopLeft size={18} />
-                  <span>
-                    All tabs<small>{tabs.length} open</small>
-                  </span>
+                  <Search size={15} /> Search workspace for “{jump.trim()}”
                 </button>
-              </div>
-            )}
-            {vipUnread.length > 0 && (
-              <section className="starred-section" aria-label="VIP unreads">
-                <span className="starred-heading">VIP unreads</span>
-                {vipUnread.map(renderChat)}
-              </section>
-            )}
-            {groupStars && (
-              <section
-                className="starred-section"
-                aria-label="Starred conversations"
-                onDragOver={(event) => {
-                  if (event.dataTransfer.types.includes("application/x-factory-conversation")) event.preventDefault();
-                }}
-                onDrop={(event) => {
-                  const address = event.dataTransfer.getData("application/x-factory-conversation");
-                  if (!chats.some(({ t }) => t.address === address)) return;
-                  event.preventDefault();
-                  star((list) => (list.includes(address) ? list : [...list, address]));
-                  expandStars(true);
-                }}
-              >
-                {pinned.length ? (
-                  <>
-                    <button
-                      className="starred-heading"
-                      type="button"
-                      aria-expanded={starsExpanded}
-                      onClick={() => expandStars(!starsExpanded)}
-                    >
-                      <Star size={15} /> Starred
-                    </button>
-                    {starsExpanded && pinned.map(renderChat)}
-                  </>
-                ) : (
-                  <span className="starred-heading" title="Drag a conversation here to star it">
-                    <Star size={15} /> Starred
-                  </span>
-                )}
-              </section>
-            )}
-            <div className="inbox-count">
-              <Teams
-                target={narrow ? null : target}
-                filter={filter}
-                navigation={channelNavigation}
-                visible={teamsVisible}
-                show={showTeams}
-                onVisit={(channel, title, agentsView) => {
-                  if (board || mailbox) navigate("Home");
-                  rememberVisit({
-                    section: board || mailbox ? "Home" : page,
-                    channel,
-                    agentsView,
-                    title: "#" + title,
-                  });
-                }}
-                agents={agents.map((c) => ({
-                  t: c.t,
-                  title: c.title,
-                  face: c.face,
-                  status: activity(c.t),
-                }))}
-                connection={props.connection}
-                open={enter}
-              />
-              <button
-                className="dm-title"
-                type="button"
-                aria-expanded={!collapsed}
-                onClick={() => collapse(!collapsed)}
-              >
-                <ChevronDown size={15} />
-                {page === "Activity" ? "Recent activity" : page === "DMs" ? "Conversations" : "Direct messages"}{" "}
-              </button>
-            </div>
-            {page === "Later" && (
-              <div className="later-list" ref={savedList}>
-                {removedBookmark && !saved.some((item) => same(item, removedBookmark.item)) && (
-                  <div className="draft-notice" role="status">
-                    Removed from Saved
-                    <button
-                      type="button"
-                      ref={undoBookmark}
-                      onClick={() => {
-                        const { item, index } = removedBookmark;
-                        save((list) => [...list.slice(0, index), item, ...list.slice(index)]);
-                        setRemovedBookmark(undefined);
-                        requestAnimationFrame(() =>
-                          savedList.current
-                            ?.querySelector<HTMLElement>(`section[data-saved-index="${index}"] button`)
-                            ?.focus(),
-                        );
-                      }}
-                    >
-                      Undo
-                    </button>
-                  </div>
-                )}
-                {saved.length === 0 ? (
-                  <p>Messages you save appear here.</p>
-                ) : (
-                  saved.map((item, i) => (
-                    <section key={i} data-saved-index={i}>
-                      <strong>{item.from}</strong>
-                      {item.session && historyChats.get(item.session) && (
-                        <small className="saved-source">{historyChats.get(item.session)?.title}</small>
-                      )}
-                      <button
-                        type="button"
-                        aria-label="Remove from Saved"
-                        onClick={() => {
-                          setRemovedBookmark({ item, index: i });
-                          save((list) => list.filter((x) => x !== item));
-                          requestAnimationFrame(() => undoBookmark.current?.focus());
-                        }}
-                      >
-                        <X size={15} />
-                      </button>
-                      <p className="saved-excerpt">
-                        {item.body.replace(/\[([^\]\n]+)\]\((?:[^()\n]|\([^()\n]*\))*\)/g, "$1")}
-                      </p>
-                      {item.session && historyChats.has(item.session) && (
-                        <button
-                          type="button"
-                          className="saved-jump"
-                          onClick={() => {
-                            const chat = item.session && historyChats.get(item.session);
-                            if (!chat) return;
-                            enter(chat.t);
-                            revealSaved({ ...item });
-                          }}
-                        >
-                          Show in conversation
-                        </button>
-                      )}
-                      {item.channel && channelNavigation.current?.channels().some((c) => c.id === item.channel) && (
-                        <button
-                          type="button"
-                          className="saved-jump"
-                          onClick={() => {
-                            if (!item.channel || !channelNavigation.current?.reopen(item.channel, item.agents, item))
-                              return;
-                            navigate("Home");
-                            rememberVisit({
-                              section: "Home",
-                              channel: item.channel,
-                              agentsView: !!item.agents,
-                              title: item.from,
-                            });
-                          }}
-                        >
-                          Show in channel
-                        </button>
-                      )}
-                    </section>
-                  ))
-                )}
-              </div>
-            )}
-            <nav aria-label="Conversations" hidden={collapsed || page === "Later"}>
-              {mainChats.map(renderChat)}
-              {shown.length === 0 && (
-                <p>
-                  {page === "Activity"
-                    ? "You’re all caught up"
-                    : filter || dmQuery || (page === "DMs" && !narrow && dmScope === "VIP")
-                      ? "No matching chats"
-                      : page === "DMs" && unreadOnly && props.loaded
-                        ? "No unread direct messages"
-                        : props.loaded
-                          ? "Start your first conversation"
-                          : "Opening chats…"}
-                </p>
               )}
-            </nav>
-            {narrow && rail}
-          </aside>
-        )}
-        {!narrow && <div className="channel-slot" ref={setTarget} />}
-        {mailbox ? (
-          <MailboxView
-            core={props.connection.hello.core.id}
-            open={(item, draft) => {
-              if (item.channel) {
-                if (
-                  !channelNavigation.current?.reopen(
-                    item.channel,
-                    item.agents,
-                    draft
-                      ? "draft"
-                      : {
-                          from: "You",
-                          body: item.text.trim(),
-                          channel: item.channel,
-                          agents: item.agents,
-                          time: String(item.messageTime ?? ""),
-                          ...(item.messageTime === undefined ? { receiptTime: item.time } : {}),
-                        },
-                  )
-                )
-                  return false;
-                navigate("Home");
-                rememberVisit({
-                  section: "Home",
-                  channel: item.channel,
-                  agentsView: !!item.agents,
-                  title: item.title,
-                });
-                return true;
-              }
-              const chat = historyChats.get(item.id);
-              if (!chat) return false;
-              enter(chat.t);
-              if (draft) focusDraft(item.id);
-              return true;
-            }}
-          />
-        ) : board ? (
-          <TaskBoard
-            view={boardView}
-            restoredTask={restoredTask}
-            openHandoffs={(key, taskId) => {
-              const channel = channelNavigation.current?.channels().find((item) => item.id === key);
-              if (!channel || !channelNavigation.current?.reopen(key, true)) return false;
-              navigate("Home");
-              rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title }, taskId);
-              return true;
-            }}
-            agents={agents.map((c) => ({
-              t: c.t,
-              title: c.title,
-              face: c.face,
-              task: c.t.title?.startsWith("[Team ")
-                ? "Team conversation"
-                : c.t.title
-                    ?.split(" | ")[0]
-                    ?.replace(/^[⠀-⣿]+\s*/u, "")
-                    .trim() || subject(c.t),
-              status: activity(c.t),
-            }))}
-            connection={props.connection}
-            back={narrow ? () => visit("Home") : undefined}
-            open={(session) => {
-              enter(session);
-            }}
-          />
-        ) : setup ? null : selected ? (
-          <OpenChat
-            key={selected.t.address + ":" + selected.t.created_ms}
-            {...selected}
-            onDraftOpen={
-              draftToFocus === selected.t.address + "#" + selected.t.created_ms
-                ? () => focusDraft(undefined)
-                : undefined
-            }
-            savedTarget={
-              savedTarget?.session === selected.t.address + "#" + selected.t.created_ms ? savedTarget : undefined
-            }
-            favorite={starred.includes(selected.t.address)}
-            toggleStar={() =>
-              star((list) =>
-                list.includes(selected.t.address)
-                  ? list.filter((a) => a !== selected.t.address)
-                  : [...list, selected.t.address],
-              )
-            }
-            connection={props.connection}
-            back={narrow ? props.back : undefined}
-            select={(face) => change((old) => ({ ...old, [selected.t.address]: face }))}
-            terminal={() => {
-              open(selected.t.address);
-              setTools(true);
-            }}
-          />
-        ) : (
-          !narrow && (
-            <div className="inbox-empty">
-              <MessageCircle size={34} />
-              <h2>{props.loaded ? "What are you working on?" : "Opening chats…"}</h2>
-              <button type="button" disabled={props.disabled} onClick={() => setNewChat(true)}>
-                New chat
-              </button>
+            </Dialog>
+          )}
+          <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
+            <button
+              className="profile-close"
+              aria-label="Close tabs list"
+              type="button"
+              onClick={() => showTabs(false)}
+            >
+              <X size={18} />
+            </button>
+            <label>
+              <Search size={17} />
+              <input
+                type="search"
+                placeholder="Find a tab"
+                aria-label="Find a tab"
+                value={tabQuery}
+                onChange={(e) => searchTabs(e.target.value)}
+              />
+            </label>
+            <div className="tab-results">
+              {matches.map((t) => {
+                const chat = agents.find((c) => c.t.address === t.address);
+                return (
+                  <button
+                    type="button"
+                    key={t.address}
+                    disabled={t.offline}
+                    onClick={() => {
+                      showTabs(false);
+                      enter(t);
+                      if (!chat) setTools(true);
+                    }}
+                  >
+                    {chat ? <Avatar face={chat.face} size={24} /> : <SquareTerminal size={21} />}
+                    <span>{t.labels[TITLE_LABEL] || names.get(t.address) || subject(t)}</span>
+                    <small>{t.offline ? "Reconnecting" : chat ? activity(t) : "Terminal"}</small>
+                  </button>
+                );
+              })}
+              {!matches.length && <p>{tabQuery ? "No matching tabs" : "No open tabs"}</p>}
             </div>
-          )
-        )}
-        <Dialog
-          title="Preferences"
-          open={prefPane !== null}
-          onOpenChange={(visible) => {
-            if (!visible) setPrefPane(null);
-          }}
-          className="factory-prefs"
-        >
-          <button className="prefs-close" aria-label="Close preferences" onClick={() => setPrefPane(null)}>
-            <X size={18} />
-          </button>
-          <div className="prefs-layout">
-            <nav aria-label="Preferences">
-              {(["VIP", "Appearance"] as const).map((pane) => (
-                <button
-                  key={pane}
-                  aria-current={prefPane === pane ? "page" : undefined}
-                  onClick={() => setPrefPane(pane)}
-                >
-                  {pane === "VIP" ? <Star size={15} /> : <SunMoon size={15} />} {pane}
+          </Dialog>
+          <Dialog title="More" className="profile-dialog workspace-more" open={more} onOpenChange={menu}>
+            <button
+              type="button"
+              onClick={() => {
+                toggleTheme();
+                menu(false);
+              }}
+            >
+              <SunMoon size={19} />
+              Use {dark ? "light" : "dark"} mode
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                menu(false);
+                visit("DMs");
+              }}
+            >
+              <MessagesSquare size={18} />
+              Direct messages
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                menu(false);
+                visit("Board");
+              }}
+            >
+              <Columns3 size={18} />
+              Task board
+            </button>
+            <button className="profile-close" aria-label="Close menu" type="button" onClick={() => menu(false)}>
+              <X size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                menu(false);
+                visit("Later");
+              }}
+            >
+              <Bookmark size={19} />
+              Saved
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                menu(false);
+                props.connect();
+              }}
+            >
+              <Smartphone size={19} />
+              Add device
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                menu(false);
+                setTools(true);
+              }}
+            >
+              <SquareTerminal size={19} />
+              Advanced workspace
+            </button>
+            {more && recentOpens(props.connection).length > 0 && (
+              <details className="chat-timing">
+                <summary>Chat open times</summary>
+                {recentOpens(props.connection).map(({ title, ms, commitMs, cached }, i) => (
+                  <div key={i}>
+                    <span>{title}</span>
+                    <small>
+                      {cached ? "Cached" : "Fetched"} · {ms} ms ({commitMs} ms to render, {ms - commitMs} ms to paint)
+                    </small>
+                  </div>
+                ))}
+              </details>
+            )}
+          </Dialog>
+          {(!narrow || (!board && !selected)) && (
+            <aside
+              id="factory-chat-sidebar"
+              aria-label="Chats"
+              inert={!narrow && split}
+              style={narrow ? undefined : { position: "relative", width: sidebarWidth, maxWidth: sidebarMax }}
+            >
+              {!narrow && !split && (
+                <SidebarEdge
+                  width={sidebarWidth}
+                  rail={false}
+                  railWidth={0}
+                  showWordmark={false}
+                  collapsible={false}
+                  onChange={({ sidebarWidth: nextWidth }) => {
+                    if (nextWidth !== undefined) (isDMList ? setDMWidth : resizeSidebar)(nextWidth);
+                  }}
+                />
+              )}
+              <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
+                <h1 aria-label="Chats">
+                  {page === "Home" || board || mailbox ? (
+                    narrow ? (
+                      <>
+                        <span className="workspace-logo">
+                          <img alt="" src="/icon.svg" />
+                        </span>
+                        Nodus Factory
+                      </>
+                    ) : (
+                      <Menu
+                        modal={false}
+                        trigger={
+                          <button className="workspace-name" type="button" aria-label="Nodus Factory workspace menu">
+                            Nodus Factory <ChevronDown size={14} />
+                          </button>
+                        }
+                      >
+                        {workspaceActions}
+                      </Menu>
+                    )
+                  ) : page === "DMs" ? (
+                    narrow ? (
+                      "Direct messages"
+                    ) : (
+                      <Menu
+                        className="dm-header-menu"
+                        modal={false}
+                        trigger={
+                          <button className="workspace-name" type="button">
+                            Direct messages <ChevronDown size={14} />
+                          </button>
+                        }
+                      >
+                        <MenuItem
+                          onClick={() => {
+                            setVipSearch("");
+                            setPrefPane("VIP");
+                          }}
+                        >
+                          Manage VIP
+                        </MenuItem>
+                        <MenuSubmenu label="Filter conversations">
+                          <MenuRadioGroup label="Show" value={dmScope} onValueChange={setDMScope}>
+                            <MenuRadioItem value="All conversations">All conversations</MenuRadioItem>
+                            <MenuRadioItem value="VIP">VIP only</MenuRadioItem>
+                          </MenuRadioGroup>
+                        </MenuSubmenu>
+                      </Menu>
+                    )
+                  ) : page === "Later" ? (
+                    "Saved"
+                  ) : (
+                    page
+                  )}
+                </h1>
+                {page === "DMs" && !narrow && (
+                  <button
+                    type="button"
+                    className="dm-unreads-switch"
+                    aria-pressed={unreadOnly}
+                    aria-label={`Filter by unread messages; ${unreadCount} unread`}
+                    onClick={() => setUnreadOnly(!unreadOnly)}
+                  >
+                    Unreads <span aria-hidden />
+                  </button>
+                )}
+                <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
+                  {narrow ? <Plus size={22} /> : <SquarePen size={19} />}
                 </button>
-              ))}
-            </nav>
-            {prefPane === "Appearance" ? (
-              <WorkspaceAppearance appearance={appearance} />
-            ) : (
-              <section>
-                <h3>VIP notifications</h3>
-                <label>
+              </div>
+              <ConnectionLine />
+              {page === "DMs" && (
+                <label className="dm-find">
+                  <Search size={15} />
+                  <input value={dmQuery} onChange={(e) => findDM(e.target.value)} placeholder="Find a DM…" />
+                </label>
+              )}
+              {narrow && searchField}
+              {!narrow && (page === "Home" || board || mailbox) && (
+                <label className="sidebar-find">
+                  <SearchCode size={17} />
                   <input
-                    type="checkbox"
-                    checked={bookmarks.vipUnreads}
-                    onChange={(event) => {
-                      const value = event.target.checked;
-                      setBookmarks((old) => ({ ...old, vipUnreads: value }));
+                    aria-label="Find a conversation"
+                    placeholder="Find a conversation…"
+                    value={filter}
+                    onChange={(e) => {
+                      setFilter(e.target.value);
+                      collapse(false);
                     }}
                   />
-                  Create VIP unreads section
                 </label>
-                <p>Show unread VIP conversations at the top of Home.</p>
-                <hr />
-                <h3>VIP list</h3>
-                <p>Choose which agents appear first in Home, DMs and Activity.</p>
-                <label className="prefs-find">
-                  <Search size={16} />
-                  <input
-                    value={vipSearch}
-                    onChange={(event) => setVipSearch(event.target.value)}
-                    placeholder="Search to add agents"
-                  />
-                </label>
-                {[true, false].map((included) => {
-                  const matchingAgents = chats.filter(
-                    ({ t, title, face }) =>
-                      isVIP(t) === included &&
-                      (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
-                  );
-                  return (
-                    matchingAgents.length > 0 && (
-                      <div key={String(included)}>
-                        <h4>{included ? "VIPs" : "Recommended"}</h4>
-                        {matchingAgents.map(({ t, title, face }) => (
-                          <div key={t.address} className="prefs-agent">
-                            <Avatar face={face} size={32} />
-                            <strong>{title}</strong>
-                            <small>{face.name}</small>
-                            <button
-                              aria-label={(included ? "Remove " : "Add ") + title}
-                              onClick={() => {
-                                const id = vipId(t);
-                                setBookmarks((old) => ({
-                                  ...old,
-                                  vip: old.vip.includes(id)
-                                    ? old.vip.filter((value) => value !== id)
-                                    : [...old.vip, id],
-                                }));
-                              }}
-                            >
-                              {included ? "Remove" : "Add"}
-                            </button>
-                          </div>
-                        ))}
-                      </div>
+              )}
+              {(page === "Home" || board || mailbox) && (
+                <div className="jump-list">
+                  {!narrow && (
+                    <button
+                      type="button"
+                      aria-current={mailbox ? "page" : undefined}
+                      onClick={() => visit("Drafts & sent")}
+                    >
+                      <SquarePen size={18} />
+                      <span>Drafts &amp; sent</span>
+                    </button>
+                  )}
+                  {narrow ? (
+                    <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
+                      <Columns3 size={18} />
+                      <span>Task board</span>
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => visit("Later")}>
+                      <Bookmark size={18} />
+                      <span>Saved</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="All tabs"
+                    onClick={() => {
+                      searchTabs("");
+                      showTabs(true);
+                    }}
+                  >
+                    <PanelsTopLeft size={18} />
+                    <span>
+                      All tabs<small>{tabs.length} open</small>
+                    </span>
+                  </button>
+                </div>
+              )}
+              {vipUnread.length > 0 && (
+                <section className="starred-section" aria-label="VIP unreads">
+                  <span className="starred-heading">VIP unreads</span>
+                  {vipUnread.map(renderChat)}
+                </section>
+              )}
+              {groupStars && (
+                <section
+                  className="starred-section"
+                  aria-label="Starred conversations"
+                  onDragOver={(event) => {
+                    if (event.dataTransfer.types.includes("application/x-factory-conversation")) event.preventDefault();
+                  }}
+                  onDrop={(event) => {
+                    const address = event.dataTransfer.getData("application/x-factory-conversation");
+                    if (!chats.some(({ t }) => t.address === address)) return;
+                    event.preventDefault();
+                    star((list) => (list.includes(address) ? list : [...list, address]));
+                    expandStars(true);
+                  }}
+                >
+                  {pinned.length ? (
+                    <>
+                      <button
+                        className="starred-heading"
+                        type="button"
+                        aria-expanded={starsExpanded}
+                        onClick={() => expandStars(!starsExpanded)}
+                      >
+                        <Star size={15} /> Starred
+                      </button>
+                      {starsExpanded && pinned.map(renderChat)}
+                    </>
+                  ) : (
+                    <span className="starred-heading" title="Drag a conversation here to star it">
+                      <Star size={15} /> Starred
+                    </span>
+                  )}
+                </section>
+              )}
+              <div className="inbox-count">
+                <Teams
+                  target={narrow ? null : target}
+                  filter={filter}
+                  navigation={channelNavigation}
+                  visible={teamsVisible}
+                  show={showTeams}
+                  onVisit={(channel, title, agentsView) => {
+                    if (board || mailbox) navigate("Home");
+                    rememberVisit({
+                      section: board || mailbox ? "Home" : page,
+                      channel,
+                      agentsView,
+                      title: "#" + title,
+                    });
+                  }}
+                  agents={agents.map((c) => ({
+                    t: c.t,
+                    title: c.title,
+                    face: c.face,
+                    status: activity(c.t),
+                  }))}
+                  connection={props.connection}
+                  open={enter}
+                />
+                <button
+                  className="dm-title"
+                  type="button"
+                  aria-expanded={!collapsed}
+                  onClick={() => collapse(!collapsed)}
+                >
+                  <ChevronDown size={15} />
+                  {page === "Activity" ? "Recent activity" : page === "DMs" ? "Conversations" : "Direct messages"}{" "}
+                </button>
+              </div>
+              {page === "Later" && (
+                <div className="later-list" ref={savedList}>
+                  {removedBookmark && !saved.some((item) => same(item, removedBookmark.item)) && (
+                    <div className="draft-notice" role="status">
+                      Removed from Saved
+                      <button
+                        type="button"
+                        ref={undoBookmark}
+                        onClick={() => {
+                          const { item, index } = removedBookmark;
+                          save((list) => [...list.slice(0, index), item, ...list.slice(index)]);
+                          setRemovedBookmark(undefined);
+                          requestAnimationFrame(() =>
+                            savedList.current
+                              ?.querySelector<HTMLElement>(`section[data-saved-index="${index}"] button`)
+                              ?.focus(),
+                          );
+                        }}
+                      >
+                        Undo
+                      </button>
+                    </div>
+                  )}
+                  {saved.length === 0 ? (
+                    <p>Messages you save appear here.</p>
+                  ) : (
+                    saved.map((item, i) => (
+                      <section key={i} data-saved-index={i}>
+                        <strong>{item.from}</strong>
+                        {item.session && historyChats.get(item.session) && (
+                          <small className="saved-source">{historyChats.get(item.session)?.title}</small>
+                        )}
+                        <button
+                          type="button"
+                          aria-label="Remove from Saved"
+                          onClick={() => {
+                            setRemovedBookmark({ item, index: i });
+                            save((list) => list.filter((x) => x !== item));
+                            requestAnimationFrame(() => undoBookmark.current?.focus());
+                          }}
+                        >
+                          <X size={15} />
+                        </button>
+                        <p className="saved-excerpt">
+                          {item.body.replace(/\[([^\]\n]+)\]\((?:[^()\n]|\([^()\n]*\))*\)/g, "$1")}
+                        </p>
+                        {item.session && historyChats.has(item.session) && (
+                          <button
+                            type="button"
+                            className="saved-jump"
+                            onClick={() => {
+                              const chat = item.session && historyChats.get(item.session);
+                              if (!chat) return;
+                              enter(chat.t);
+                              revealSaved({ ...item });
+                            }}
+                          >
+                            Show in conversation
+                          </button>
+                        )}
+                        {item.channel && channelNavigation.current?.channels().some((c) => c.id === item.channel) && (
+                          <button
+                            type="button"
+                            className="saved-jump"
+                            onClick={() => {
+                              if (!item.channel || !channelNavigation.current?.reopen(item.channel, item.agents, item))
+                                return;
+                              navigate("Home");
+                              rememberVisit({
+                                section: "Home",
+                                channel: item.channel,
+                                agentsView: !!item.agents,
+                                title: item.from,
+                              });
+                            }}
+                          >
+                            Show in channel
+                          </button>
+                        )}
+                      </section>
+                    ))
+                  )}
+                </div>
+              )}
+              <nav aria-label="Conversations" hidden={collapsed || page === "Later"}>
+                {mainChats.map(renderChat)}
+                {shown.length === 0 && (
+                  <p>
+                    {page === "Activity"
+                      ? "You’re all caught up"
+                      : filter || dmQuery || (page === "DMs" && !narrow && dmScope === "VIP")
+                        ? "No matching chats"
+                        : page === "DMs" && unreadOnly && props.loaded
+                          ? "No unread direct messages"
+                          : props.loaded
+                            ? "Start your first conversation"
+                            : "Opening chats…"}
+                  </p>
+                )}
+              </nav>
+              {narrow && rail}
+            </aside>
+          )}
+          {!narrow && <div className="channel-slot" ref={setTarget} />}
+          {mailbox ? (
+            <MailboxView
+              core={props.connection.hello.core.id}
+              open={(item, draft) => {
+                if (item.channel) {
+                  if (
+                    !channelNavigation.current?.reopen(
+                      item.channel,
+                      item.agents,
+                      draft
+                        ? "draft"
+                        : {
+                            from: "You",
+                            body: item.text.trim(),
+                            channel: item.channel,
+                            agents: item.agents,
+                            time: String(item.messageTime ?? ""),
+                            ...(item.messageTime === undefined ? { receiptTime: item.time } : {}),
+                          },
                     )
-                  );
-                })}
-                {!chats.some(({ title, face }) =>
-                  (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
-                ) && <p>No matching agents</p>}
-              </section>
+                  )
+                    return false;
+                  navigate("Home");
+                  rememberVisit({
+                    section: "Home",
+                    channel: item.channel,
+                    agentsView: !!item.agents,
+                    title: item.title,
+                  });
+                  return true;
+                }
+                const chat = historyChats.get(item.id);
+                if (!chat) return false;
+                enter(chat.t);
+                if (draft) focusDraft(item.id);
+                return true;
+              }}
+            />
+          ) : board ? (
+            <TaskBoard
+              view={boardView}
+              restoredTask={restoredTask}
+              openHandoffs={(key, taskId) => {
+                const channel = channelNavigation.current?.channels().find((item) => item.id === key);
+                if (!channel || !channelNavigation.current?.reopen(key, true)) return false;
+                navigate("Home");
+                rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title }, taskId);
+                return true;
+              }}
+              agents={agents.map((c) => ({
+                t: c.t,
+                title: c.title,
+                face: c.face,
+                task: c.t.title?.startsWith("[Team ")
+                  ? "Team conversation"
+                  : c.t.title
+                      ?.split(" | ")[0]
+                      ?.replace(/^[⠀-⣿]+\s*/u, "")
+                      .trim() || subject(c.t),
+                status: activity(c.t),
+              }))}
+              connection={props.connection}
+              back={narrow ? () => visit("Home") : undefined}
+              open={(session) => {
+                enter(session);
+              }}
+            />
+          ) : setup ? null : selected ? (
+            <OpenChat
+              key={selected.t.address + ":" + selected.t.created_ms}
+              {...selected}
+              onDraftOpen={
+                draftToFocus === selected.t.address + "#" + selected.t.created_ms
+                  ? () => focusDraft(undefined)
+                  : undefined
+              }
+              savedTarget={
+                savedTarget?.session === selected.t.address + "#" + selected.t.created_ms ? savedTarget : undefined
+              }
+              favorite={starred.includes(selected.t.address)}
+              toggleStar={() =>
+                star((list) =>
+                  list.includes(selected.t.address)
+                    ? list.filter((a) => a !== selected.t.address)
+                    : [...list, selected.t.address],
+                )
+              }
+              connection={props.connection}
+              back={narrow ? props.back : undefined}
+              select={(face) => change((old) => ({ ...old, [selected.t.address]: face }))}
+              terminal={() => {
+                open(selected.t.address);
+                setTools(true);
+              }}
+            />
+          ) : (
+            !narrow && (
+              <div className="inbox-empty">
+                <MessageCircle size={34} />
+                <h2>{props.loaded ? "What are you working on?" : "Opening chats…"}</h2>
+                <button type="button" disabled={props.disabled} onClick={() => setNewChat(true)}>
+                  New chat
+                </button>
+              </div>
+            )
+          )}
+          <Dialog
+            title="Preferences"
+            open={prefPane !== null}
+            onOpenChange={(visible) => {
+              if (!visible) setPrefPane(null);
+            }}
+            className="factory-prefs"
+          >
+            <button className="prefs-close" aria-label="Close preferences" onClick={() => setPrefPane(null)}>
+              <X size={18} />
+            </button>
+            <div className="prefs-layout">
+              <nav aria-label="Preferences">
+                {(["VIP", "Appearance", "Messages & media"] as const).map((pane) => (
+                  <button
+                    key={pane}
+                    aria-current={prefPane === pane ? "page" : undefined}
+                    onClick={() => setPrefPane(pane)}
+                  >
+                    {pane === "VIP" ? (
+                      <Star size={15} />
+                    ) : pane === "Appearance" ? (
+                      <SunMoon size={15} />
+                    ) : (
+                      <MessageCircle size={15} />
+                    )}{" "}
+                    {pane}
+                  </button>
+                ))}
+              </nav>
+              {prefPane === "Messages & media" ? (
+                <DisplaySettings {...displaySettings} />
+              ) : prefPane === "Appearance" ? (
+                <WorkspaceAppearance appearance={appearance} />
+              ) : (
+                <section>
+                  <h3>VIP notifications</h3>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={bookmarks.vipUnreads}
+                      onChange={(event) => {
+                        const value = event.target.checked;
+                        setBookmarks((old) => ({ ...old, vipUnreads: value }));
+                      }}
+                    />
+                    Create VIP unreads section
+                  </label>
+                  <p>Show unread VIP conversations at the top of Home.</p>
+                  <hr />
+                  <h3>VIP list</h3>
+                  <p>Choose which agents appear first in Home, DMs and Activity.</p>
+                  <label className="prefs-find">
+                    <Search size={16} />
+                    <input
+                      value={vipSearch}
+                      onChange={(event) => setVipSearch(event.target.value)}
+                      placeholder="Search to add agents"
+                    />
+                  </label>
+                  {[true, false].map((included) => {
+                    const matchingAgents = chats.filter(
+                      ({ t, title, face }) =>
+                        isVIP(t) === included &&
+                        (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
+                    );
+                    return (
+                      matchingAgents.length > 0 && (
+                        <div key={String(included)}>
+                          <h4>{included ? "VIPs" : "Recommended"}</h4>
+                          {matchingAgents.map(({ t, title, face }) => (
+                            <div key={t.address} className="prefs-agent">
+                              <Avatar face={face} size={32} />
+                              <strong>{title}</strong>
+                              <small>{face.name}</small>
+                              <button
+                                aria-label={(included ? "Remove " : "Add ") + title}
+                                onClick={() => {
+                                  const id = vipId(t);
+                                  setBookmarks((old) => ({
+                                    ...old,
+                                    vip: old.vip.includes(id)
+                                      ? old.vip.filter((value) => value !== id)
+                                      : [...old.vip, id],
+                                  }));
+                                }}
+                              >
+                                {included ? "Remove" : "Add"}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    );
+                  })}
+                  {!chats.some(({ title, face }) =>
+                    (title + " " + face.name).toLowerCase().includes(vipSearch.trim().toLowerCase()),
+                  ) && <p>No matching agents</p>}
+                </section>
+              )}
+            </div>
+          </Dialog>
+          <Dialog
+            className="profile-dialog new-dm"
+            title={hookReview ? "Review Codex hooks" : "Opening your chat"}
+            description={
+              hookReview
+                ? "Codex is waiting for you to review new or changed hooks. You can also skip them for this session."
+                : launching
+                  ? "Your chat opens when Codex is ready."
+                  : "Starting Codex…"
+            }
+            open={setup}
+            onOpenChange={(visible) => {
+              if (!visible) trackLaunch("");
+            }}
+          >
+            <button type="button" className="profile-close" aria-label="Close" onClick={() => trackLaunch("")}>
+              <X size={18} />
+            </button>
+            {launching && (
+              <div className="project-choices">
+                <button
+                  type="button"
+                  onClick={() => {
+                    open(launching.address);
+                    setReviewLaunch(true);
+                  }}
+                >
+                  {hookReview ? "Open hook review" : "Review startup in Terminal"}
+                  <ChevronRight size={18} />
+                </button>
+              </div>
             )}
-          </div>
-        </Dialog>
-        <Dialog
-          className="profile-dialog new-dm"
-          title={hookReview ? "Review Codex hooks" : "Opening your chat"}
-          description={
-            hookReview
-              ? "Codex is waiting for you to review new or changed hooks. You can also skip them for this session."
-              : launching
-                ? "Your chat opens when Codex is ready."
-                : "Starting Codex…"
-          }
-          open={setup}
-          onOpenChange={(visible) => {
-            if (!visible) trackLaunch("");
-          }}
-        >
-          <button type="button" className="profile-close" aria-label="Close" onClick={() => trackLaunch("")}>
-            <X size={18} />
-          </button>
-          {launching && (
+          </Dialog>
+          <Dialog
+            className="profile-dialog new-dm"
+            title="New message"
+            open={newChat}
+            onOpenChange={setNewChat}
+            description="Choose a project to start in."
+          >
+            <button
+              type="button"
+              className="profile-close"
+              aria-label="Close new message"
+              onClick={() => setNewChat(false)}
+            >
+              <X size={18} />
+            </button>
             <div className="project-choices">
-              <button
-                type="button"
-                onClick={() => {
-                  open(launching.address);
-                  setReviewLaunch(true);
-                }}
-              >
-                {hookReview ? "Open hook review" : "Review startup in Terminal"}
+              {[...projects].map(([path, t]) => (
+                <button type="button" key={path} onClick={() => choose(t)}>
+                  {path.split("/").at(-1) || "Project"}
+                  <ChevronRight size={18} />
+                </button>
+              ))}
+              <button type="button" onClick={() => choose()}>
+                Home
                 <ChevronRight size={18} />
               </button>
             </div>
-          )}
-        </Dialog>
-        <Dialog
-          className="profile-dialog new-dm"
-          title="New message"
-          open={newChat}
-          onOpenChange={setNewChat}
-          description="Choose a project to start in."
-        >
-          <button
-            type="button"
-            className="profile-close"
-            aria-label="Close new message"
-            onClick={() => setNewChat(false)}
-          >
-            <X size={18} />
-          </button>
-          <div className="project-choices">
-            {[...projects].map(([path, t]) => (
-              <button type="button" key={path} onClick={() => choose(t)}>
-                {path.split("/").at(-1) || "Project"}
-                <ChevronRight size={18} />
-              </button>
-            ))}
-            <button type="button" onClick={() => choose()}>
-              Home
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </Dialog>
-      </div>
-    </Later.Provider>
+          </Dialog>
+        </div>
+      </Later.Provider>
+    </MessageDisplay.Provider>
   );
   return (
     <Unread.Provider
