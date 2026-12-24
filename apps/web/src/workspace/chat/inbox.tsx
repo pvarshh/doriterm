@@ -556,9 +556,7 @@ function ChatHome(props: Props) {
     const ticket = warmTicket.current;
     warmTimer.current = window.setTimeout(() => {
       void import("./phone-chat.tsx")
-        .then(async ({ warmHistory }) => {
-          if (ticket === warmTicket.current) await warmHistory(props.connection, t);
-        })
+        .then(({ warmHistory }) => (ticket === warmTicket.current ? warmHistory(props.connection, t) : undefined))
         .catch(() => undefined);
     }, 140);
   }
