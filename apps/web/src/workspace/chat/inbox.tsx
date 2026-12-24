@@ -221,6 +221,31 @@ function ChatHome(props: Props) {
   const [reviewLaunch, setReviewLaunch] = useState(false);
   const launching = launchName ? sessions.find((session) => session.name === launchName) : undefined;
   const setup = !!launchName && !narrow;
+  const [hooksFor, setHooksFor] = useState("");
+  const launchAddress = launching?.address;
+  const hookReview = !!launchName && hooksFor === launchName;
+  useEffect(() => {
+    if (!setup || reviewLaunch || !launchAddress) return;
+    let stopped = false;
+    let timer = 0;
+    async function checkPrompt(address: string) {
+      try {
+        const screen = await props.connection.call("terminal.read", { terminal: address, lines: 0 });
+        if (!stopped && /Hooks need review/i.test(screen.text) && /Review hooks/i.test(screen.text)) {
+          setHooksFor(launchName);
+          return;
+        }
+      } catch {
+        // The terminal can be unavailable while its process starts.
+      }
+      if (!stopped) timer = window.setTimeout(() => void checkPrompt(address), 2000);
+    }
+    void checkPrompt(launchAddress);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [setup, launchName, launchAddress, props.connection, reviewLaunch]);
   useEffect(() => {
     if (launching && (launching.state !== "live" || launching.status?.app === "codex")) trackLaunch("");
   }, [launching]);
@@ -1207,8 +1232,14 @@ function ChatHome(props: Props) {
         )}
         <Dialog
           className="profile-dialog new-dm"
-          title="Opening your chat"
-          description={launching ? "Your chat opens when Codex is ready." : "Starting Codex…"}
+          title={hookReview ? "Review Codex hooks" : "Opening your chat"}
+          description={
+            hookReview
+              ? "Codex is waiting for you to review new or changed hooks. You can also skip them for this session."
+              : launching
+                ? "Your chat opens when Codex is ready."
+                : "Starting Codex…"
+          }
           open={setup}
           onOpenChange={(visible) => {
             if (!visible) trackLaunch("");
@@ -1226,7 +1257,7 @@ function ChatHome(props: Props) {
                   setReviewLaunch(true);
                 }}
               >
-                Review startup in Terminal
+                {hookReview ? "Open hook review" : "Review startup in Terminal"}
                 <ChevronRight size={18} />
               </button>
             </div>
