@@ -20,6 +20,8 @@ const edgeMinWidth = (edge: HTMLElement | null, showWordmark: boolean): number =
 
 export interface SidebarEdgeProps {
   readonly width: number;
+  readonly maxWidth?: number;
+  readonly resetWidth?: number;
   readonly rail: boolean;
   /** The rail's width as drawn, for the separator's value. */
   readonly railWidth: number;
@@ -42,6 +44,8 @@ export function SidebarEdge({
   onChange,
   onDragging,
   collapsible = true,
+  maxWidth = MAX_SIDEBAR_WIDTH,
+  resetWidth = DEFAULT_SIDEBAR_WIDTH,
 }: SidebarEdgeProps) {
   const start = useRef<number | null>(null);
   const [active, setActive] = useState(false);
@@ -59,7 +63,7 @@ export function SidebarEdge({
     if (start.current === null) return;
     const floor = edgeMinWidth(event.currentTarget, showWordmark);
     const requested = event.clientX - start.current;
-    onChange(dragTo(collapsible ? requested : Math.max(floor, requested), floor));
+    onChange(dragTo(collapsible ? requested : Math.max(floor, requested), floor, maxWidth));
   };
   const end = (): void => {
     if (start.current === null) return;
@@ -71,8 +75,8 @@ export function SidebarEdge({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const floor = edgeMinWidth(event.currentTarget, showWordmark);
     if (event.key === "Enter" && collapsible) onChange({ rail: !rail });
-    else if (event.key === "ArrowRight") onChange(rail ? { rail: false } : dragTo(width + STEP, floor));
-    else if (event.key === "ArrowLeft" && !rail) onChange(dragTo(width - STEP, floor));
+    else if (event.key === "ArrowRight") onChange(rail ? { rail: false } : dragTo(width + STEP, floor, maxWidth));
+    else if (event.key === "ArrowLeft" && !rail) onChange(dragTo(width - STEP, floor, maxWidth));
     else return;
     event.preventDefault();
   };
@@ -82,7 +86,7 @@ export function SidebarEdge({
       aria-label="Resize sidebar"
       aria-orientation="vertical"
       aria-valuemin={collapsible ? railWidth : minSidebarWidth(0, showWordmark)}
-      aria-valuemax={MAX_SIDEBAR_WIDTH}
+      aria-valuemax={maxWidth}
       aria-valuenow={rail ? railWidth : width}
       aria-valuetext={rail ? "Icon rail" : `${width} pixels`}
       aria-description={
@@ -95,7 +99,7 @@ export function SidebarEdge({
       onPointerMove={onPointerMove}
       onPointerUp={end}
       onPointerCancel={end}
-      onDoubleClick={() => onChange({ rail: false, sidebarWidth: DEFAULT_SIDEBAR_WIDTH })}
+      onDoubleClick={() => onChange({ rail: false, sidebarWidth: resetWidth })}
       onKeyDown={onKeyDown}
       className={cn(
         "absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize touch-none outline-none",

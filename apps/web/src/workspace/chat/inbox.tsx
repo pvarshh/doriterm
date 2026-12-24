@@ -186,7 +186,30 @@ function ChatHome(props: Props) {
   const [starsExpanded, expandStars] = useState(true);
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
-  const sidebarWidth = savedWidth ?? (page === "DMs" ? 332 : 249);
+  const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const resize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  const [dmWidth, setDMWidth] = useState(() => {
+    const stored = Number(guardedLocalStorage().getItem("factory.dm-list.width"));
+    return stored >= MIN_SIDEBAR_WIDTH && stored <= 720 ? stored : undefined;
+  });
+  const isDMList = page === "DMs";
+  const sidebarMax = isDMList ? Math.max(MIN_SIDEBAR_WIDTH, Math.min(720, windowWidth - 460)) : MAX_SIDEBAR_WIDTH;
+  const dmDefault = Math.min(546, Math.round(windowWidth * 0.36));
+  const sidebarWidth = isDMList ? Math.min(dmWidth ?? savedWidth ?? dmDefault, sidebarMax) : (savedWidth ?? 249);
+  useEffect(() => {
+    if (dmWidth === undefined) return;
+    const persist = () => guardedLocalStorage().setItem("factory.dm-list.width", String(dmWidth));
+    const timer = window.setTimeout(persist, 120);
+    window.addEventListener("pagehide", persist);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", persist);
+    };
+  }, [dmWidth]);
   const board = page === "Board";
   const mailbox = !narrow && page === "Drafts & sent";
   const [teamsVisible, showTeams] = useState(false);
@@ -490,7 +513,7 @@ function ChatHome(props: Props) {
           }}
         >
           <span className="portrait">
-            <Avatar face={face} size={page === "DMs" ? 30 : narrow ? 24 : 17} />
+            <Avatar face={face} size={page === "DMs" ? (narrow ? 30 : 38) : narrow ? 24 : 17} />
             <i data-tone={activity(t)} />
           </span>
           <span className="thread-detail">
@@ -969,7 +992,7 @@ function ChatHome(props: Props) {
             id="factory-chat-sidebar"
             aria-label="Chats"
             inert={!narrow && split}
-            style={narrow ? undefined : { position: "relative", width: sidebarWidth, maxWidth: MAX_SIDEBAR_WIDTH }}
+            style={narrow ? undefined : { position: "relative", width: sidebarWidth, maxWidth: sidebarMax }}
           >
             {!narrow && !split && (
               <SidebarEdge
@@ -979,7 +1002,7 @@ function ChatHome(props: Props) {
                 showWordmark={false}
                 collapsible={false}
                 onChange={({ sidebarWidth: nextWidth }) => {
-                  if (nextWidth !== undefined) resizeSidebar(nextWidth);
+                  if (nextWidth !== undefined) (isDMList ? setDMWidth : resizeSidebar)(nextWidth);
                 }}
               />
             )}

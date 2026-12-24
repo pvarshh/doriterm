@@ -4537,3 +4537,33 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   border-color: #dfb4e6;
   background: #dfb4e6;
 }
+
+.workspace-shell.inbox[data-small="false"][data-section="DMs"] {
+  nav[aria-label="Conversations"] {
+    padding: 0;
+  }
+  .factory-action-row {
+    position: relative;
+    border-block-end: 1px solid var(--edge);
+  }
+  .thread-link {
+    min-height: 68px;
+    padding: 9px 16px;
+    border-radius: 0;
+    gap: 12px;
+  }
+  .factory-action-row > .factory-row-more {
+    position: absolute;
+    inset-inline-end: 12px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .factory-action-row:is(:hover, :focus-within) .factory-row-more {
+    opacity: 1;
+    pointer-events: auto;
+    background: var(--base);
+  }
+  &[data-scheme="dark"] .thread-link[aria-current="page"] {
+    background: #312438;
+  }
+}

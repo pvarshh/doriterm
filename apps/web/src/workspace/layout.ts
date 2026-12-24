@@ -42,15 +42,16 @@ export function minSidebarWidth(titlebarLeadingPx: number, showWordmark = true):
   return Math.max(MIN_SIDEBAR_WIDTH, Math.ceil(titlebarLeadingPx + reserve));
 }
 
-const clampWidth = (px: number, minWidth = MIN_SIDEBAR_WIDTH): number =>
-  Math.round(Math.min(MAX_SIDEBAR_WIDTH, Math.max(minWidth, px)));
+const clampWidth = (px: number, minWidth = MIN_SIDEBAR_WIDTH, maxWidth = MAX_SIDEBAR_WIDTH): number =>
+  Math.round(Math.min(maxWidth, Math.max(minWidth, px)));
 
 /** Where a drag of the sidebar's edge to `px` leaves it: the rail below the threshold, else that width, clamped. */
 export function dragTo(
   px: number,
   minWidth = MIN_SIDEBAR_WIDTH,
+  maxWidth = MAX_SIDEBAR_WIDTH,
 ): Pick<Layout, "sidebarWidth" | "rail"> | Pick<Layout, "rail"> {
-  return px < RAIL_BELOW ? { rail: true } : { rail: false, sidebarWidth: clampWidth(px, minWidth) };
+  return px < RAIL_BELOW ? { rail: true } : { rail: false, sidebarWidth: clampWidth(px, minWidth, maxWidth) };
 }
 
 /** The Agents share bounds within `total` px of list height: each section keeps its minimum, or both halve a short one. */
