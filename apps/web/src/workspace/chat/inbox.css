@@ -5614,3 +5614,17 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .dm-compose-pane .dm-recipient-results button {
   padding-block: 3px;
 }
+
+.dm-choose-recipient {
+  grid-area: 3 / 3;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.dm-choose-recipient:hover {
+  background: var(--hover);
+}

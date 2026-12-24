@@ -223,6 +223,7 @@ function ChatHome(props: Props) {
   });
   const { starred, saved } = bookmarks;
   const [removedBookmark, setRemovedBookmark] = useState<{ item: Saved; index: number }>();
+  const recipientField = useRef<HTMLInputElement>(null);
   const unsentField = useRef<HTMLTextAreaElement>(null);
   const savedList = useRef<HTMLDivElement>(null);
   const undoBookmark = useRef<HTMLButtonElement>(null);
@@ -347,6 +348,7 @@ function ChatHome(props: Props) {
   }, [launching]);
   const [newChat, setNewChat] = useState(false);
   const [pickProject, setPickProject] = useState(false);
+  const [showRecipients, setShowRecipients] = useState(true);
   const [recipient, setRecipient] = useState("");
   const unsentKey = "factory.unaddressed." + props.connection.hello.core.id;
   const [unsent, setUnsent] = useState(() => guardedLocalStorage().getItem(unsentKey) ?? "");
@@ -357,6 +359,7 @@ function ChatHome(props: Props) {
   }
   function newMessage() {
     if (!narrow) visit("DMs");
+    setShowRecipients(true);
     setRecipient("");
     setJumpIndex(0);
     setPickProject(false);
@@ -939,7 +942,12 @@ function ChatHome(props: Props) {
         <X size={18} />
       </button>
       {!pickProject && (
-        <div className="dm-recipient-picker">
+        <div
+          className="dm-recipient-picker"
+          onBlur={(event) => {
+            if (!narrow && !event.currentTarget.contains(event.relatedTarget)) setShowRecipients(false);
+          }}
+        >
           <label>
             To:{" "}
             <input
@@ -947,19 +955,27 @@ function ChatHome(props: Props) {
               type="search"
               role="combobox"
               aria-autocomplete="list"
-              aria-expanded="true"
+              ref={recipientField}
+              onFocus={() => setShowRecipients(true)}
+              aria-expanded={showRecipients}
               aria-controls="recipient-results"
-              aria-activedescendant={highlighted >= 0 ? "recipient-option-" + highlighted : undefined}
+              aria-activedescendant={showRecipients && highlighted >= 0 ? "recipient-option-" + highlighted : undefined}
               value={recipient}
               placeholder="Find an agent or channel"
               onChange={(event) => {
                 setRecipient(event.target.value);
                 setJumpIndex(0);
               }}
-              onKeyDown={destinationKeys}
+              onKeyDown={(event) => {
+                if (!narrow && event.key === "Escape" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  unsentField.current?.focus();
+                } else destinationKeys(event);
+              }}
             />
           </label>
-          <div className="dm-recipient-menu">
+          <div className="dm-recipient-menu" hidden={!showRecipients}>
             <div className="dm-recipient-results" role="listbox" id="recipient-results" aria-label="Recipients">
               {destinations.map((item, i) => (
                 <button
@@ -1655,6 +1671,11 @@ function ChatHome(props: Props) {
                   change={editUnsent}
                   names={[...new Set(chats.map(({ face }) => face.name))]}
                 />
+                {unsent.trim() && (
+                  <button type="button" className="dm-choose-recipient" onClick={() => recipientField.current?.focus()}>
+                    Choose recipient <ArrowRight size={14} />
+                  </button>
+                )}
               </div>
             )}
           </main>
