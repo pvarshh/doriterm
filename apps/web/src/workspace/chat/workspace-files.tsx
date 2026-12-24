@@ -1,6 +1,20 @@
-import { Menu, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
+import { Menu, Popover, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
 import type { HcConnection } from "@doriface/client";
-import { FileText, Files, Image, Search, Film, File, ChevronDown, Clock, Star } from "lucide-react";
+import {
+  FileText,
+  Files,
+  Image,
+  Search,
+  Film,
+  File,
+  ChevronDown,
+  Clock,
+  Star,
+  ListFilter,
+  Sheet,
+  Presentation,
+  Music,
+} from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
@@ -11,14 +25,26 @@ import { linkedFiles } from "./shared-files.tsx";
 import type { UnreadMark } from "./workspace.tsx";
 
 type Chat = { t: Session; title: string };
-const icons = { "All files": Files, Documents: FileText, Images: Image, Videos: Film, Other: File };
-type Category = Exclude<keyof typeof icons, "All files">;
+const icons = {
+  Documents: FileText,
+  Spreadsheets: Sheet,
+  Presentations: Presentation,
+  Images: Image,
+  Videos: Film,
+  Audio: Music,
+  Other: File,
+};
+type Category = keyof typeof icons;
+const categories = Object.keys(icons) as Category[];
 type Item = { key: string; name: string; target: UnreadMark; category: Category };
 function category(path: string): Category {
   const name = path.replace(/:\d+(?::\d+)?$/, "");
   if (viewerKind(name) === "image") return "Images";
   if (/\.(mp4|m4v|mov|webm|mkv|avi|mpeg|mpg)$/i.test(name)) return "Videos";
-  if (/\.(pdf|txt|md|rtf|docx?|odt|xlsx?|csv|tsv|pptx?|ods|odp)$/i.test(name)) return "Documents";
+  if (/\.(xlsx?|csv|tsv|ods)$/i.test(name)) return "Spreadsheets";
+  if (/\.(pptx?|odp|key)$/i.test(name)) return "Presentations";
+  if (/\.(mp3|wav|m4a|aac|ogg|flac|aiff)$/i.test(name)) return "Audio";
+  if (/\.(pdf|txt|md|rtf|docx?|odt)$/i.test(name)) return "Documents";
   return "Other";
 }
 
@@ -40,7 +66,7 @@ export default function WorkspaceFiles({
   chats: readonly Chat[];
   onOpen: (id: string, target: UnreadMark) => void;
 }) {
-  const [filter, setFilter] = useState<keyof typeof icons>("All files");
+  const [types, setTypes] = useState(categories);
   const [collapsed, setCollapsed] = useState({ "Recently viewed": false, Starred: false });
   const prefix = "factory.files." + connection.hello.core.id;
   const starKey = prefix + ".stars";
@@ -131,7 +157,7 @@ export default function WorkspaceFiles({
     .filter(
       (i) =>
         titles.has(i.target.session) &&
-        (filter === "All files" || filter === i.category) &&
+        types.includes(i.category) &&
         (sender === "all" || i.target.role === sender) &&
         (i.name + " " + titles.get(i.target.session)).toLowerCase().includes(query.trim().toLowerCase()),
     )
@@ -149,17 +175,19 @@ export default function WorkspaceFiles({
   });
   return (
     <>
-      <aside className="workspace-file-nav" aria-label="File types">
+      <aside className="workspace-file-nav" aria-label="File navigation">
         <h1>Files</h1>
-        {(Object.keys(icons) as (keyof typeof icons)[]).map((f) => {
-          const Icon = icons[f];
-          return (
-            <button type="button" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              <Icon size={17} />
-              {f}
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          aria-pressed="true"
+          onClick={() => {
+            setTypes(categories);
+            setSender("all");
+            setQuery("");
+          }}
+        >
+          <Files size={17} /> All files
+        </button>
         <hr />
         {(["Recently viewed", "Starred"] as const).map((name) => {
           const keys = name === "Starred" ? stars : recent;
@@ -195,7 +223,7 @@ export default function WorkspaceFiles({
       </aside>
       <main className="workspace-file-view">
         <header>
-          <h2>{filter}</h2>
+          <h2>All files</h2>
         </header>
         <div className="workspace-file-list">
           <label>
@@ -221,6 +249,47 @@ export default function WorkspaceFiles({
                 </button>
               ))}
             </div>
+            <Popover
+              title="File types"
+              className="file-type-popover"
+              trigger={
+                <button
+                  type="button"
+                  className="file-type-filter"
+                  aria-label={`Filter by file type: ${types.length} selected`}
+                >
+                  <ListFilter size={15} />
+                  {types.length} {types.length === 1 ? "Type" : "Types"}
+                  <ChevronDown size={14} />
+                </button>
+              }
+            >
+              <button
+                className="file-type-reset"
+                type="button"
+                onClick={() => setTypes(types.length === categories.length ? [] : categories)}
+              >
+                {types.length === categories.length ? "Clear all" : "Select all"}
+              </button>
+              {categories.map((type) => {
+                const Icon = icons[type];
+                return (
+                  <label key={type}>
+                    <Icon size={15} />
+                    <span>{type}</span>
+                    <input
+                      type="checkbox"
+                      checked={types.includes(type)}
+                      onChange={() =>
+                        setTypes((current) =>
+                          current.includes(type) ? current.filter((item) => item !== type) : [...current, type],
+                        )
+                      }
+                    />
+                  </label>
+                );
+              })}
+            </Popover>
             <Menu
               align="end"
               trigger={

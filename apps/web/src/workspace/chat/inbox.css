@@ -5063,11 +5063,34 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   background: #24516c;
   color: white;
 }
-.file-controls .file-sort {
+.file-controls .file-sort,
+.file-controls .file-type-filter {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+.file-controls .file-type-filter {
   margin-inline-start: auto;
+}
+.file-type-popover label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 5px 6px;
+  border-radius: 4px;
+}
+.file-type-popover label:hover {
+  background: var(--hover);
+}
+.file-type-popover input {
+  margin-left: auto;
+}
+.file-type-reset {
+  float: right;
+  font-size: 12px;
+  margin-top: -25px;
+  color: var(--foreground);
 }
 .workspace-file-list .file-kind-icon {
   display: grid;
