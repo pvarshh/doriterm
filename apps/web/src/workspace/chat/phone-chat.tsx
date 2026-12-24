@@ -786,9 +786,7 @@ export default function PhoneChat(props: Props) {
               ) : null}
               <div hidden={recording} className="compose-fields">
                 {" "}
-                {chatApp && (
-                  <FormatBar expanded={window.matchMedia("(min-width: 800px)").matches} field={field} change={update} />
-                )}
+                {chatApp && <FormatBar field={field} change={update} />}
                 <textarea
                   data-chat-format={chatApp || undefined}
                   ref={field}

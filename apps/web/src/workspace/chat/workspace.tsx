@@ -241,12 +241,10 @@ export function pasteLink(event: ClipboardEvent<HTMLTextAreaElement>, change: (s
 }
 
 export function FormatBar({
-  expanded = false,
   names = [],
   field,
   change,
 }: {
-  expanded?: boolean;
   names?: string[];
   field: RefObject<HTMLTextAreaElement | null>;
   change: (s: string) => void;
@@ -257,10 +255,7 @@ export function FormatBar({
     return node ? trackDraftHistory(node, commitDraft) : undefined;
   }, [field]);
   const preference = "factory.composer.formatting";
-  const [formatting, setFormatting] = useState(() => {
-    const saved = guardedLocalStorage().getItem(preference);
-    return saved === null ? expanded : saved === "on";
-  });
+  const [formatting, setFormatting] = useState(() => guardedLocalStorage().getItem(preference) === "on");
   const [mentions, setMentions] = useState(false);
   const [link, editLink] = useState<LinkDraft | null>(null);
   useEffect(() => {

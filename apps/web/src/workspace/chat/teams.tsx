@@ -1091,7 +1091,7 @@ export function Teams({
                         Reconnecting to channel…
                       </div>
                     )}
-                    {!offline && <FormatBar expanded={!!target} names={names} field={field} change={setDraft} />}
+                    {!offline && <FormatBar names={names} field={field} change={setDraft} />}
                     <textarea
                       onPaste={(e) => {
                         if (!offline) pasteLink(e, setDraft);
