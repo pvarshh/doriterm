@@ -267,7 +267,7 @@ function ChatHome(props: Props) {
   }
   const sidebarMax = isDMList ? Math.max(MIN_SIDEBAR_WIDTH, Math.min(720, windowWidth - 460)) : MAX_SIDEBAR_WIDTH;
   const dmDefault = Math.min(546, Math.round(windowWidth * 0.36));
-  const sidebarWidth = isDMList ? Math.min(dmWidth ?? savedWidth ?? dmDefault, sidebarMax) : (savedWidth ?? 249);
+  const sidebarWidth = isDMList ? Math.min(dmWidth ?? savedWidth ?? dmDefault, sidebarMax) : (savedWidth ?? 253);
   useEffect(() => {
     if (dmWidth === undefined) return;
     const persist = () => guardedLocalStorage().setItem("factory.dm-list.width", String(dmWidth));

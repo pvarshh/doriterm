@@ -3106,7 +3106,7 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   height: 22px;
 }
 .workspace-shell[data-small="false"] aside {
-  width: 249px;
+  width: 253px;
 }
 .workspace-shell[data-small="false"] .inbox-top {
   height: 53px;
@@ -4951,12 +4951,15 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
     background: linear-gradient(160deg, #101b33, #0d192c 55%, #0a1524);
     color: #c9d0dc;
   }
+  &:not([data-section="DMs"]) aside {
+    padding-inline: 8px;
+  }
   .jump-list button[aria-current="page"],
   .channel-links button[aria-current="page"],
   &:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
-    background: #7da3ce;
+    background: #74a4d3;
     color: #fff;
-    font-weight: 500;
+    font-weight: 400;
   }
   .channel-links button[aria-current="page"] {
     border-radius: 6px;
