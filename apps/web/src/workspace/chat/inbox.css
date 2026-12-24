@@ -4244,7 +4244,10 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 }
 
 .channel-reading {
-  display: contents;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
 }
 .channel-slot .team-room {
   container: team-channel / inline-size;
