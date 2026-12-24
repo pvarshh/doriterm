@@ -26,14 +26,23 @@ export interface SidebarEdgeProps {
   readonly showWordmark: boolean;
   readonly onChange: (patch: Partial<Pick<Layout, "sidebarWidth" | "rail">>) => void;
   /** True while a drag is under way, so the width follows the pointer without easing. */
-  readonly onDragging: (dragging: boolean) => void;
+  readonly collapsible?: boolean;
+  readonly onDragging?: (dragging: boolean) => void;
 }
 
 /**
  * The sidebar's right edge: drag it narrower than 160 px for the icon rail, or back out for the full sidebar. As a
  * window splitter it takes the keyboard too: arrows step 16 px, Enter turns the rail on or off. A double-click resets it.
  */
-export function SidebarEdge({ width, rail, railWidth, showWordmark, onChange, onDragging }: SidebarEdgeProps) {
+export function SidebarEdge({
+  width,
+  rail,
+  railWidth,
+  showWordmark,
+  onChange,
+  onDragging,
+  collapsible = true,
+}: SidebarEdgeProps) {
   const start = useRef<number | null>(null);
   const [active, setActive] = useState(false);
   useEffect(() => () => setSidebarDragging(false), []);
@@ -44,22 +53,24 @@ export function SidebarEdge({ width, rail, railWidth, showWordmark, onChange, on
     start.current = event.currentTarget.parentElement?.getBoundingClientRect().left ?? 0;
     setActive(true);
     setSidebarDragging(true);
-    onDragging(true);
+    onDragging?.(true);
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     if (start.current === null) return;
-    onChange(dragTo(event.clientX - start.current, edgeMinWidth(event.currentTarget, showWordmark)));
+    const floor = edgeMinWidth(event.currentTarget, showWordmark);
+    const requested = event.clientX - start.current;
+    onChange(dragTo(collapsible ? requested : Math.max(floor, requested), floor));
   };
   const end = (): void => {
     if (start.current === null) return;
     start.current = null;
     setActive(false);
     setSidebarDragging(false);
-    onDragging(false);
+    onDragging?.(false);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const floor = edgeMinWidth(event.currentTarget, showWordmark);
-    if (event.key === "Enter") onChange({ rail: !rail });
+    if (event.key === "Enter" && collapsible) onChange({ rail: !rail });
     else if (event.key === "ArrowRight") onChange(rail ? { rail: false } : dragTo(width + STEP, floor));
     else if (event.key === "ArrowLeft" && !rail) onChange(dragTo(width - STEP, floor));
     else return;
@@ -70,11 +81,15 @@ export function SidebarEdge({ width, rail, railWidth, showWordmark, onChange, on
       role="separator"
       aria-label="Resize sidebar"
       aria-orientation="vertical"
-      aria-valuemin={railWidth}
+      aria-valuemin={collapsible ? railWidth : minSidebarWidth(0, showWordmark)}
       aria-valuemax={MAX_SIDEBAR_WIDTH}
       aria-valuenow={rail ? railWidth : width}
       aria-valuetext={rail ? "Icon rail" : `${width} pixels`}
-      aria-description={`Narrower than ${RAIL_BELOW} pixels it becomes an icon rail. Enter toggles the rail.`}
+      aria-description={
+        collapsible
+          ? `Narrower than ${RAIL_BELOW} pixels it becomes an icon rail. Enter toggles the rail.`
+          : "Use the left and right arrows to resize."
+      }
       tabIndex={0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

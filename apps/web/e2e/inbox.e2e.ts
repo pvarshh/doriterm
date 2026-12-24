@@ -43,6 +43,19 @@ for (const phone of [true, false])
         await expect(page.getByRole("button", { name: "New chat", exact: true })).toBeVisible();
         await expect(page.locator(".inbox-top h1")).toHaveCSS("white-space", "nowrap");
         if (!phone) {
+          const divider = page.getByRole("separator", { name: "Resize sidebar" });
+          const sidebar = page.getByRole("complementary", { name: "Chats" });
+          await divider.press("ArrowRight");
+          await expect(sidebar).toHaveCSS("width", "265px");
+          await page.reload();
+          await expect(sidebar).toHaveCSS("width", "265px");
+          const bounds = await divider.boundingBox();
+          if (!bounds) throw Error("Missing sidebar divider");
+          await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 60);
+          await page.mouse.down();
+          await page.mouse.move(bounds.x + 65, bounds.y + 60);
+          await page.mouse.up();
+          await expect.poll(async () => (await sidebar.boundingBox())?.width ?? 0).toBeGreaterThan(310);
           await page.getByRole("button", { name: "DMs", exact: true }).click();
           await page.getByLabel("Search chats").fill("fixture");
           await page.getByRole("button", { name: "Show history" }).click();

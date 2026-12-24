@@ -5,7 +5,9 @@ import { TITLE_LABEL } from "../session-actions.ts";
 import { z } from "zod";
 import { TaskBoard } from "./task-board.tsx";
 import { beginOpen, recentOpens } from "./open-timing.ts";
-import { browserStorage } from "../../storage/guarded.ts";
+import { SidebarEdge } from "../sidebar-edge.tsx";
+import { MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from "../layout.ts";
+import { guardedLocalStorage, browserStorage } from "../../storage/guarded.ts";
 import { Later, same, type Saved } from "./workspace.tsx";
 import { Teams, type ChannelNavigation } from "./teams.tsx";
 import { ConnectionLine } from "../reconnect-status.tsx";
@@ -110,6 +112,20 @@ function ChatHome(props: Props) {
 
   const [more, menu] = useState(false);
   const [split, setSplit] = useState(false);
+  const [savedWidth, resizeSidebar] = useState(() => {
+    const width = Number(guardedLocalStorage().getItem("factory.sidebar.width"));
+    return width >= MIN_SIDEBAR_WIDTH && width <= MAX_SIDEBAR_WIDTH ? width : undefined;
+  });
+  useEffect(() => {
+    if (savedWidth === undefined) return;
+    const persistWidth = () => guardedLocalStorage().setItem("factory.sidebar.width", String(savedWidth));
+    const timer = window.setTimeout(persistWidth, 120);
+    window.addEventListener("pagehide", persistWidth);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", persistWidth);
+    };
+  }, [savedWidth]);
   const [recent, record] = useState<HistoryEntry[]>([{ section: "Home" }]);
   const [cursor, move] = useState(0);
   const [dmQuery, findDM] = useState("");
@@ -143,6 +159,7 @@ function ChatHome(props: Props) {
   const [starsExpanded, expandStars] = useState(true);
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
+  const sidebarWidth = savedWidth ?? (page === "DMs" ? 332 : 249);
   const board = page === "Board";
   const mailbox = !narrow && page === "Drafts & sent";
   const [teamsVisible, showTeams] = useState(false);
@@ -464,6 +481,29 @@ function ChatHome(props: Props) {
       )}
     </div>
   );
+  const searchField = (
+    <div className="query-row">
+      <label className="inbox-search">
+        <Search size={17} />
+        <input
+          ref={search}
+          placeholder={narrow ? "Jump to or search…" : "Search Nodus Factory"}
+          aria-label="Search chats"
+          value={filter}
+          onChange={(e) => {
+            if (page !== "Search") visit("Search");
+            setFilter(e.target.value);
+            collapse(false);
+          }}
+        />
+        {filter && (
+          <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
+            <X size={15} />
+          </button>
+        )}
+      </label>
+    </div>
+  );
   return (
     <Later.Provider
       value={{
@@ -481,6 +521,7 @@ function ChatHome(props: Props) {
         data-small={narrow}
       >
         {!narrow && rail}
+        {!narrow && searchField}
         {!narrow && (
           <div className="workspace-history">
             <button onClick={() => setSplit(!split)} type="button" aria-label="Toggle sidebar">
@@ -653,7 +694,23 @@ function ChatHome(props: Props) {
           )}
         </Dialog>
         {(!narrow || (!board && !selected)) && (
-          <aside aria-label="Chats">
+          <aside
+            aria-label="Chats"
+            inert={!narrow && split}
+            style={narrow ? undefined : { position: "relative", width: sidebarWidth, maxWidth: MAX_SIDEBAR_WIDTH }}
+          >
+            {!narrow && !split && (
+              <SidebarEdge
+                width={sidebarWidth}
+                rail={false}
+                railWidth={0}
+                showWordmark={false}
+                collapsible={false}
+                onChange={({ sidebarWidth: nextWidth }) => {
+                  if (nextWidth !== undefined) resizeSidebar(nextWidth);
+                }}
+              />
+            )}
             <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
               <h1 aria-label="Chats">
                 {page === "Home" || board || mailbox ? (
@@ -695,27 +752,7 @@ function ChatHome(props: Props) {
                 <input value={dmQuery} onChange={(e) => findDM(e.target.value)} placeholder="Find a DM…" />
               </label>
             )}
-            <div className="query-row">
-              <label className="inbox-search">
-                <Search size={17} />
-                <input
-                  ref={search}
-                  placeholder={narrow ? "Jump to or search…" : "Search Nodus Factory"}
-                  aria-label="Search chats"
-                  value={filter}
-                  onChange={(e) => {
-                    if (page !== "Search") visit("Search");
-                    setFilter(e.target.value);
-                    collapse(false);
-                  }}
-                />
-                {filter && (
-                  <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
-                    <X size={15} />
-                  </button>
-                )}
-              </label>
-            </div>
+            {narrow && searchField}
             {!narrow && (page === "Home" || board || mailbox) && (
               <label className="sidebar-find">
                 <SearchCode size={17} />
