@@ -382,10 +382,17 @@ export default function PhoneChat(props: Props) {
                         ))}
                       </div>
                     ))}
-                    {!messages.length && !pending && !error && !terminal.offline && chatApp && (resolved || (terminal.turn ?? 0) === 0) ? (
+                    {!messages.length &&
+                    !pending &&
+                    !error &&
+                    !terminal.offline &&
+                    chatApp &&
+                    (resolved || (terminal.turn ?? 0) === 0) ? (
                       <p className="chat-first-message">Start a conversation with {face.name}.</p>
                     ) : !messages.length && !pending && terminal.offline ? (
-                      <p role="status" className="chat-first-message">Offline · Waiting to reconnect</p>
+                      <p role="status" className="chat-first-message">
+                        Offline · Waiting to reconnect
+                      </p>
                     ) : !messages.length && !pending && screen === null && !error ? (
                       <div role="status" aria-label="Opening conversation" className="chat-loading">
                         <i />
