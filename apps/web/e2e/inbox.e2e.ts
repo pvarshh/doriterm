@@ -61,6 +61,10 @@ for (const phone of [true, false])
           await field.fill("Desktop draft round trip");
           await mailbox.click();
           await expect(page.locator(".mailbox-row")).toContainText("Desktop draft round trip");
+          await page.getByRole("button", { name: /^Delete draft for / }).click();
+          await expect(page.locator(".mailbox-row")).toHaveCount(0);
+          await page.getByRole("button", { name: "Undo", exact: true }).click();
+          await expect(page.locator(".mailbox-row")).toContainText("Desktop draft round trip");
           await page.reload();
           await mailbox.click();
           await page.locator(".mailbox-row").click();

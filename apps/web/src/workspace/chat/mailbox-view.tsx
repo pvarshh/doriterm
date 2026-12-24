@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { useMailbox, type MailItem } from "./mailbox.ts";
+import { Trash2 } from "lucide-react";
+import { writeMail, useMailbox, type MailItem } from "./mailbox.ts";
 
 export function MailboxView({ core, open }: { core: string; open: (item: MailItem) => boolean }) {
   const [folder, select] = useState<"drafts" | "sent">("drafts");
   const [unavailable, warn] = useState("");
-  const items = useMailbox(core)[folder];
+  const mailbox = useMailbox(core);
+  const items = mailbox[folder];
+  const [discarded, setDiscarded] = useState<MailItem>();
   return (
     <main className="mailbox-view">
       <h1>Drafts &amp; sent</h1>
@@ -20,29 +23,60 @@ export function MailboxView({ core, open }: { core: string; open: (item: MailIte
             }}
           >
             {f === "drafts" ? "Drafts" : "Sent"}
+            {f === "drafts" && mailbox.drafts.length > 0 && <small> {mailbox.drafts.length}</small>}
           </button>
         ))}
       </div>
+      {folder === "drafts" && discarded && !mailbox.drafts.some((draft) => draft.id === discarded.id) && (
+        <div className="draft-notice" role="status">
+          Draft deleted
+          <button
+            type="button"
+            onClick={() => {
+              writeMail(core, discarded, discarded.text, "draft");
+              setDiscarded(undefined);
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
       {unavailable && <p role="status">{unavailable}</p>}
       {items.length === 0 ? (
         <p>{folder === "drafts" ? "No drafts" : "No sent messages on this device yet"}</p>
       ) : (
         items.map((item) => (
-          <button
-            className="mailbox-row"
-            type="button"
-            key={item.receipt ?? item.id}
-            onClick={() => {
-              if (!open(item)) warn("This conversation is no longer available.");
-            }}
-          >
-            <strong>
-              {item.title}
-              {item.channel && (item.agents ? " · Agents" : " · Captain")}
-            </strong>
-            <time dateTime={new Date(item.time).toISOString()}>{new Date(item.time).toLocaleDateString()}</time>
-            <span>{item.text}</span>
-          </button>
+          <div className="mailbox-item" key={item.receipt ?? item.id}>
+            <button
+              className="mailbox-row"
+              type="button"
+              onClick={() => {
+                if (!open(item)) warn("This conversation is no longer available.");
+              }}
+            >
+              <strong>
+                {item.title}
+                {item.channel && (item.agents ? " · Agents" : " · Captain")}
+              </strong>
+              <time dateTime={new Date(item.time).toISOString()}>{new Date(item.time).toLocaleDateString()}</time>
+              <span>{item.text}</span>
+            </button>
+            {folder === "drafts" && (
+              <button
+                type="button"
+                className="discard-draft"
+                aria-label={"Delete draft for " + item.title}
+                title="Delete draft"
+                onClick={() => {
+                  writeMail(core, item, "", "draft", item.text);
+                  setDiscarded(item);
+                  warn("");
+                }}
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
         ))
       )}
     </main>

@@ -3983,14 +3983,41 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   padding: 20px 24px;
   color: var(--muted);
 }
+.mailbox-item {
+  display: flex;
+  align-items: center;
+  margin: 10px 20px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+}
 .mailbox-view .mailbox-row {
+  min-width: 0;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 3px 12px;
   width: 100%;
-  padding: 14px 24px;
+  padding: 12px 16px;
   text-align: left;
-  border-bottom: 1px solid var(--edge);
+}
+.discard-draft {
+  padding: 10px;
+  margin-right: 6px;
+  color: var(--muted);
+}
+.discard-draft:hover,
+.discard-draft:focus-visible {
+  color: var(--fg);
+  background: var(--hover);
+}
+.draft-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 24px;
+}
+.draft-notice button {
+  text-decoration: underline;
 }
 .mailbox-row time,
 .mailbox-row span {
