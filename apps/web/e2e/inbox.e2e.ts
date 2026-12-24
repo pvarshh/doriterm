@@ -177,7 +177,7 @@ for (const phone of [true, false])
           await box.fill("Read this");
           await box.press("ControlOrMeta+a");
           const linkButton = page.getByRole("button", { name: "Link", exact: true });
-          await linkButton.click();
+          await box.press("Meta+Shift+u");
           const linkEditor = page.getByRole("dialog", { name: "Insert link" });
           await expect(linkEditor.getByLabel("Display text")).toHaveValue("Read this");
           await linkEditor.getByRole("button", { name: "Cancel" }).click();

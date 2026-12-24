@@ -1,7 +1,15 @@
 import { Button, Dialog, Input } from "@doriface/ui";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { flushSync } from "react-dom";
-import { createContext, useState, use, type KeyboardEvent, type RefObject } from "react";
+import {
+  createContext,
+  useState,
+  use,
+  useEffect,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import {
   AtSign,
   Bold,
@@ -144,6 +152,31 @@ function linkMarkup(draft: LinkDraft) {
   return "[" + label + "](" + url.replace(/[()\\]/g, "\\$&") + ")";
 }
 
+function selectedLink(el: HTMLTextAreaElement): LinkDraft {
+  const label = el.value.slice(el.selectionStart, el.selectionEnd);
+  return {
+    start: el.selectionStart,
+    end: el.selectionEnd,
+    original: el.value,
+    limit: el.maxLength,
+    label,
+    url: /^https?:\/\//i.test(label) ? label : "",
+  };
+}
+
+export function pasteLink(event: ClipboardEvent<HTMLTextAreaElement>, change: (s: string) => void) {
+  const el = event.currentTarget;
+  if (el.disabled || el.readOnly || el.selectionStart === el.selectionEnd || event.clipboardData.files.length) return;
+  const draft = selectedLink(el);
+  const markup = linkMarkup({ ...draft, url: event.clipboardData.getData("text/plain") });
+  if (!markup) return;
+  const next = draft.original.slice(0, draft.start) + markup + draft.original.slice(draft.end);
+  if (draft.limit > 0 && next.length > draft.limit) return;
+  event.preventDefault();
+  flushSync(() => change(next));
+  el.setSelectionRange(draft.start + markup.length, draft.start + markup.length);
+}
+
 export function FormatBar({
   expanded = false,
   names = [],
@@ -162,6 +195,18 @@ export function FormatBar({
   });
   const [mentions, setMentions] = useState(false);
   const [link, editLink] = useState<LinkDraft | null>(null);
+  useEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    function shortcut(e: globalThis.KeyboardEvent) {
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== "u" || e.isComposing) return;
+      if (!el || el.disabled || el.readOnly) return;
+      e.preventDefault();
+      if (!e.repeat) editLink(selectedLink(el));
+    }
+    el.addEventListener("keydown", shortcut);
+    return () => el.removeEventListener("keydown", shortcut);
+  }, [field]);
   const markup = link ? linkMarkup(link) : "";
   const fits = link && (link.limit < 0 || link.original.length - (link.end - link.start) + markup.length <= link.limit);
   function applyLink() {
@@ -233,22 +278,15 @@ export function FormatBar({
               key={label}
               type="button"
               data-start-group={label === "Link" || label === "Numbered list" || label === "Quote" || undefined}
-              title={label}
+              title={label === "Link" ? "Insert link (⌘⇧U / Ctrl+Shift+U)" : label}
+              aria-keyshortcuts={label === "Link" ? "Meta+Shift+U Control+Shift+U" : undefined}
               aria-label={label}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 const el = field.current;
                 if (!el || el.disabled || el.readOnly) return;
                 if (label === "Link") {
-                  const selected = el.value.slice(el.selectionStart, el.selectionEnd);
-                  editLink({
-                    start: el.selectionStart,
-                    end: el.selectionEnd,
-                    original: el.value,
-                    limit: el.maxLength,
-                    label: selected,
-                    url: /^https?:\/\//i.test(selected) ? selected : "",
-                  });
+                  editLink(selectedLink(el));
                 } else if (label === "Code block") formatCodeBlock(el, change);
                 else formatSelection(el, before, after, change);
               }}

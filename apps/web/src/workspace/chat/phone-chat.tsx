@@ -4,7 +4,7 @@ import { lazy, Suspense } from "react";
 const SharedFiles = lazy(() => import("./shared-files.tsx"));
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
-import { formatShortcut, FormatBar, type Saved } from "./workspace.tsx";
+import { pasteLink, formatShortcut, FormatBar, type Saved } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
@@ -605,7 +605,7 @@ export default function PhoneChat(props: Props) {
                     if (pasted.length) {
                       e.preventDefault();
                       attach(pasted);
-                    }
+                    } else if (chatApp) pasteLink(e, update);
                   }}
                   onKeyDown={(e) => {
                     if (chatApp) formatShortcut(e, update);

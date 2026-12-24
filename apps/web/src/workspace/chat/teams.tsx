@@ -7,7 +7,7 @@ import { Markdown } from "./messages.tsx";
 import { ChatLinks } from "./chat-links.tsx";
 import { machineOf } from "../model.ts";
 import { Suspense } from "react";
-import { formatShortcut, FormatBar, SaveMessage, type Saved } from "./workspace.tsx";
+import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from "./workspace.tsx";
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
@@ -1092,6 +1092,9 @@ export function Teams({
                     )}
                     {!offline && <FormatBar expanded={!!target} names={names} field={field} change={setDraft} />}
                     <textarea
+                      onPaste={(e) => {
+                        if (!offline) pasteLink(e, setDraft);
+                      }}
                       data-chat-format={!offline || undefined}
                       ref={field}
                       rows={1}
