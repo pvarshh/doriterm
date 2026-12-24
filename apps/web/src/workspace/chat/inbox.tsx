@@ -383,7 +383,7 @@ function ChatHome(props: Props) {
                     {section === "Later" ? "Saved" : section === "Board" ? "Task board" : section}
                   </MenuItem>
                 ))
-                .reverse()}
+                .toReversed()}
             </Menu>
           </div>
         )}
