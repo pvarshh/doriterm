@@ -1318,6 +1318,7 @@ function OpenChat({
           title={title}
           face={face}
           searchText={findText ?? ""}
+          closeSearch={closeFind}
           inset={keyboard.inset}
         />
       </Suspense>

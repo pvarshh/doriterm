@@ -27,6 +27,7 @@ interface Props {
   readonly voice: Voice;
   readonly inset: number;
   readonly searchText?: string;
+  readonly closeSearch?: () => void;
   readonly title: string;
   readonly disabled: boolean;
 }
@@ -183,6 +184,7 @@ export default function PhoneChat(props: Props) {
   const [problem, setProblem] = useState("");
   const [away, setAway] = useState(false);
   const [limit, setLimit] = useState(16);
+  const [contextMessage, setContextMessage] = useState<Message>();
   const { messages, screen, error, resolved } = useHistory(props, revision);
   const query = props.searchText?.trim().toLowerCase();
   const visibleMessages = useMemo(
@@ -350,6 +352,22 @@ export default function PhoneChat(props: Props) {
                         {day.messages.map((m, i) => (
                           <Bubble
                             face={face}
+                            inContext={
+                              !query &&
+                              contextMessage?.time === m.time &&
+                              contextMessage.role === m.role &&
+                              contextMessage.text === m.text
+                            }
+                            showContext={
+                              query && props.closeSearch
+                                ? () => {
+                                    follow.current = false;
+                                    setLimit((n) => Math.max(n, messages.length - messages.indexOf(m) + 1));
+                                    setContextMessage(m);
+                                    props.closeSearch?.();
+                                  }
+                                : undefined
+                            }
                             previous={query ? undefined : day.messages[i - 1]}
                             key={m.time + "-" + i}
                             message={echo === m && pending ? { ...m, text: pending.text } : m}

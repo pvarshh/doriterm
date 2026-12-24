@@ -4175,3 +4175,14 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   color: var(--text-muted);
   font-size: 13px;
 }
+
+.workspace-shell .chat-stack article[aria-current="location"] {
+  box-shadow: inset 3px 0 currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.dm-show-context {
+  margin-top: 4px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

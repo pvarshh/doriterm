@@ -24,7 +24,7 @@ function teamText(text: string) {
 }
 import { Avatar, type Persona } from "./persona.tsx";
 import { Check, ChevronDown, Copy, FileDiff } from "lucide-react";
-import { lazy, memo, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
 export const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
@@ -67,6 +67,8 @@ export function Thumbnail({ file }: { readonly file: File }) {
 export const Bubble = memo(function Bubble({
   message,
   previous,
+  inContext,
+  showContext,
   face,
   path,
   readImage,
@@ -75,10 +77,19 @@ export const Bubble = memo(function Bubble({
   readonly face: Persona;
   readonly message: Message;
   readonly previous?: Message | undefined;
+  readonly inContext?: boolean;
+  readonly showContext?: (() => void) | undefined;
   readonly path: string;
   readonly readImage: ReadImage;
   readonly files?: readonly File[] | undefined;
 }) {
+  const article = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (inContext && article.current) {
+      article.current.focus({ preventScroll: true });
+      article.current.scrollIntoView({ block: "center" });
+    }
+  }, [inContext]);
   const [copied, setCopied] = useState(false);
   const mine = message.role === "user";
   const stamp = Date.parse(message.time);
@@ -96,6 +107,9 @@ export const Bubble = memo(function Bubble({
   return (
     <article
       className={mine ? "chat-mine" : "chat-other"}
+      ref={article}
+      tabIndex={inContext ? -1 : undefined}
+      aria-current={inContext ? "location" : undefined}
       data-continued={continued || undefined}
       aria-label={handoff ? "Team" : mine ? "You" : face.name}
     >
@@ -150,6 +164,11 @@ export const Bubble = memo(function Bubble({
             ),
           )}
         </Suspense>
+      )}
+      {showContext && (
+        <button type="button" className="dm-show-context" onClick={showContext}>
+          Show in conversation
+        </button>
       )}
     </article>
   );
