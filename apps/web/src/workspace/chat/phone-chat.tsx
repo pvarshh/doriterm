@@ -206,7 +206,7 @@ export default function PhoneChat(props: Props) {
     () =>
       daysOfMessages(messages)
         .filter((day) => day.key)
-        .reverse(),
+        .toReversed(),
     [messages],
   );
   const today = new Date();
