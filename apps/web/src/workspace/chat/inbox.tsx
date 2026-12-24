@@ -941,18 +941,23 @@ function ChatHome(props: Props) {
                   expandStars(true);
                 }}
               >
-                <button
-                  className="starred-heading"
-                  type="button"
-                  aria-expanded={starsExpanded}
-                  onClick={() => expandStars(!starsExpanded)}
-                >
-                  <Star size={15} /> Starred
-                </button>
-                {starsExpanded &&
-                  (pinned.length
-                    ? pinned.map(renderChat)
-                    : !filter && <p>Drag and drop important conversations here</p>)}
+                {pinned.length ? (
+                  <>
+                    <button
+                      className="starred-heading"
+                      type="button"
+                      aria-expanded={starsExpanded}
+                      onClick={() => expandStars(!starsExpanded)}
+                    >
+                      <Star size={15} /> Starred
+                    </button>
+                    {starsExpanded && pinned.map(renderChat)}
+                  </>
+                ) : (
+                  <span className="starred-heading" title="Drag a conversation here to star it">
+                    <Star size={15} /> Starred
+                  </span>
+                )}
               </section>
             )}
             <div className="inbox-count">

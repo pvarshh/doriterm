@@ -3892,13 +3892,6 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   font-size: 15px;
   color: inherit;
 }
-.starred-section > p {
-  margin: 2px 16px 8px 24px;
-  font-size: 13px;
-  line-height: 20px;
-  color: inherit;
-  opacity: 0.8;
-}
 .workspace-shell[data-small="false"]:is([data-section="Home"], [data-section="Board"]) {
   .factory-action-row {
     position: relative;
