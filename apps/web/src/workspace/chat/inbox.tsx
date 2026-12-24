@@ -182,9 +182,9 @@ function ChatHome(props: Props) {
   const [launchName, trackLaunch] = useState("");
   const launching = launchName ? sessions.find((session) => session.name === launchName) : undefined;
   const setup =
-    !narrow && launching?.address === active && launching?.state === "live" && agentKind(launching) !== "codex";
+    !narrow && launching?.address === active && launching?.state === "live" && launching.status?.app !== "codex";
   useEffect(() => {
-    if (launching && (launching.state !== "live" || agentKind(launching) === "codex")) trackLaunch("");
+    if (launching && (launching.state !== "live" || launching.status?.app === "codex")) trackLaunch("");
   }, [launching]);
   const [newChat, setNewChat] = useState(false);
   const [filter, setFilter] = useState("");
