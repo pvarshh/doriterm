@@ -47,6 +47,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Ellipsis,
+  EllipsisVertical,
   MessageCircle,
   Plus,
   Search,
@@ -1755,7 +1756,7 @@ function OpenChat({
 }) {
   const ask = useAskSession();
   const [manage, setManage] = useState(false);
-  const [tab, setTab] = useState<"messages" | "files" | "about">("messages");
+  const [tab, setTab] = useState<"messages" | "files">("messages");
   function openFiles() {
     setTab("files");
     findInChat(null);
@@ -1825,7 +1826,7 @@ function OpenChat({
             <button
               type="button"
               className="agent-name-menu"
-              aria-label={"Manage agent " + title}
+              aria-label={"Conversation details for " + title}
               onClick={() => setManage(true)}
             >
               <span>{title}</span>
@@ -1851,9 +1852,35 @@ function OpenChat({
         >
           <Search size={18} />
         </button>
-        <button type="button" aria-label="Open raw terminal" title="Open raw terminal" onClick={terminal}>
-          <SquareTerminal size={19} />
-        </button>
+        <Menu
+          align="end"
+          trigger={
+            <button type="button" aria-label="More conversation actions" title="More conversation actions">
+              <EllipsisVertical size={18} />
+            </button>
+          }
+        >
+          <MenuItem icon={<Info />} onClick={() => setManage(true)}>
+            Conversation details
+          </MenuItem>
+          <MenuItem icon={<Star />} onClick={toggleStar}>
+            {favorite ? "Remove from Starred" : "Add to Starred"}
+          </MenuItem>
+          <MenuItem icon={<SquareTerminal />} onClick={terminal}>
+            Open raw terminal
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem disabled={t.offline === true} onClick={() => ask({ kind: "rename", address: t.address })}>
+            Rename agent
+          </MenuItem>
+          <MenuItem
+            destructive
+            disabled={t.offline === true}
+            onClick={() => ask({ kind: "delete-agent", address: t.address })}
+          >
+            Delete agent…
+          </MenuItem>
+        </Menu>
         {closeDM && (
           <button type="button" aria-label="Close conversation" title="Close conversation" onClick={closeDM}>
             <X size={18} />
@@ -1868,18 +1895,7 @@ function OpenChat({
           </button>
           <button aria-pressed={tab === "files"} onClick={openFiles} type="button">
             <Files size={15} />
-            Files
-          </button>
-          <button
-            aria-pressed={tab === "about"}
-            onClick={() => {
-              setTab("about");
-              findInChat(null);
-            }}
-            type="button"
-          >
-            <Info size={15} />
-            About
+            Files &amp; links
           </button>
         </div>
       )}
@@ -1913,6 +1929,13 @@ function OpenChat({
         </div>
       )}
       <Dialog title={title} open={manage} onOpenChange={setManage} className="profile-dialog workspace-more">
+        <div className="agent-dialog-summary">
+          <Avatar face={face} size={42} />
+          <div>
+            <strong>{face.name}</strong>
+            <p>Codex · {activity(t)}</p>
+          </div>
+        </div>
         <button
           type="button"
           disabled={t.offline}
@@ -1937,18 +1960,6 @@ function OpenChat({
           Cancel
         </button>
       </Dialog>
-      {tab === "about" && (
-        <section className="about-agent">
-          <Avatar face={face} size={50} />
-          <h3>{title}</h3>
-          <p>
-            {face.name} · Codex · {activity(t)}
-          </p>
-          <button type="button" onClick={terminal}>
-            Open terminal
-          </button>
-        </section>
-      )}
       <Suspense fallback={<div role="status" aria-label="Opening chat" className="chat-loading" />}>
         <Chat
           onDraftOpen={onDraftOpen}

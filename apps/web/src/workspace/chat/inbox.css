@@ -5362,3 +5362,17 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .file-template-preview .dt-markdown {
   padding: 0;
 }
+
+.agent-dialog-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.agent-dialog-summary p {
+  margin: 2px 0;
+  color: var(--muted-foreground);
+}
+.dm-shared-files strong {
+  overflow-wrap: anywhere;
+}
