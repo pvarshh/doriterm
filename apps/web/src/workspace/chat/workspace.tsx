@@ -17,6 +17,8 @@ import {
   Strikethrough,
   Code,
   SquareCode,
+  Minus,
+  Pilcrow,
   Quote,
   List,
   ListOrdered,
@@ -86,6 +88,25 @@ function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string
   flushSync(() => change(next));
   el.focus();
   el.setSelectionRange(from, to);
+}
+
+function formatParagraph(el: HTMLTextAreaElement, level: number, change: (s: string) => void) {
+  const { value, selectionStart, selectionEnd } = el;
+  const start = value.slice(0, selectionStart).lastIndexOf("\n") + 1;
+  const boundary = Math.max(selectionStart, selectionEnd - 1);
+  const end = value.indexOf("\n", boundary);
+  const stop = end === -1 ? value.length : end;
+  const prefix = level ? "#".repeat(level) + " " : "";
+  const block = value
+    .slice(start, stop)
+    .split("\n")
+    .map((line) => prefix + line.replace(/^#{1,6} +/, ""))
+    .join("\n");
+  const next = value.slice(0, start) + block + value.slice(stop);
+  if (el.maxLength > 0 && next.length > el.maxLength) return;
+  flushSync(() => change(next));
+  el.focus();
+  el.setSelectionRange(start, start + block.length);
 }
 
 function formatCodeBlock(el: HTMLTextAreaElement, change: (s: string) => void) {
@@ -266,34 +287,64 @@ export function FormatBar({
               ["Bold", Bold, "**", "**"],
               ["Italic", Italic, "_", "_"],
               ["Strikethrough", Strikethrough, "~~", "~~"],
+              ["Paragraph", Pilcrow, "", ""],
               ["Link", Link2, "", ""],
               ["Numbered list", ListOrdered, "1. ", ""],
               ["Bulleted list", List, "- ", ""],
               ["Quote", Quote, "> ", ""],
               ["Code", Code, String.fromCharCode(96), String.fromCharCode(96)],
               ["Code block", SquareCode, "", ""],
+              ["Divider", Minus, "", ""],
             ] as const
-          ).map(([label, Icon, before, after]) => (
-            <button
-              key={label}
-              type="button"
-              data-start-group={label === "Link" || label === "Numbered list" || label === "Quote" || undefined}
-              title={label === "Link" ? "Insert link (⌘⇧U / Ctrl+Shift+U)" : label}
-              aria-keyshortcuts={label === "Link" ? "Meta+Shift+U Control+Shift+U" : undefined}
-              aria-label={label}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                const el = field.current;
-                if (!el || el.disabled || el.readOnly) return;
-                if (label === "Link") {
-                  editLink(selectedLink(el));
-                } else if (label === "Code block") formatCodeBlock(el, change);
-                else formatSelection(el, before, after, change);
-              }}
-            >
-              <Icon size={16} />
-            </button>
-          ))}
+          ).map(([label, Icon, before, after]) =>
+            label === "Paragraph" ? (
+              <label key={label} className="paragraph-style" title="Paragraph style">
+                <Icon size={16} />
+                <select
+                  aria-label="Paragraph style"
+                  defaultValue=""
+                  onChange={(event) => {
+                    const el = field.current;
+                    if (el && !el.disabled && !el.readOnly) formatParagraph(el, Number(event.target.value), change);
+                    event.target.value = "";
+                  }}
+                >
+                  <option value="" hidden>
+                    Paragraph style
+                  </option>
+                  <option value="0">Paragraph</option>
+                  {[1, 2, 3].map((level) => (
+                    <option key={level} value={level}>
+                      Heading {level}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <button
+                key={label}
+                type="button"
+                data-start-group={label === "Link" || label === "Numbered list" || label === "Quote" || undefined}
+                title={label === "Link" ? "Insert link (⌘⇧U / Ctrl+Shift+U)" : label}
+                aria-keyshortcuts={label === "Link" ? "Meta+Shift+U Control+Shift+U" : undefined}
+                aria-label={label}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const el = field.current;
+                  if (!el || el.disabled || el.readOnly) return;
+                  if (label === "Link") {
+                    editLink(selectedLink(el));
+                  } else if (label === "Divider") {
+                    const left = el.value.slice(0, el.selectionStart);
+                    insert((left && !left.endsWith("\n\n") ? (left.endsWith("\n") ? "\n" : "\n\n") : "") + "---\n\n");
+                  } else if (label === "Code block") formatCodeBlock(el, change);
+                  else formatSelection(el, before, after, change);
+                }}
+              >
+                <Icon size={16} />
+              </button>
+            ),
+          )}
         </div>
       )}
       {link && (
