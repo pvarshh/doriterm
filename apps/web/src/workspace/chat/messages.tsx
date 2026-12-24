@@ -1,4 +1,4 @@
-import { messageTime, useMessageDisplay } from "./message-display.tsx";
+import { preciseMessageTime, messageTime, useMessageDisplay } from "./message-display.tsx";
 import { Dialog, DialogClose, Menu, PointMenu, MenuItem } from "@doriface/ui";
 import { SaveMessage, Unread } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
@@ -201,9 +201,15 @@ export const Bubble = memo(function Bubble({
   const [copied, setCopied] = useState(false);
   const mine = message.role === "user";
   const stamp = Date.parse(message.time);
-  const gap = previous?.role === "assistant" ? stamp - Date.parse(previous.time) : NaN;
-  const continued = !display.compact && chatApp && !mine && gap >= 0 && gap <= 5 * 60_000;
+  const gap = previous?.role === message.role ? stamp - Date.parse(previous.time) : NaN;
+  const teamTurn = mine && (message.text.startsWith("[Team ") || previous?.text.startsWith("[Team "));
+  const continued = !display.compact && chatApp && !boundary && !teamTurn && gap >= 0 && gap <= 5 * 60_000;
   const clock = messageTime(stamp, display.clock24);
+  const timestamp = (
+    <time dateTime={message.time || undefined} title={preciseMessageTime(stamp, display.clock24)}>
+      {clock}
+    </time>
+  );
   const handoff = mine && message.text.startsWith("[Team ") && teamText(message.text) !== message.text;
   let caption = teamText(message.text);
   // The terminal prefixes attached files with numbered placeholders. Keep
@@ -295,13 +301,13 @@ export const Bubble = memo(function Bubble({
             {handoff ? "#" : "Y"}
           </span>
           <span className="face-name">{handoff ? "Team" : "You"}</span>
-          <time>{clock}</time>
+          {timestamp}
           {actions}
         </div>
       )}
       {!mine ? (
         <div className="chat-by">
-          <Avatar face={face} size={30} /> <span className="face-name">{face.name}</span> <time>{clock}</time>
+          <Avatar face={face} size={30} /> <span className="face-name">{face.name}</span> {timestamp}
           {actions}
         </div>
       ) : null}

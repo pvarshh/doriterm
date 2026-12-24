@@ -4160,10 +4160,15 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   height: 0;
   pointer-events: none;
 }
-.workspace-shell[data-small="false"] .chat-stack article[data-continued] .chat-by :is(.bot-face, .face-name) {
+.workspace-shell[data-small="false"]
+  .chat-stack
+  article[data-continued]
+  .chat-by
+  :is(.bot-face, .self-face, .face-name) {
   display: none;
 }
 .workspace-shell[data-small="false"] article[data-continued] .chat-by time {
+  pointer-events: auto;
   position: absolute;
   inset-inline-start: 3px;
   width: calc(var(--message-start) - 9px);

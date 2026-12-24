@@ -12,6 +12,11 @@ export function messageTime(date: number | string, clock24: boolean) {
   const value = new Date(date);
   return Number.isFinite(value.getTime()) ? (clock24 ? fullTime : localTime).format(value) : "";
 }
+const preciseLocal = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "medium" });
+const precise24 = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "medium", hourCycle: "h23" });
+export function preciseMessageTime(time: number, clock24: boolean) {
+  return Number.isFinite(time) ? (clock24 ? precise24 : preciseLocal).format(time) : undefined;
+}
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: "long" });
 const monthDay = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 export function inboxDate(time: number, now: number, clock24: boolean) {
