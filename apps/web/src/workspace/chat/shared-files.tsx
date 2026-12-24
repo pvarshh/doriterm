@@ -1,15 +1,15 @@
 import { createHtmlRenderer } from "@pierre/words/html";
 import { openTerminalLink } from "../../desktop/bridge.ts";
-import { FileText, Link2 } from "lucide-react";
-import { useContext, useMemo } from "react";
+import { FileText, ImageIcon, Link2, Search } from "lucide-react";
+import { useContext, useMemo, useState } from "react";
 import { besideFile } from "../../viewer/markdown-links.ts";
 import { LinkedFile } from "../../viewer/viewer-context.ts";
-import { fileName } from "../../viewer/viewer-kind.ts";
+import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { Message } from "./conversation.ts";
 import { SavedImage } from "./messages.tsx";
 
 function sharedResources(messages: readonly Message[], cwd: string, includeLinks: boolean) {
-  const links = new Map<string, string>();
+  const links = new Map<string, { label: string; time: string }>();
   const files = new Map<string, { label: string; time: string; role: Message["role"] }>();
   const template = document.createElement("template");
   const renderer = createHtmlRenderer({ controls: false, math: false });
@@ -22,7 +22,8 @@ function sharedResources(messages: readonly Message[], cwd: string, includeLinks
         if (includeLinks && href && element.matches("a[href]") && /^https?:\/\//i.test(href)) {
           try {
             const url = new URL(href);
-            if (!links.has(url.href)) links.set(url.href, element.textContent?.trim() || url.hostname);
+            if (!links.has(url.href))
+              links.set(url.href, { label: element.textContent?.trim() || url.hostname, time: m.time });
           } catch {
             continue;
           }
@@ -63,41 +64,107 @@ export default function SharedFiles({
   preview: (time: string, part: number) => Promise<string>;
 }) {
   const open = useContext(LinkedFile);
-  const { files, links } = useMemo(() => sharedResources(messages, cwd, true), [messages, cwd]);
-  const images = messages
-    .toReversed()
-    .flatMap((m) => (m.images ?? []).map((image) => ({ time: m.time, part: image.part })));
+  const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("Newest");
+  const resources = useMemo(() => {
+    const { files, links } = sharedResources(messages, cwd, true);
+    return [
+      ...files.map(([path, { label, time }]) => ({
+        kind: viewerKind(path) === "image" ? "Media" : "Files",
+        title: fileName(path),
+        detail: label === fileName(path) ? "" : label,
+        path,
+        time,
+        part: null,
+      })),
+      ...links.map(([path, { label, time }]) => ({
+        kind: "Links",
+        title: label,
+        detail: new URL(path).hostname,
+        path,
+        time,
+        part: null,
+      })),
+      ...messages.flatMap((m) =>
+        (m.images ?? []).map((image) => ({
+          kind: "Media",
+          title: "Image attachment",
+          detail: "",
+          path: "",
+          time: m.time,
+          part: image.part,
+        })),
+      ),
+    ].sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  }, [messages, cwd]);
+  const term = query.trim().toLowerCase();
+  const matches = resources.filter(
+    (item) =>
+      (filter === "All" || item.kind === filter) &&
+      [item.title, item.detail, item.path].some((value) => value.toLowerCase().includes(term)),
+  );
+  if (sort === "Oldest") matches.reverse();
   return (
     <section aria-label="Files and links" className="dm-shared-files">
+      <div className="dm-resource-tools">
+        <label>
+          <Search size={16} aria-hidden />
+          <input
+            type="search"
+            aria-label="Search files"
+            placeholder="Search files"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="dm-resource-options">
+          <div role="group" aria-label="Resource type">
+            {["All", "Files", "Media", "Links"].map((type) => (
+              <button key={type} type="button" aria-pressed={filter === type} onClick={() => setFilter(type)}>
+                {type}
+              </button>
+            ))}
+          </div>
+          <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option>Newest</option>
+            <option>Oldest</option>
+          </select>
+        </div>
+      </div>
       {error && (
         <button onClick={retry} type="button">
           Couldn’t refresh files · Retry
         </button>
       )}
-      {!error && !files.length && !images.length && !links.length && (
-        <p role="status">{loaded ? "No files or links in recent messages." : "Opening files…"}</p>
+      {!error && matches.length === 0 && (
+        <p role="status">
+          {!loaded
+            ? "Opening files…"
+            : resources.length
+              ? "No matching items."
+              : "No files or links in recent messages."}
+        </p>
       )}
-      {files.map(([path, { label }]) => (
-        <button type="button" key={path} onClick={() => open?.(path)}>
-          <FileText size={19} aria-hidden />
-          <span>
-            <strong>{fileName(path)}</strong>
-            {label && label !== fileName(path) && <small>{label}</small>}
-          </span>
-        </button>
-      ))}
-      {links.map(([href, label]) => (
-        <button type="button" key={href} title={href} onClick={() => openTerminalLink(href)}>
-          <Link2 size={19} aria-hidden />
-          <span>
-            <strong>{label}</strong>
-            <small>{new URL(href).hostname}</small>
-          </span>
-        </button>
-      ))}
-      {images.map(({ time, part }, i) => (
-        <SavedImage key={time + "-" + part} number={i + 1} small={false} load={() => preview(time, part)} />
-      ))}
+      {matches.map(({ kind, title, detail, path, time, part }, i) => {
+        if (part !== null)
+          return <SavedImage key={time + "-" + part} number={i + 1} small={false} load={() => preview(time, part)} />;
+        const Icon = kind === "Links" ? Link2 : kind === "Media" ? ImageIcon : FileText;
+        return (
+          <button
+            key={path}
+            type="button"
+            title={path}
+            onClick={() => (kind === "Links" ? openTerminalLink(path) : open?.(path))}
+          >
+            <Icon size={19} aria-hidden />
+            <span>
+              <strong>{title}</strong>
+              {detail && <small>{detail}</small>}
+            </span>
+          </button>
+        );
+      })}
     </section>
   );
 }
