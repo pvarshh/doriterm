@@ -19,7 +19,6 @@ import {
   Strikethrough,
   Code,
   SquareCode,
-  Minus,
   Pilcrow,
   Quote,
   List,
@@ -191,8 +190,10 @@ export function formatSelection(el: HTMLTextAreaElement, before: string, after: 
 }
 
 export function formatShortcut(event: KeyboardEvent<HTMLTextAreaElement>, change: (s: string) => void) {
-  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.nativeEvent.isComposing) return;
-  const mark = event.key.toLowerCase() === "b" ? "**" : event.key.toLowerCase() === "i" ? "_" : "";
+  if (!(event.metaKey || event.ctrlKey) || event.altKey || event.nativeEvent.isComposing) return;
+  const key = event.key.toLowerCase();
+  const marks: Record<string, string> = event.shiftKey ? { x: "~~", c: "`" } : { b: "**", i: "_" };
+  const mark = marks[key];
   if (!mark) return;
   event.preventDefault();
   event.stopPropagation();
@@ -258,14 +259,26 @@ export function FormatBar({
   const [formatting, setFormatting] = useState(() => guardedLocalStorage().getItem(preference) === "on");
   const [mentions, setMentions] = useState(false);
   const [link, editLink] = useState<LinkDraft | null>(null);
+  function toggleFormatting() {
+    setFormatting(!formatting);
+    guardedLocalStorage().setItem(preference, formatting ? "off" : "on");
+    setMentions(false);
+    field.current?.focus();
+  }
+  const toggleFromKeyboard = useEffectEvent(toggleFormatting);
   useEffect(() => {
     const el = field.current;
     if (!el) return;
     function shortcut(e: globalThis.KeyboardEvent) {
-      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== "u" || e.isComposing) return;
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.isComposing) return;
       if (!el || el.disabled || el.readOnly) return;
+      const key = e.key.toLowerCase();
+      if (key !== "u" && key !== "f") return;
       e.preventDefault();
-      if (!e.repeat) editLink(selectedLink(el));
+      e.stopPropagation();
+      if (e.repeat) return;
+      if (key === "f") toggleFromKeyboard();
+      else editLink(selectedLink(el));
     }
     el.addEventListener("keydown", shortcut);
     return () => el.removeEventListener("keydown", shortcut);
@@ -295,14 +308,11 @@ export function FormatBar({
     <div className="compose-tools">
       <button
         type="button"
-        aria-label="Format text"
+        aria-label={formatting ? "Hide formatting" : "Show formatting"}
+        aria-keyshortcuts="Meta+Shift+F Control+Shift+F"
+        title={(formatting ? "Hide formatting" : "Show formatting") + " (⌘⇧F / Ctrl+Shift+F)"}
         aria-pressed={formatting}
-        onClick={() => {
-          setFormatting(!formatting);
-          guardedLocalStorage().setItem(preference, formatting ? "off" : "on");
-          setMentions(false);
-          field.current?.focus();
-        }}
+        onClick={toggleFormatting}
       >
         Aa
       </button>
@@ -321,7 +331,7 @@ export function FormatBar({
         </div>
       )}
       {formatting && (
-        <div className="format-bar" role="group" aria-label="Formatting">
+        <div className="format-bar" role="toolbar" aria-label="Formatting">
           {(
             [
               ["Bold", Bold, "**", "**"],
@@ -334,7 +344,6 @@ export function FormatBar({
               ["Quote", Quote, "> ", ""],
               ["Code", Code, String.fromCharCode(96), String.fromCharCode(96)],
               ["Code block", SquareCode, "", ""],
-              ["Divider", Minus, "", ""],
             ] as const
           ).map(([label, Icon, before, after]) =>
             label === "Paragraph" ? (
@@ -345,7 +354,14 @@ export function FormatBar({
                   defaultValue=""
                   onChange={(event) => {
                     const el = field.current;
-                    if (el && !el.disabled && !el.readOnly) formatParagraph(el, Number(event.target.value), change);
+                    if (el && !el.disabled && !el.readOnly) {
+                      if (event.target.value === "divider") {
+                        const left = el.value.slice(0, el.selectionStart);
+                        insert(
+                          (left && !left.endsWith("\n\n") ? (left.endsWith("\n") ? "\n" : "\n\n") : "") + "---\n\n",
+                        );
+                      } else formatParagraph(el, Number(event.target.value), change);
+                    }
                     event.target.value = "";
                   }}
                 >
@@ -358,6 +374,7 @@ export function FormatBar({
                       Heading {level}
                     </option>
                   ))}
+                  <option value="divider">Divider</option>
                 </select>
               </label>
             ) : (
@@ -374,9 +391,6 @@ export function FormatBar({
                   if (!el || el.disabled || el.readOnly) return;
                   if (label === "Link") {
                     editLink(selectedLink(el));
-                  } else if (label === "Divider") {
-                    const left = el.value.slice(0, el.selectionStart);
-                    insert((left && !left.endsWith("\n\n") ? (left.endsWith("\n") ? "\n" : "\n\n") : "") + "---\n\n");
                   } else if (label === "Code block") formatCodeBlock(el, change);
                   else formatSelection(el, before, after, change);
                 }}
