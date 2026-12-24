@@ -4772,3 +4772,16 @@ body:has(.workspace-shell[data-scheme="dark"]) .factory-prefs[role="dialog"] {
     background-image: linear-gradient(145deg, #0007, transparent);
   }
 }
+
+body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
+  color-scheme: light;
+  --foreground: #1d1c1d;
+  --popover: #fff;
+  --muted-foreground: #616061;
+  --border: #d8d7d8;
+  color: var(--foreground);
+  background: var(--popover);
+  nav button[aria-current] {
+    color: white;
+  }
+}
