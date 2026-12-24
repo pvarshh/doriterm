@@ -97,6 +97,8 @@ export function Teams({
   filter,
   navigation,
   onVisit,
+  visible,
+  show,
   agents,
   connection,
   open,
@@ -104,13 +106,13 @@ export function Teams({
   target: HTMLElement | null;
   filter: string;
   navigation: Ref<ChannelNavigation>;
+  visible: boolean;
+  show: (open: boolean) => void;
   onVisit: (id: string, title: string) => void;
   agents: Agent[];
   connection: HcConnection;
   open: (session: Session) => void;
 }) {
-  const [visible, show] = useState(false);
-
   const [key, select] = useState("");
   const [editing, edit] = useState(false);
   const [name, rename] = useState("");

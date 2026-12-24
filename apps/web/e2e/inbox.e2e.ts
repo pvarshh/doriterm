@@ -60,6 +60,9 @@ for (const phone of [true, false])
           const field = page.locator(".compose-fields textarea");
           await field.fill("Desktop draft round trip");
           await mailbox.click();
+          await expect(mailbox).toHaveAttribute("aria-current", "page");
+          await expect(threads.locator('[aria-current="page"]')).toHaveCount(0);
+          await expect(page.getByRole("button", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
           await expect(page.locator(".mailbox-row")).toContainText("Desktop draft round trip");
           await page.getByRole("button", { name: /^Delete draft for / }).click();
           await expect(page.locator(".mailbox-row")).toHaveCount(0);

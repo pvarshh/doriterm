@@ -144,6 +144,7 @@ function ChatHome(props: Props) {
   const [page, navigate] = useState("Home");
   const board = page === "Board";
   const mailbox = !narrow && page === "Drafts & sent";
+  const [teamsVisible, showTeams] = useState(false);
   const channelNavigation = useRef<ChannelNavigation>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -291,6 +292,7 @@ function ChatHome(props: Props) {
         menu(true);
         return;
       }
+      if (mailbox || board || teamsVisible) return;
       if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !shown.length) return;
       const index = shown.findIndex((c) => c.t.address === selectedId);
       const next =
@@ -339,7 +341,7 @@ function ChatHome(props: Props) {
             event.dataTransfer.effectAllowed = "move";
           }}
           title={title + " · " + activity(t)}
-          aria-current={!board && selected?.t.address === t.address ? "page" : undefined}
+          aria-current={!board && !mailbox && !teamsVisible && selected?.t.address === t.address ? "page" : undefined}
           onClick={() => {
             enter(t);
           }}
@@ -428,7 +430,7 @@ function ChatHome(props: Props) {
           aria-label={label === "Board" ? "To-dos" : label}
           title={label === "Board" ? "Task board" : undefined}
           type="button"
-          aria-current={page === label ? "page" : undefined}
+          aria-current={(mailbox ? "Home" : page) === label ? "page" : undefined}
           onClick={() => visit(label)}
         >
           <span>
@@ -790,9 +792,11 @@ function ChatHome(props: Props) {
                 target={narrow ? null : target}
                 filter={filter}
                 navigation={channelNavigation}
+                visible={teamsVisible}
+                show={showTeams}
                 onVisit={(channel, title) => {
-                  if (mailbox) navigate("Home");
-                  rememberVisit({ section: mailbox ? "Home" : page, channel, title: "#" + title });
+                  if (board || mailbox) navigate("Home");
+                  rememberVisit({ section: board || mailbox ? "Home" : page, channel, title: "#" + title });
                 }}
                 agents={agents.map((c) => ({
                   t: c.t,

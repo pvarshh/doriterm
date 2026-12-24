@@ -1600,6 +1600,7 @@
   color: #e4dce6;
   border-radius: 6px;
 }
+.workspace-shell .jump-list button[aria-current="page"],
 .workspace-shell .channel-links button[aria-current="page"],
 .workspace-shell:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
   background: #f4e5f6;
@@ -3417,6 +3418,7 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
     aside :is(.jump-list button, .channel-links button, .thread-link, .dm-title, .team-launch) {
       color: #b9c0d1;
     }
+    .jump-list button[aria-current="page"],
     .channel-links button[aria-current="page"],
     &:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
       background: #304962;
