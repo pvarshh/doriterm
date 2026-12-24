@@ -4111,3 +4111,36 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   color: inherit;
   font: inherit;
 }
+
+/* Nearby updates share a byline. Keep each message's time and actions reachable. */
+.workspace-shell[data-small="false"] .chat-stack article[data-continued] {
+  padding-block: 3px;
+}
+.workspace-shell[data-small="false"] article[data-continued] .chat-by {
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 0;
+  pointer-events: none;
+}
+.workspace-shell[data-small="false"] .chat-stack article[data-continued] .chat-by :is(.bot-face, .face-name) {
+  display: none;
+}
+.workspace-shell[data-small="false"] article[data-continued] .chat-by time {
+  position: absolute;
+  inset-inline-start: 3px;
+  width: calc(var(--message-start) - 9px);
+  text-align: center;
+  font-size: 10px;
+}
+.workspace-shell[data-small="false"] article[data-continued] .chat-by button {
+  position: relative;
+  top: 6px;
+  background: var(--base);
+  pointer-events: auto;
+}
+.workspace-shell[data-small="false"] article[data-continued] .chat-by button:last-child {
+  margin-inline-end: 6px;
+}
+.workspace-shell[data-small="false"] article[data-continued]:not(:hover):not(:focus-within) time {
+  opacity: 0;
+}

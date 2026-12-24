@@ -335,6 +335,7 @@ export default function PhoneChat(props: Props) {
                         {day.messages.map((m, i) => (
                           <Bubble
                             face={face}
+                            previous={day.messages[i - 1]}
                             key={m.time + "-" + i}
                             message={echo === m && pending ? { ...m, text: pending.text } : m}
                             files={echo === m ? pending?.files : undefined}

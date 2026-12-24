@@ -66,6 +66,7 @@ export function Thumbnail({ file }: { readonly file: File }) {
 
 export const Bubble = memo(function Bubble({
   message,
+  previous,
   face,
   path,
   readImage,
@@ -73,6 +74,7 @@ export const Bubble = memo(function Bubble({
 }: {
   readonly face: Persona;
   readonly message: Message;
+  readonly previous?: Message | undefined;
   readonly path: string;
   readonly readImage: ReadImage;
   readonly files?: readonly File[] | undefined;
@@ -80,6 +82,8 @@ export const Bubble = memo(function Bubble({
   const [copied, setCopied] = useState(false);
   const mine = message.role === "user";
   const stamp = Date.parse(message.time);
+  const gap = previous?.role === "assistant" ? stamp - Date.parse(previous.time) : NaN;
+  const continued = chatApp && !mine && gap >= 0 && gap <= 5 * 60_000;
   const clock = Number.isFinite(stamp)
     ? new Date(stamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
     : "";
@@ -90,7 +94,11 @@ export const Bubble = memo(function Bubble({
     />
   );
   return (
-    <article className={mine ? "chat-mine" : "chat-other"} aria-label={mine ? "You" : "Codex"}>
+    <article
+      className={mine ? "chat-mine" : "chat-other"}
+      data-continued={continued || undefined}
+      aria-label={handoff ? "Team" : mine ? "You" : face.name}
+    >
       {mine && chatApp && (
         <div className="chat-by">
           <span className="self-face" aria-hidden>
