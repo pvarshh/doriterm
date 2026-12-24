@@ -1,3 +1,4 @@
+@import "./evidence-panel.css";
 .inbox,
 .profile-dialog {
   --base: #101113;
