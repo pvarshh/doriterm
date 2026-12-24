@@ -75,8 +75,8 @@ export function WorkspaceAppearance({ appearance: a }: { appearance: ReturnType<
       <h3>Color Mode</h3>
       <p>Choose light or dark, or follow your computer’s settings.</p>
       <div className="appearance-modes" role="group" aria-label="Color mode">
-        {(["Light", "Dark", "System"] as const).map((mode, i) => {
-          const Icon = [Sun, Moon, Laptop][i]!;
+        {(["Light", "Dark", "System"] as const).map((mode) => {
+          const Icon = { Light: Sun, Dark: Moon, System: Laptop }[mode];
           return (
             <button key={mode} aria-pressed={a.mode === mode} onClick={() => a.changeMode(mode)}>
               <Icon size={16} />
