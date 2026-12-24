@@ -941,7 +941,7 @@ function ChatHome(props: Props) {
       {!pickProject && (
         <div className="dm-recipient-picker">
           <label>
-            To{" "}
+            To:{" "}
             <input
               autoFocus
               type="search"
@@ -959,27 +959,29 @@ function ChatHome(props: Props) {
               onKeyDown={destinationKeys}
             />
           </label>
-          <div className="dm-recipient-results" role="listbox" id="recipient-results" aria-label="Recipients">
-            {destinations.map((item, i) => (
-              <button
-                key={item.id}
-                type="button"
-                role="option"
-                id={"recipient-option-" + i}
-                aria-selected={highlighted === i}
-                tabIndex={-1}
-                onClick={() => goToDestination(i)}
-              >
-                {item.face ? <Avatar face={item.face} size={24} /> : <Hash size={20} aria-hidden />}
-                <span>{item.face ? item.name : item.name.slice(1)}</span>
-                {item.face && item.face.name !== item.name && <small>{item.face.name}</small>}
-              </button>
-            ))}
-            {destinations.length === 0 && <p role="status">No matching conversations</p>}
+          <div className="dm-recipient-menu">
+            <div className="dm-recipient-results" role="listbox" id="recipient-results" aria-label="Recipients">
+              {destinations.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  id={"recipient-option-" + i}
+                  aria-selected={highlighted === i}
+                  tabIndex={-1}
+                  onClick={() => goToDestination(i)}
+                >
+                  {item.face ? <Avatar face={item.face} size={24} /> : <Hash size={20} aria-hidden />}
+                  <span>{item.face ? item.name : item.name.slice(1)}</span>
+                  {item.face && item.face.name !== item.name && <small>{item.face.name}</small>}
+                </button>
+              ))}
+              {destinations.length === 0 && <p role="status">No matching conversations</p>}
+            </div>
+            <button type="button" onClick={() => setPickProject(true)}>
+              <Plus size={17} /> Start a new agent
+            </button>
           </div>
-          <button type="button" onClick={() => setPickProject(true)}>
-            <Plus size={17} /> Start a new agent
-          </button>
         </div>
       )}
       {pickProject && (

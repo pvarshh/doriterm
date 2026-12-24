@@ -5522,8 +5522,33 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   width: 30px;
   height: 30px;
 }
+.dm-compose-pane .dm-recipient-picker {
+  position: relative;
+}
+.dm-compose-pane .dm-recipient-menu {
+  position: absolute;
+  z-index: 2;
+  inset: 100% 16px auto 32px;
+  padding-block: 4px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px #0002;
+}
 .dm-compose-pane .dm-recipient-results {
+  max-height: min(36vh, 256px);
+  padding: 0;
   border: 0;
+}
+.dm-compose-pane .dm-recipient-menu > button {
+  border-top: 1px solid var(--edge);
+}
+.dm-compose-pane .dm-recipient-results button {
+  min-height: 32px;
+}
+.dm-compose-pane h1 {
+  font-weight: 700;
 }
 .dm-compose-pane .dm-recipient-picker button,
 .dm-compose-pane .project-choices {
@@ -5562,6 +5587,13 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   color: inherit;
   font: inherit;
   resize: vertical;
+}
+.dm-unaddressed-compose:focus-within {
+  border-color: var(--muted);
+}
+.dm-unaddressed-compose textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .dm-unaddressed-compose .compose-tools {
   display: contents;
