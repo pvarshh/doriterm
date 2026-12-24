@@ -10,9 +10,10 @@ import { Teams } from "./teams.tsx";
 import { ConnectionLine } from "../reconnect-status.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
-import { Dialog } from "@doriface/ui";
+import { Dialog, Menu, MenuItem } from "@doriface/ui";
 import {
   House,
+  Clock,
   SearchCode,
   SunMoon,
   PanelsTopLeft,
@@ -364,6 +365,26 @@ function ChatHome(props: Props) {
             >
               <ArrowRight size={19} />
             </button>
+            <Menu
+              modal={false}
+              trigger={
+                <button type="button" aria-label="Show history" title="Show history">
+                  <Clock size={19} />
+                </button>
+              }
+            >
+              {recent
+                .map((section, at) => (
+                  <MenuItem
+                    key={at}
+                    aria-current={cursor === at ? "page" : undefined}
+                    onClick={() => visit(section, at)}
+                  >
+                    {section === "Later" ? "Saved" : section === "Board" ? "Task board" : section}
+                  </MenuItem>
+                ))
+                .reverse()}
+            </Menu>
           </div>
         )}
         <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
@@ -527,8 +548,8 @@ function ChatHome(props: Props) {
                   aria-label="Search chats"
                   value={filter}
                   onChange={(e) => {
+                    if (page !== "Search") visit("Search");
                     setFilter(e.target.value);
-                    if (page !== "Search") navigate("Search");
                     collapse(false);
                   }}
                 />
@@ -579,7 +600,12 @@ function ChatHome(props: Props) {
                 target={narrow ? null : target}
                 filter={filter}
                 closeSignal={closeSignal}
-                agents={agents.map((c) => ({ t: c.t, title: c.title, face: c.face, status: activity(c.t) }))}
+                agents={agents.map((c) => ({
+                  t: c.t,
+                  title: c.title,
+                  face: c.face,
+                  status: activity(c.t),
+                }))}
                 connection={props.connection}
                 open={open}
               />

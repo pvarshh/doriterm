@@ -2496,7 +2496,7 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room {
 .workspace-history button:nth-child(3) {
   left: calc(27.45% - 64px);
 }
-.workspace-shell .history-link {
+.workspace-history button:nth-child(4) {
   left: calc(27.45% - 32px);
   top: 10px;
 }

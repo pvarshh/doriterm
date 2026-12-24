@@ -39,6 +39,11 @@ for (const phone of [true, false])
         await expect(page.getByRole("button", { name: "New chat", exact: true })).toBeVisible();
         await expect(page.locator(".inbox-top h1")).toHaveCSS("white-space", "nowrap");
         if (!phone) {
+          await page.getByRole("button", { name: "DMs", exact: true }).click();
+          await page.getByLabel("Search chats").fill("fixture");
+          await page.getByRole("button", { name: "Show history" }).click();
+          await expect(page.getByRole("menuitem", { name: "Search", exact: true })).toBeVisible();
+          await page.getByRole("menuitem", { name: "Home", exact: true }).click();
           const find = page.getByLabel("Find a conversation", { exact: true });
           await find.fill("unmatched text");
           await expect(threads.locator(".thread-link")).toHaveCount(0);
