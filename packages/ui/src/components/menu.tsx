@@ -343,6 +343,32 @@ export function MenuRadioGroup({ value, onValueChange, label, children }: MenuRa
   );
 }
 
+export function MenuCheckboxItem({
+  checked,
+  onCheckedChange,
+  children,
+}: {
+  readonly checked: boolean;
+  readonly onCheckedChange: (checked: boolean) => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <BaseMenu.CheckboxItem
+      checked={checked}
+      onCheckedChange={onCheckedChange}
+      closeOnClick={false}
+      className={cn(ITEM, DISABLED)}
+    >
+      <span className="inline-flex w-3.5 shrink-0">
+        <BaseMenu.CheckboxItemIndicator>
+          <Check aria-hidden />
+        </BaseMenu.CheckboxItemIndicator>
+      </span>
+      {children}
+    </BaseMenu.CheckboxItem>
+  );
+}
+
 export function MenuRadioItem({
   value,
   icon,

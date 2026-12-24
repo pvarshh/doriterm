@@ -1,7 +1,10 @@
-import { Menu, Popover, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
+import { Menu, MenuCheckboxItem, MenuItem, MenuSeparator, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
 import type { HcConnection } from "@doriface/client";
 import {
   FileText,
+  FileCode,
+  Mail,
+  FileType,
   Files,
   Image,
   Search,
@@ -29,9 +32,12 @@ const icons = {
   Documents: FileText,
   Spreadsheets: Sheet,
   Presentations: Presentation,
-  Images: Image,
-  Videos: Film,
+  PDFs: FileType,
   Audio: Music,
+  Videos: Film,
+  Images: Image,
+  Snippets: FileCode,
+  Emails: Mail,
   Other: File,
 };
 type Category = keyof typeof icons;
@@ -44,7 +50,11 @@ function category(path: string): Category {
   if (/\.(xlsx?|csv|tsv|ods)$/i.test(name)) return "Spreadsheets";
   if (/\.(pptx?|odp|key)$/i.test(name)) return "Presentations";
   if (/\.(mp3|wav|m4a|aac|ogg|flac|aiff)$/i.test(name)) return "Audio";
-  if (/\.(pdf|txt|md|rtf|docx?|odt)$/i.test(name)) return "Documents";
+  if (viewerKind(name) === "pdf") return "PDFs";
+  if (/\.(eml|msg)$/i.test(name)) return "Emails";
+  if (/\.(js|jsx|mjs|cjs|ts|tsx|py|rs|go|rb|swift|kt|java|cpp|c|h|sh|json|ya?ml|toml|css|html|sql)$/i.test(name))
+    return "Snippets";
+  if (/\.(txt|md|rtf|docx?|odt)$/i.test(name)) return "Documents";
   return "Other";
 }
 
@@ -249,8 +259,8 @@ export default function WorkspaceFiles({
                 </button>
               ))}
             </div>
-            <Popover
-              title="File types"
+            <Menu
+              align="end"
               className="file-type-popover"
               trigger={
                 <button
@@ -264,32 +274,42 @@ export default function WorkspaceFiles({
                 </button>
               }
             >
-              <button
-                className="file-type-reset"
-                type="button"
-                onClick={() => setTypes(types.length === categories.length ? [] : categories)}
-              >
-                {types.length === categories.length ? "Clear all" : "Select all"}
-              </button>
               {categories.map((type) => {
                 const Icon = icons[type];
                 return (
-                  <label key={type}>
-                    <Icon size={15} />
-                    <span>{type}</span>
-                    <input
-                      type="checkbox"
-                      checked={types.includes(type)}
-                      onChange={() =>
-                        setTypes((current) =>
-                          current.includes(type) ? current.filter((item) => item !== type) : [...current, type],
-                        )
-                      }
-                    />
-                  </label>
+                  <MenuCheckboxItem
+                    key={type}
+                    checked={types.includes(type)}
+                    onCheckedChange={(checked) =>
+                      setTypes((current) => (checked ? [...current, type] : current.filter((item) => item !== type)))
+                    }
+                  >
+                    <Icon aria-hidden size={15} />
+                    {type}
+                  </MenuCheckboxItem>
                 );
               })}
-            </Popover>
+              <MenuSeparator />
+              <MenuItem
+                closeOnClick={false}
+                disabled={types.length === categories.length}
+                onClick={() => setTypes(categories)}
+              >
+                Select all
+              </MenuItem>
+              <MenuItem closeOnClick={false} disabled={!types.length} onClick={() => setTypes([])}>
+                Clear all
+              </MenuItem>
+              <MenuItem
+                disabled={types.length === categories.length && sender === "all"}
+                onClick={() => {
+                  setTypes(categories);
+                  setSender("all");
+                }}
+              >
+                Reset Filters
+              </MenuItem>
+            </Menu>
             <Menu
               align="end"
               trigger={

@@ -105,6 +105,7 @@ export {
   MenuItem,
   MenuRadioGroup,
   MenuRadioItem,
+  MenuCheckboxItem,
   MenuSeparator,
   MenuSubmenu,
   type MenuSubmenuProps,

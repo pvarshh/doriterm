@@ -5072,25 +5072,19 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .file-controls .file-type-filter {
   margin-inline-start: auto;
 }
-.file-type-popover label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 5px 6px;
-  border-radius: 4px;
+.file-type-popover {
+  min-width: 208px;
 }
-.file-type-popover label:hover {
-  background: var(--hover);
+.file-type-popover [role="menuitemcheckbox"][aria-checked="true"],
+.file-type-popover [role="menuitemcheckbox"][aria-checked="true"] svg {
+  color: var(--link, #67b2dc);
 }
-.file-type-popover input {
-  margin-left: auto;
-}
-.file-type-reset {
-  float: right;
-  font-size: 12px;
-  margin-top: -25px;
-  color: var(--foreground);
+.file-controls .file-type-filter,
+.file-controls .file-sort,
+.file-controls button[aria-pressed="true"] {
+  background: #55b2da;
+  color: #122732;
+  border-color: transparent;
 }
 .workspace-file-list .file-kind-icon {
   display: grid;
