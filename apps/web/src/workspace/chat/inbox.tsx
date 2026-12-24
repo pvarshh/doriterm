@@ -1,3 +1,4 @@
+import { historyKey, useDMPreviews } from "./dm-preview.ts";
 import { MailboxView } from "./mailbox-view.tsx";
 import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
@@ -103,6 +104,7 @@ interface HistoryEntry {
   title?: string;
 }
 function ChatHome(props: Props) {
+  const previews = useDMPreviews(props.connection);
   const ask = useAskSession();
   const { sessions, narrow, active, open, children } = props;
   const [dark, setDark] = useState(() => {
@@ -523,7 +525,11 @@ function ChatHome(props: Props) {
             </span>
             <span>
               {page === "DMs" && (
-                <span>{t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}</span>
+                <span>
+                  {previews.get(historyKey(t)) ||
+                    t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") ||
+                    face.name}
+                </span>
               )}
               {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
               <span className="thread-state" data-tone={activity(t)}>

@@ -1,3 +1,4 @@
+import { dmPreviews, historyKey } from "./dm-preview.ts";
 import { Menu, MenuItem } from "@doriface/ui";
 import { useMailbox, writeMail } from "./mailbox.ts";
 import { lazy, Suspense } from "react";
@@ -56,10 +57,6 @@ interface Props {
 type HistoryPage = { version: string; messages: readonly Message[] };
 const histories = new WeakMap<HcConnection, Map<string, HistoryPage>>();
 const reads = new WeakMap<HcConnection, Map<string, Promise<HistoryPage | null>>>();
-function historyKey(t: Session) {
-  return JSON.stringify([t.address, t.created_ms, t.pid, t.foreground?.pid, t.cwd]);
-}
-
 function readHistory(connection: HcConnection, terminal: Session): Promise<HistoryPage | null> {
   const key = historyKey(terminal);
   const pending = reads.get(connection) ?? new Map<string, Promise<HistoryPage | null>>();
@@ -74,6 +71,11 @@ function readHistory(connection: HcConnection, terminal: Session): Promise<Histo
       if (!data) return null;
       if ("unchanged" in data) return previous ?? null;
       if (!chatApp && !data.messages.length) return null;
+      if (chatApp) {
+        const last = data.messages.findLast((message) => message.text.trim() || message.images?.length);
+        const text = last ? teamText(last.text).trim().slice(0, 320).replace(/\s+/g, " ") || "Image" : "";
+        dmPreviews(connection).set(key, last?.role === "user" ? "You: " + text : text);
+      }
       pages.delete(key);
       pages.set(key, data);
       if (pages.size > 16) {
