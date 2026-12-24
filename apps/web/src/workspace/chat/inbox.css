@@ -2446,6 +2446,17 @@ button.save-message[aria-pressed="true"] {
     padding: 1px;
   }
 }
+/* Message links follow the workspace palette, independently of the terminal theme. */
+:is(.workspace-shell .chat-stack, .team-room .team-feed) .dt-markdown a[href] {
+  color: var(--message-link, #8ac9ff);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+:is(.workspace-shell .chat-stack, .team-room .team-feed) .dt-markdown a[href]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 /* The workspace can be dark independently of the host terminal. */
 .workspace-shell[data-scheme="light"],
 body:has(.workspace-shell[data-scheme="light"]) .team-room {
@@ -2455,6 +2466,7 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room {
   --edge: #1d1c1d21;
   --surface: #f8f8f8;
   --chat-text: #1d1c1d;
+  --message-link: #075d9e;
   --muted-foreground: #616061;
 }
 .workspace-shell[data-small="false"] {
