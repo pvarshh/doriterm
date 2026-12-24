@@ -1,3 +1,4 @@
+import { suggestedPrompts } from "./suggested-prompts.ts";
 import { DisplaySettings, MessageDisplay, inboxDate, useDisplaySettings } from "./message-display.tsx";
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
 import { historyKey, useDMPreviews } from "./dm-preview.ts";
@@ -1866,13 +1867,7 @@ function ChatHome(props: Props) {
                         </Menu>
                       </div>
                       <h4>Suggested prompts</h4>
-                      {(
-                        [
-                          ["Ask for help", "What can you help me with in this conversation?"],
-                          ["Plan a task", "Help me plan the next task."],
-                          ["Draft an update", "Draft a progress update for this conversation."],
-                        ] as const
-                      ).map(([prompt, text]) => (
+                      {suggestedPrompts.map(([prompt, text]) => (
                         <button
                           className="profile-prompt"
                           key={prompt}
@@ -2423,6 +2418,7 @@ function OpenChat({
       </Dialog>
       <Suspense fallback={<div role="status" aria-label="Opening chat" className="chat-loading" />}>
         <Chat
+          desktopIntro={!back}
           onDraftOpen={onDraftOpen}
           connection={connection}
           terminal={t}

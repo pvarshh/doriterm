@@ -1,3 +1,4 @@
+import { suggestedPrompts } from "./suggested-prompts.ts";
 import { dmPreviews, historyKey } from "./dm-preview.ts";
 import { Menu, MenuItem } from "@doriface/ui";
 import { useDraftText, writeMail } from "./mailbox.ts";
@@ -8,7 +9,7 @@ import { afterMessages } from "./open-timing.ts";
 import { pasteLink, formatShortcut, FormatBar, type ChatTarget } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
-import { theme, type Persona } from "./persona.tsx";
+import { Avatar, theme, type Persona } from "./persona.tsx";
 import type { HcConnection } from "@doriface/client";
 import {
   ArrowDown,
@@ -44,6 +45,7 @@ import {
 import { Bubble, Thumbnail, previewableImage, teamText } from "./messages.tsx";
 
 interface Props {
+  readonly desktopIntro?: boolean;
   readonly face: Persona;
   readonly terminal: Session;
   readonly connection: HcConnection;
@@ -338,6 +340,15 @@ export default function PhoneChat(props: Props) {
     [messages, query, limit],
   );
   const days = useMemo(() => daysOfMessages(visibleMessages), [visibleMessages]);
+  const showIntro =
+    props.desktopIntro &&
+    chatApp &&
+    !query &&
+    !before &&
+    messages.length <= limit &&
+    !error &&
+    !terminal.offline &&
+    (messages.length ? resolved || !!viewed : !pending && !viewed && (resolved || (terminal.turn ?? 0) === 0));
   const availableDays = useMemo(
     () =>
       daysOfMessages(messages)
@@ -611,6 +622,32 @@ export default function PhoneChat(props: Props) {
                         Earlier messages
                       </button>
                     ) : null}
+                    {showIntro && (
+                      <div className="dm-history-intro">
+                        <Avatar face={face} size={56} />
+                        <h3>{face.name}</h3>
+                        <p>
+                          This is the beginning of your direct message history with <strong>{face.name}</strong>.
+                        </p>
+                        {!messages.length && (
+                          <div className="dm-intro-prompts" aria-label="Suggested prompts">
+                            {suggestedPrompts.map(([label, text]) => (
+                              <button
+                                type="button"
+                                key={label}
+                                disabled={locked}
+                                onClick={() => {
+                                  update([draft, text].filter(Boolean).join("\n"));
+                                  field.current?.focus();
+                                }}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     {days.map((day, index) => (
                       <div className="chat-day" key={day.key + index}>
                         {chatApp && day.key && (
@@ -719,7 +756,9 @@ export default function PhoneChat(props: Props) {
                     !terminal.offline &&
                     chatApp &&
                     (resolved || (terminal.turn ?? 0) === 0) ? (
-                      <p className="chat-first-message">Start a conversation with {face.name}.</p>
+                      showIntro ? null : (
+                        <p className="chat-first-message">Start a conversation with {face.name}.</p>
+                      )
                     ) : !viewed && !messages.length && !pending && terminal.offline ? (
                       <p role="status" className="chat-first-message">
                         Offline · Waiting to reconnect
