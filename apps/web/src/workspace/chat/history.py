@@ -1,5 +1,7 @@
 """Read only visible messages for the selected Codex terminal on its own machine."""
+import base64
 import json
+import tempfile
 import os
 import re
 import subprocess
@@ -146,6 +148,27 @@ version = str(stat.st_ino) + '-' + str(stat.st_size)
 if version == known:
     print('{"unchanged":true}')
     sys.exit()
+# Return only a preview the reader explicitly opened. Regular history polling
+# carries indices, never image bytes. Match the same visible user turn below.
+image_time = sys.argv[7] if len(sys.argv) > 7 else ''
+image_part = int(sys.argv[8]) if image_time else -1
+
+def preview(url):
+    encoded = url.split(',', 1)[1]
+    if len(encoded) <= 96000:
+        return url
+    if sys.platform != 'darwin':
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        source, thumb = Path(tmp) / 'input', Path(tmp) / 'preview.jpg'
+        source.write_bytes(base64.b64decode(encoded, validate=True))
+        for size in (960, 480, 240):
+            result = subprocess.run(['/usr/bin/sips', '-Z', str(size), '-s', 'format', 'jpeg',
+                '-s', 'formatOptions', '65', str(source), '--out', str(thumb)], capture_output=True)
+            if result.returncode == 0 and thumb.stat().st_size <= 72000:
+                return 'data:image/jpeg;base64,' + base64.b64encode(thumb.read_bytes()).decode('ascii')
+    return None
+
 messages = []
 with path.open('rb') as stream:
     if stat.st_size > 12 * 1024 * 1024:
@@ -166,8 +189,16 @@ with path.open('rb') as stream:
             continue
         meta = p.get('internal_chat_message_metadata_passthrough') or {}
         kinds = meta.get('content_item_kinds') or []
+        images = []
         parts = []
         for i, part in enumerate(p.get('content', [])):
+            if role == 'user' and part.get('type') == 'input_image' and (not kinds or (i < len(kinds) and kinds[i] == 'user.image')):
+                url = part.get('image_url')
+                if isinstance(url, str) and re.match(r'^data:image/(png|jpeg|webp|gif);base64,', url):
+                    images.append(i)
+                    if image_time and row.get('timestamp') == image_time and image_part == i:
+                        print(json.dumps(preview(url)))
+                        sys.exit()
             if role == 'user' and part.get('type') == 'input_text':
                 if i < len(kinds) and kinds[i] != 'user.text':
                     continue
@@ -180,8 +211,14 @@ with path.open('rb') as stream:
             if role == 'assistant' and part.get('type') == 'output_text':
                 parts.append(part.get('text',''))
         text = '\n'.join(parts).strip()
-        if text:
-            messages.append({'role':role, 'text':text[:48000], 'time':row.get('timestamp','')})
+        if text or images:
+            item = {'role':role, 'text':text[:48000], 'time':row.get('timestamp','')}
+            if images:
+                item['images'] = images
+            messages.append(item)
+if image_time:
+    print('null')
+    sys.exit()
 recent = []
 total = 0
 for item in reversed(messages[-60:]):

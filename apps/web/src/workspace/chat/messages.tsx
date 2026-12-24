@@ -64,9 +64,33 @@ export function Thumbnail({ file }: { readonly file: File }) {
   return url ? <img src={url} alt={file.name} /> : null;
 }
 
+function SavedImage({ number, load }: { number: number; load: () => Promise<string> }) {
+  const [src, setSrc] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
+  if (src) return <img src={src} alt={"Attached image " + number} />;
+  return (
+    <button
+      type="button"
+      className="chat-image-preview"
+      disabled={status === "loading"}
+      onClick={async () => {
+        setStatus("loading");
+        try {
+          setSrc(await load());
+        } catch {
+          setStatus("failed");
+        }
+      }}
+    >
+      {status === "loading" ? "Loading" : status === "failed" ? "Retry" : "View"} image {number}
+    </button>
+  );
+}
+
 export const Bubble = memo(function Bubble({
   message,
   previous,
+  preview,
   inContext,
   showContext,
   face,
@@ -74,6 +98,7 @@ export const Bubble = memo(function Bubble({
   readImage,
   files,
 }: {
+  readonly preview?: (part: number) => Promise<string>;
   readonly face: Persona;
   readonly message: Message;
   readonly previous?: Message | undefined;
@@ -143,6 +168,11 @@ export const Bubble = memo(function Bubble({
       ) : null}
       {mine ? (
         <div className="chat-bubble">
+          {!files?.length &&
+            preview &&
+            message.images?.map((part, index) => (
+              <SavedImage key={message.time + ":" + part} number={index + 1} load={() => preview(part)} />
+            ))}
           {files?.map((file, i) => (
             <Thumbnail key={i} file={file} />
           ))}

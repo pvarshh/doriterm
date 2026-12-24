@@ -94,6 +94,11 @@
   padding: 11px 16px;
   line-height: 1.45;
 }
+.chat-image-preview {
+  display: block;
+  text-decoration: underline;
+  margin-block: 4px;
+}
 .chat-bubble img {
   border-radius: 12px;
   max-height: 180px;

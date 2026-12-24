@@ -17,7 +17,7 @@ import { DictateButton } from "../../voice/dictate-button.tsx";
 import type { Voice } from "../../voice/use-dictation.ts";
 import { VoiceDock } from "../../voice/voice-dock.tsx";
 import { machineOf, type Session } from "../model.ts";
-import { currentCodex, transcript, type Message } from "./conversation.ts";
+import { attachmentPreview, currentCodex, transcript, type Message } from "./conversation.ts";
 import { Bubble, Thumbnail } from "./messages.tsx";
 
 interface Props {
@@ -369,6 +369,7 @@ export default function PhoneChat(props: Props) {
                                   }
                                 : undefined
                             }
+                            preview={(part) => attachmentPreview(connection, terminal, m.time, part)}
                             previous={query ? undefined : day.messages[i - 1]}
                             key={m.time + "-" + i}
                             message={echo === m && pending ? { ...m, text: pending.text } : m}
