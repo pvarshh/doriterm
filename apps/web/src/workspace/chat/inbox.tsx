@@ -342,14 +342,18 @@ function ChatHome(props: Props) {
   const chats = agents.filter(
     ({ t }) => !Object.entries(t.labels).some(([key, name]) => key.startsWith("dori.team.") && name),
   );
-  const [fallback, remember] = useState<string>();
+  const lastChatKey = "factory.desktop.last-chat." + props.connection.hello.core.id;
+  const [fallback, remember] = useState(() => guardedLocalStorage().getItem(lastChatKey));
   const selected =
     agents.find(({ t }) => t.address === active) ??
-    (narrow ? undefined : (chats.find(({ t }) => t.address === fallback) ?? chats[0]));
+    (narrow ? undefined : (chats.find(({ t }) => vipId(t) === fallback) ?? (props.loaded ? chats[0] : undefined)));
   const selectedId = selected?.t.address;
+  const selectedSession = selected && vipId(selected.t);
   useEffect(() => {
-    if (selectedId && !setup) remember(selectedId);
-  }, [selectedId, setup]);
+    if (!selectedSession || setup || narrow) return;
+    remember(selectedSession);
+    guardedLocalStorage().setItem(lastChatKey, selectedSession);
+  }, [selectedSession, setup, narrow, lastChatKey]);
   const unreadIds = new Set(bookmarks.unread.map((item) => item.session));
   const isUnread = (t: Session) => unreadIds.has(t.address + "#" + t.created_ms);
 
