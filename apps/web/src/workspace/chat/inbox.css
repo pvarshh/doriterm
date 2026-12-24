@@ -4096,3 +4096,18 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .jump-results button[aria-selected="true"] {
   background: #ffffff20;
 }
+
+.handoff-request {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  font-size: 13px;
+}
+.handoff-request select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  color: inherit;
+  font: inherit;
+}

@@ -372,6 +372,12 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
       await page.getByRole("button", { name: "Earlier request" }).click();
       await expect(page.getByRole("log")).toContainText("Both reviews complete");
       await expect(page.getByRole("log")).toContainText("Cancel this run");
+      const graphRequest = page.getByRole("combobox", { name: "Request shown in graph" });
+      await expect(graphRequest.locator("option:checked")).toHaveText("Check the app");
+      await page.locator(".handoff").last().click();
+      await expect(page.locator('.team-feed [data-focused="true"]')).toHaveCount(1);
+      await graphRequest.selectOption({ label: "Cancel this run" });
+      await expect(page.locator('.team-feed [data-focused="true"]')).toContainText("Cancel this run");
     }
     await page.getByRole("button", { name: "Edit team" }).click();
     await page.locator(".team-list input").first().uncheck();

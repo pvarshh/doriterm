@@ -185,6 +185,7 @@ export function Teams({
   const selected = team?.[0];
   const [expanded, expand] = useState(false);
   const [limit, showRuns] = useState(1);
+  const [graphOffset, selectGraph] = useState(0);
   const [more, older] = useState(false);
   const [map, setMap] = useState(false);
   const stream = selected + (map ? "/agents" : "/captain");
@@ -203,7 +204,11 @@ export function Teams({
   const active = posting || run?.active;
   const count = run?.entries.length;
   const faces = new Map(names.map((n, i) => [n, members[i]?.face]));
-  const latestRequest = run?.entries.findLastIndex((line) => line.kind === "request") ?? -1;
+  const requests =
+    run?.entries.flatMap((line, index) => (line.kind === "request" ? [{ title: line.body, index }] : [])) ?? [];
+  const requestIndex = Math.max(0, requests.length - 1 - graphOffset);
+  const graphStart = requests[requestIndex]?.index ?? 0;
+  const graphEnd = requests[requestIndex + 1]?.index ?? run?.entries.length ?? 0;
   useEffect(() => {
     if (!visible || !selected) return;
     let dead = false;
@@ -243,10 +248,14 @@ export function Teams({
   function jump(i: number) {
     highlight(i);
     expand(true);
-    feed.current?.querySelector('[data-index="' + i + '"]')?.scrollIntoView({ block: "start" });
+    const entry = feed.current?.querySelector('[data-index="' + i + '"]');
+    const details = entry?.querySelector<HTMLDetailsElement>("section > details");
+    if (details) details.open = true;
+    entry?.scrollIntoView({ block: "start" });
   }
   function switchTo(id: string) {
     select(id);
+    selectGraph(0);
     showRuns(1);
     older(false);
     expand(false);
@@ -278,6 +287,7 @@ export function Teams({
     if (team) onVisit(team[0], team[1], agentsView);
     setMap(agentsView);
     setView(undefined);
+    selectGraph(0);
     showRuns(1);
     older(false);
     warn("");
@@ -299,6 +309,7 @@ export function Teams({
         );
         setView({ key: stream, data: result.data });
         older(result.more);
+        selectGraph(0);
         showRuns(1);
         expand(false);
       } else await collaborate(connection, selected, map ? members : members.slice(0, 1), text, undefined, !map);
@@ -687,6 +698,27 @@ export function Teams({
             )}
             {team && map && (
               <div className="handoff-scroll">
+                {requests.length > 1 && (
+                  <label className="handoff-request">
+                    Request
+                    <select
+                      aria-label="Request shown in graph"
+                      value={requestIndex}
+                      onChange={(event) => {
+                        const index = Number(event.target.value);
+                        selectGraph(requests.length - 1 - index);
+                        const request = requests[index];
+                        if (request) jump(request.index);
+                      }}
+                    >
+                      {requests.map((request, index) => (
+                        <option key={request.index} value={index}>
+                          {request.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <div className="constellation" style={{ minWidth: graphNames.length * 90 }}>
                   <div className="tracks" aria-hidden>
                     {graphNames.map((n) => (
@@ -715,7 +747,7 @@ export function Teams({
                   {run?.entries.map((line, i) => {
                     const a = graphNames.indexOf(line.from),
                       b = graphNames.indexOf(line.to);
-                    if (a < 0 || b < 0 || a === b || i < latestRequest) return null;
+                    if (a < 0 || b < 0 || a === b || i < graphStart || i >= graphEnd) return null;
                     const left = (100 * (Math.min(a, b) + 0.5)) / graphNames.length,
                       width = (100 * Math.abs(a - b)) / graphNames.length;
                     const label = line.kind === "assignment" ? "Task" : line.kind === "review" ? "Review" : "Reply";
@@ -755,6 +787,7 @@ export function Teams({
                         onClick={() => {
                           highlight(-1);
                           expand(true);
+                          selectGraph(requests.length);
                           showRuns((n) => n + 1);
                         }}
                       >
