@@ -1,4 +1,4 @@
-import { messageTime, useMessageDisplay } from "./message-display.tsx";
+import { messageTime as formatMessageTime, useMessageDisplay } from "./message-display.tsx";
 import { messagePreview } from "./message-preview.ts";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { useMailbox, writeMail } from "./mailbox.ts";
@@ -1038,7 +1038,7 @@ export function Teams({
                               <strong>
                                 {line.from}
                                 {line.from !== line.to && line.to !== "Team" && <em>→ @{line.to}</em>}
-                                {line.at && <time>{messageTime(line.at, display.clock24)}</time>}
+                                {line.at && <time>{formatMessageTime(line.at, display.clock24)}</time>}
                                 <SaveMessage
                                   message={{
                                     from: line.from,
