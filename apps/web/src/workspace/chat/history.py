@@ -195,7 +195,7 @@ with path.open('rb') as stream:
             if role == 'user' and part.get('type') == 'input_image' and (not kinds or (i < len(kinds) and kinds[i] == 'user.image')):
                 url = part.get('image_url')
                 if isinstance(url, str) and re.match(r'^data:image/(png|jpeg|webp|gif);base64,', url):
-                    images.append(i)
+                    images.append({'part': i, 'small': len(url) <= 96000})
                     if image_time and row.get('timestamp') == image_time and image_part == i:
                         print(json.dumps(preview(url)))
                         sys.exit()

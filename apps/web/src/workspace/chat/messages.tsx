@@ -25,7 +25,7 @@ function teamText(text: string) {
 }
 import { Avatar, type Persona } from "./persona.tsx";
 import { Check, ChevronDown, Copy, FileDiff, X } from "lucide-react";
-import { lazy, memo, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReadImage } from "../../viewer/markdown-links.ts";
 import { segments, type Message } from "./conversation.ts";
 export const Markdown = lazy(() => import("../../viewer/markdown-view.tsx"));
@@ -65,9 +65,35 @@ export function Thumbnail({ file }: { readonly file: File }) {
   return url ? <img src={url} alt={file.name} /> : null;
 }
 
-function SavedImage({ number, load }: { number: number; load: () => Promise<string> }) {
+function SavedImage({ number, small, load }: { number: number; small: boolean; load: () => Promise<string> }) {
   const [src, setSrc] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
+  const button = useRef<HTMLButtonElement>(null);
+  const pending = useRef(false);
+  const fetchPreview = useCallback(async () => {
+    if (pending.current) return;
+    pending.current = true;
+    setStatus("loading");
+    try {
+      setSrc(await load());
+    } catch {
+      setStatus("failed");
+    } finally {
+      pending.current = false;
+    }
+  }, [load]);
+  useEffect(() => {
+    const target = button.current;
+    if (!small || !target || status !== "idle" || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        void fetchPreview();
+      }
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [small, status, fetchPreview]);
   if (src) {
     const label = "Attached image " + number;
     return (
@@ -96,14 +122,8 @@ function SavedImage({ number, load }: { number: number; load: () => Promise<stri
       type="button"
       className="chat-image-preview"
       disabled={status === "loading"}
-      onClick={async () => {
-        setStatus("loading");
-        try {
-          setSrc(await load());
-        } catch {
-          setStatus("failed");
-        }
-      }}
+      ref={button}
+      onClick={fetchPreview}
     >
       {status === "loading" ? "Loading" : status === "failed" ? "Retry" : "View"} image {number}
     </button>
@@ -193,8 +213,8 @@ export const Bubble = memo(function Bubble({
         <div className="chat-bubble">
           {!files?.length &&
             preview &&
-            message.images?.map((part, index) => (
-              <SavedImage key={message.time + ":" + part} number={index + 1} load={() => preview(part)} />
+            message.images?.map(({ part, small }, index) => (
+              <SavedImage key={message.time + ":" + part} number={index + 1} small={small} load={() => preview(part)} />
             ))}
           {files?.map((file, i) => (
             <Thumbnail key={i} file={file} />

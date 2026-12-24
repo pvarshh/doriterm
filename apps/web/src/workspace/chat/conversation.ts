@@ -8,7 +8,7 @@ const message = z.object({
   role: z.enum(["assistant", "user"]),
   text: z.string(),
   time: z.string(),
-  images: z.array(z.number().int().nonnegative()).optional(),
+  images: z.array(z.object({ part: z.number().int().nonnegative(), small: z.boolean() })).optional(),
 });
 export type Message = z.infer<typeof message>;
 const snapshot = z.union([
