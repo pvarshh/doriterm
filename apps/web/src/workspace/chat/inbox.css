@@ -4401,3 +4401,16 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .workspace-shell .workspace-rail .rail-you::before {
   content: none;
 }
+
+.later-list .saved-source {
+  margin-inline-start: 6px;
+  color: var(--muted);
+}
+.later-list .saved-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-block: 5px;
+  line-height: 1.45;
+}

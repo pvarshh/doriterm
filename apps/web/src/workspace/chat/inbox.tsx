@@ -373,10 +373,11 @@ function ChatHome(props: Props) {
   function enter(t: Session) {
     focusDraft(undefined);
     revealSaved(undefined);
-    if (board || mailbox) navigate("Home");
+    const destination = board || mailbox || page === "Later" ? "Home" : page;
+    navigate(destination);
     if (agentKind(t) === "codex") {
       rememberVisit({
-        section: board || mailbox ? "Home" : page,
+        section: destination,
         session: t.address + "#" + t.created_ms,
         title: t.labels[TITLE_LABEL] || names.get(t.address) || subject(t),
       });
@@ -1149,9 +1150,12 @@ function ChatHome(props: Props) {
                   saved.map((item, i) => (
                     <section key={i} data-saved-index={i}>
                       <strong>{item.from}</strong>
+                      {item.session && historyChats.get(item.session) && (
+                        <small className="saved-source">{historyChats.get(item.session)?.title}</small>
+                      )}
                       <button
                         type="button"
-                        aria-label="Remove from Later"
+                        aria-label="Remove from Saved"
                         onClick={() => {
                           setRemovedBookmark({ item, index: i });
                           save((list) => list.filter((x) => x !== item));
@@ -1160,7 +1164,9 @@ function ChatHome(props: Props) {
                       >
                         <X size={15} />
                       </button>
-                      <p>{item.body}</p>
+                      <p className="saved-excerpt">
+                        {item.body.replace(/\[([^\]\n]+)\]\((?:[^()\n]|\([^()\n]*\))*\)/g, "$1")}
+                      </p>
                       {item.session && historyChats.has(item.session) && (
                         <button
                           type="button"

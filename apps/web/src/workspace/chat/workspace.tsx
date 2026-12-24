@@ -41,7 +41,7 @@ export function SaveMessage({ message }: { message: Saved }) {
     <button
       type="button"
       className="save-message"
-      aria-label={saved ? "Remove from Later" : "Save for later"}
+      aria-label={saved ? "Remove from Saved" : "Save for later"}
       aria-pressed={saved}
       onClick={() => later.toggle(message)}
     >
