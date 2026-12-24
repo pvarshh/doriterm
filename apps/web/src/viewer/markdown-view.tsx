@@ -83,7 +83,7 @@ function loadImages(root: HTMLElement, path: string, readImage: ReadImage): () =
 
 /** Preview the first linked screenshot when the reply scrolls into view. The original link remains usable on read failure. */
 function previewScreenshot(root: HTMLElement, path: string, readImage: ReadImage) {
-  if (typeof IntersectionObserver === "undefined") return;
+  if (typeof IntersectionObserver === "undefined") return undefined;
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     const href = link.getAttribute("href") ?? "";
     if (!href || /^(?:[#?]|\/\/|[a-z][a-z0-9+.-]*:)/i.test(href) || link.querySelector("img")) continue;
@@ -120,6 +120,7 @@ function previewScreenshot(root: HTMLElement, path: string, readImage: ReadImage
       release?.();
     };
   }
+  return undefined;
 }
 
 /** A Markdown file rendered: headings, lists, tables, links, images beside it, and code fences highlighted by Pierre. */
