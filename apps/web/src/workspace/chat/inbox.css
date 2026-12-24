@@ -3919,6 +3919,13 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   scrollbar-width: thin;
   margin: 8px 0 0;
 }
+.starred-drop-hint {
+  margin: 0 24px 8px;
+  max-width: 150px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
 .starred-heading {
   display: flex;
   align-items: center;

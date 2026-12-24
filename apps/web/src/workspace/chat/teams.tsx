@@ -586,6 +586,11 @@ export function Teams({
         remove={() => actions(id, title, true)}
       >
         <button
+          draggable={!!starredSlot}
+          onDragStart={(event) => {
+            event.dataTransfer.setData("application/x-factory-conversation", id);
+            event.dataTransfer.effectAllowed = "move";
+          }}
           aria-current={visible && key === id ? "page" : undefined}
           type="button"
           onClick={() => openChannel(id, title)}

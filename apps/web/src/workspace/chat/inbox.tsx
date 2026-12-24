@@ -1499,7 +1499,10 @@ function ChatHome(props: Props) {
                 }}
                 onDrop={(event) => {
                   const address = event.dataTransfer.getData("application/x-factory-conversation");
-                  if (!chats.some(({ t }) => t.address === address)) return;
+                  const known =
+                    chats.some(({ t }) => t.address === address) ||
+                    channelNavigation.current?.channels().some(({ id }) => id === address);
+                  if (!known) return;
                   event.preventDefault();
                   star((list) => (list.includes(address) ? list : [...list, address]));
                   expandStars(true);
@@ -1518,9 +1521,12 @@ function ChatHome(props: Props) {
                     {starsExpanded && pinned.map(renderChat)}
                   </>
                 ) : (
-                  <span className="starred-heading" title="Drag a conversation here to star it">
-                    <Star size={15} /> Starred
-                  </span>
+                  <>
+                    <span className="starred-heading">
+                      <Star size={15} /> Starred
+                    </span>
+                    <p className="starred-drop-hint">Drag and drop important stuff here</p>
+                  </>
                 )}
                 <div ref={setStarredSlot} hidden={!starsExpanded} />
               </section>
