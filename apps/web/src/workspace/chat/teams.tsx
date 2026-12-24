@@ -329,17 +329,17 @@ export function Teams({
     graphEntries.flatMap((line) => [line.from, line.to]).filter((n) => n !== "You" && n !== "Team"),
   );
   const graphMembers = members.flatMap((member, i) => {
-    const name = names[i] ?? member.title;
+    const laneName = names[i] ?? member.title;
     if (
       members.length > 6 &&
       participating.size &&
-      !participating.has(name) &&
+      !participating.has(laneName) &&
       !(graphEnd === run?.entries.length && run?.pending[member.t.address])
     )
       return [];
-    return [{ ...member, name }];
+    return [{ ...member, laneName }];
   });
-  const graphNames = past ? [...participating] : graphMembers.map((m) => m.name);
+  const graphNames = past ? [...participating] : graphMembers.map((m) => m.laneName);
   const [handoffChoice, chooseHandoffs] = useState<{ channel: string; mode: string }>();
   const mode = handoffChoice?.channel === key ? handoffChoice.mode : "auto";
   const concurrent = activeTeamSize(run, requestIndex === Math.max(0, requests.length - 1));
