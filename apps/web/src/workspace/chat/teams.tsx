@@ -803,6 +803,7 @@ export function Teams({
               <Menu
                 key={team[0]}
                 className="channel-section-picker"
+                alignOffset={-64}
                 modal={false}
                 align="start"
                 trigger={

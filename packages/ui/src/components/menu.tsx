@@ -25,6 +25,7 @@ export interface MenuProps {
   readonly trigger: ReactElement;
   readonly children: ReactNode;
   readonly align?: "start" | "center" | "end";
+  readonly alignOffset?: number;
   readonly className?: string;
   readonly open?: boolean;
   readonly defaultOpen?: boolean;
@@ -91,6 +92,7 @@ export function Menu(props: MenuProps) {
         <BaseMenu.Positioner
           {...(fixedSide ? { collisionAvoidance: { side: "none" } } : {})}
           align={align}
+          alignOffset={props.alignOffset ?? 0}
           sideOffset={6}
           positionMethod="fixed"
           className={modalLayer}

@@ -6040,6 +6040,10 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   padding: 8px 0;
   border-radius: 6px;
 }
+body:has(.workspace-shell[data-scheme="dark"]) .channel-section-picker[role="menu"] {
+  background: #222327;
+  color: #eeeef0;
+}
 .channel-section-picker .section-picker-caption {
   padding: 4px 16px 2px;
   color: var(--muted-foreground);
