@@ -7,8 +7,8 @@ import { fileName } from "../../viewer/viewer-kind.ts";
 import type { Message } from "./conversation.ts";
 import { SavedImage } from "./messages.tsx";
 
-function linkedFiles(messages: readonly Message[], cwd: string) {
-  const files = new Map<string, string>();
+export function linkedFiles(messages: readonly Message[], cwd: string) {
+  const files = new Map<string, { label: string; time: string; role: Message["role"] }>();
   const template = document.createElement("template");
   const renderer = createHtmlRenderer({ controls: false, math: false });
   try {
@@ -19,7 +19,12 @@ function linkedFiles(messages: readonly Message[], cwd: string) {
         const href = element.getAttribute("href") ?? element.getAttribute("src");
         if (!href || /^(?:[#?]|\/\/|[a-z][\w+.-]*:)/i.test(href)) continue;
         const path = besideFile(cwd + "/chat.md", href);
-        if (path && !files.has(path)) files.set(path, element.textContent?.trim() || element.getAttribute("alt") || "");
+        if (path && !files.has(path))
+          files.set(path, {
+            label: element.textContent?.trim() || element.getAttribute("alt") || "",
+            time: m.time,
+            role: m.role,
+          });
       }
     }
   } finally {
@@ -58,7 +63,7 @@ export default function SharedFiles({
       {!error && !files.length && !images.length && (
         <p role="status">{loaded ? "No files in recent messages." : "Opening files…"}</p>
       )}
-      {files.map(([path, label]) => (
+      {files.map(([path, { label }]) => (
         <button type="button" key={path} onClick={() => open?.(path)}>
           <FileText size={19} aria-hidden />
           <span>

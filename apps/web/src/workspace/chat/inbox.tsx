@@ -65,6 +65,7 @@ import { useShown } from "../use-shown.ts";
 import { useSpaceSelection } from "../space-selection.ts";
 import { Avatar, faceFor, PersonaPicker, theme, type Persona } from "./persona.tsx";
 
+const WorkspaceFiles = lazy(() => import("./workspace-files.tsx"));
 const Chat = lazy(() => import("./phone-chat.tsx"));
 interface Props {
   connection: HcConnection;
@@ -147,7 +148,7 @@ function ChatHome(props: Props) {
   const sectionKey = "factory.desktop.section." + props.connection.hello.core.id;
   const [page, navigate] = useState(() => {
     const saved = narrow ? null : guardedLocalStorage().getItem(sectionKey);
-    return saved && ["DMs", "Activity", "Later", "Board", "Drafts & sent"].includes(saved) ? saved : "Home";
+    return saved && ["DMs", "Activity", "Later", "Board", "Files", "Drafts & sent"].includes(saved) ? saved : "Home";
   });
   useEffect(() => {
     if (!narrow) guardedLocalStorage().setItem(sectionKey, page);
@@ -655,7 +656,12 @@ function ChatHome(props: Props) {
           ["Home", House],
           ["DMs", MessagesSquare],
           ["Activity", Bell],
-          ...(!narrow ? ([["Board", CircleCheck]] as const) : []),
+          ...(!narrow
+            ? ([
+                ["Files", Files],
+                ["Board", CircleCheck],
+              ] as const)
+            : []),
           ["More", Ellipsis],
           ...(narrow ? ([["Search", Search]] as const) : []),
         ] as const
@@ -1054,7 +1060,7 @@ function ChatHome(props: Props) {
             </details>
           )}
         </Dialog>
-        {(!narrow || (!board && !selected)) && (
+        {(page !== "Files" || narrow) && (!narrow || (!board && !selected)) && (
           <aside
             id="factory-chat-sidebar"
             aria-label="Chats"
@@ -1384,7 +1390,23 @@ function ChatHome(props: Props) {
           </aside>
         )}
         {!narrow && <div className="channel-slot" ref={setTarget} />}
-        {mailbox ? (
+        {page === "Files" && !narrow ? (
+          <Suspense fallback={<p role="status">Opening files…</p>}>
+            <WorkspaceFiles
+              connection={props.connection}
+              chats={chats}
+              onOpen={(id, messageTarget) => {
+                const chat = historyChats.get(id);
+                if (!chat) return;
+                visit("DMs");
+                setDMClosed(false);
+                open(chat.t.address);
+                revealSaved(messageTarget);
+                rememberVisit({ section: "DMs", session: id, title: chat.title });
+              }}
+            />
+          </Suspense>
+        ) : mailbox ? (
           <MailboxView
             core={props.connection.hello.core.id}
             open={(item, draft) => {

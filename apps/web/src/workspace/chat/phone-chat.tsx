@@ -57,7 +57,7 @@ interface Props {
 type HistoryPage = { before?: string | undefined; version: string; messages: readonly Message[] };
 const histories = new WeakMap<HcConnection, Map<string, HistoryPage>>();
 const reads = new WeakMap<HcConnection, Map<string, Promise<HistoryPage | null>>>();
-function readHistory(connection: HcConnection, terminal: Session): Promise<HistoryPage | null> {
+export function readHistory(connection: HcConnection, terminal: Session): Promise<HistoryPage | null> {
   const key = historyKey(terminal);
   const pending = reads.get(connection) ?? new Map<string, Promise<HistoryPage | null>>();
   const running = pending.get(key);
