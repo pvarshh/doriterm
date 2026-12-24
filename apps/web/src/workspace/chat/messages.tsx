@@ -208,6 +208,17 @@ export const Bubble = memo(function Bubble({
       () => setCopied(false),
     );
   }
+  const copyLabel = copied ? "Copied" : mine ? "Copy message" : "Copy reply";
+  const actions = (
+    <span className="dm-message-actions" role="group" aria-label="Message actions">
+      {bookmark}
+      {(!mine || caption) && (
+        <button type="button" title={copyLabel} aria-label={copyLabel} onClick={copyMessage}>
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+        </button>
+      )}
+    </span>
+  );
   return (
     <article
       className={mine ? "chat-mine" : "chat-other"}
@@ -235,16 +246,13 @@ export const Bubble = memo(function Bubble({
           </span>
           <span className="face-name">{handoff ? "Team" : "You"}</span>
           <time>{clock}</time>
-          {bookmark}
+          {actions}
         </div>
       )}
       {!mine ? (
         <div className="chat-by">
           <Avatar face={face} size={30} /> <span className="face-name">{face.name}</span> <time>{clock}</time>
-          {bookmark}
-          <button type="button" aria-label={copied ? "Copied" : "Copy reply"} onClick={copyMessage}>
-            {copied ? <Check size={15} /> : <Copy size={15} />}
-          </button>
+          {actions}
         </div>
       ) : null}
       {mine ? (

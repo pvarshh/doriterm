@@ -53,6 +53,7 @@ export function SaveMessage({ message, menu = false }: { message: Saved; menu?: 
       type="button"
       className="save-message"
       aria-label={label}
+      title={label}
       aria-pressed={saved}
       onClick={() => later.toggle(message)}
     >

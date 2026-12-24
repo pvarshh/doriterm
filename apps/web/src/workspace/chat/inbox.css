@@ -4170,15 +4170,6 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   text-align: center;
   font-size: 10px;
 }
-.workspace-shell[data-small="false"] article[data-continued] .chat-by button {
-  position: relative;
-  top: 6px;
-  background: var(--base);
-  pointer-events: auto;
-}
-.workspace-shell[data-small="false"] article[data-continued] .chat-by button:last-child {
-  margin-inline-end: 6px;
-}
 .workspace-shell[data-small="false"] article[data-continued]:not(:hover):not(:focus-within) time {
   opacity: 0;
 }
@@ -4452,4 +4443,46 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   width: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+.dm-message-actions {
+  display: contents;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-shell[data-small="false"] .chat-stack article {
+    position: relative;
+  }
+  .workspace-shell[data-small="false"] .dm-message-actions {
+    position: absolute;
+    inset: 0 12px auto auto;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border: 1px solid var(--edge);
+    border-radius: 7px;
+    color: var(--foreground);
+    background: var(--base);
+    box-shadow: 0 1px 3px #0002;
+  }
+  .workspace-shell[data-small="false"]
+    article:not(:hover):not(:focus-within)
+    .dm-message-actions:not(:has([aria-pressed="true"])) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .workspace-shell[data-small="false"] .chat-stack .chat-by .dm-message-actions button {
+    width: 28px;
+    height: 27px;
+    margin: 0;
+    border-radius: 4px;
+    color: inherit;
+    opacity: 1;
+  }
+  .workspace-shell[data-small="false"] article:is(:hover, :focus-within) .dm-message-actions {
+    pointer-events: auto;
+  }
+  .dm-message-actions button:is(:hover, :focus-visible) {
+    background: var(--selected);
+  }
 }
