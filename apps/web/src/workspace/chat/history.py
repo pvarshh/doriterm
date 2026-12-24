@@ -169,6 +169,28 @@ def preview(url):
                 return 'data:image/jpeg;base64,' + base64.b64encode(thumb.read_bytes()).decode('ascii')
     return None
 
+def visible_reply(value):
+    tag = 'send_user_message_question_reply'
+    raw = value.strip()
+    if not raw.startswith('<' + tag + '>') or not raw.endswith('</' + tag + '>'):
+        return value
+    try:
+        answers = json.loads(raw[len(tag) + 2:-len(tag) - 3])
+    except ValueError:
+        return value
+    if not isinstance(answers, list) or not answers:
+        return value
+    sections = []
+    for answer in answers:
+        if not isinstance(answer, dict) or not isinstance(answer.get('answer'), str):
+            return value
+        question = answer.get('question')
+        if not isinstance(question, str) or not question.strip():
+            return value
+        quoted = '\n'.join('> ' + line for line in question.strip().splitlines())
+        sections.append(quoted + '\n\n' + answer['answer'])
+    return '\n\n'.join(sections)
+
 messages = []
 with path.open('rb') as stream:
     if stat.st_size > 12 * 1024 * 1024:
@@ -207,7 +229,7 @@ with path.open('rb') as stream:
                     continue
                 if value.lstrip().startswith(('<environment_context>', '# AGENTS.md instructions','<permissions instructions>', '<turn_aborted>')):
                     continue
-                parts.append(value)
+                parts.append(visible_reply(value))
             if role == 'assistant' and part.get('type') == 'output_text':
                 parts.append(part.get('text',''))
         text = '\n'.join(parts).strip()

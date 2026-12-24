@@ -27,13 +27,13 @@ def read(descriptors):
 with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, HOME=tmp):
     folder = Path(tmp) / 'cli/sessions/1970/01/01'
     folder.mkdir(parents=True)
-    def writer(ident, **fields):
+    def writer(ident, text=None, **fields):
         path = folder / ('rollout-' + ident + '.jsonl')
         meta = dict(id=ident, timestamp='1970-01-01T00:18:09Z', cwd='/project', source='cli')
         meta.update(fields)
         path.write_text(json.dumps(dict(type='session_meta', payload=meta)) + '\n' +
                         json.dumps(dict(type='response_item', payload=dict(type='message', role='user',
-                            content=[dict(type='input_text', text=ident)]))) + '\n')
+                            content=[dict(type='input_text', text=ident if text is None else text)]))) + '\n')
         return 'f60\nau\nn' + str(path) + '\n'
 
     delayed = writer('delayed')
@@ -43,3 +43,12 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, HOME=tmp):
     assert read(writer('child', parent_thread_id='parent')) is None
     assert read(writer('unrelated', cwd='/other')) is None
     assert read(writer('stale', timestamp='1970-01-01T00:01:00Z')) is None
+
+    wrapper = '<send_user_message_question_reply>{}</send_user_message_question_reply>'
+    reply = wrapper.format(json.dumps([
+        dict(question='First question?', answer='First answer', questionItemId='opaque'),
+        dict(question='Second question?', answer='Second answer'),
+    ]))
+    assert read(writer('answers', reply))['messages'][0]['text'] == '> First question?\n\nFirst answer\n\n> Second question?\n\nSecond answer'
+    for literal in (wrapper.format('not json'), wrapper.format('[{"answer":3}]'), 'Example: ' + reply):
+        assert read(writer('literal', literal))['messages'][0]['text'] == literal
