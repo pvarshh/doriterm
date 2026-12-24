@@ -150,6 +150,22 @@ for (const phone of [true, false])
           await expect(box).toHaveValue("draft");
           await box.press("Meta+i");
           await expect(box).toHaveValue("_draft_");
+          const checkToggle = async (label: string, expected: string) => {
+            await box.fill("First\nSecond");
+            await box.press("ControlOrMeta+a");
+            const control = page.getByRole("button", { name: label, exact: true });
+            await control.click();
+            await expect(box).toHaveValue(expected);
+            await control.click();
+            await expect(box).toHaveValue("First\nSecond");
+          };
+          await checkToggle("Numbered list", "1. First\n2. Second");
+          await checkToggle("Bulleted list", "- First\n- Second");
+          await checkToggle("Quote", "> First\n> Second");
+          await box.fill("- First\n- Second\nKeep");
+          await box.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(1, 17));
+          await page.getByRole("button", { name: "Numbered list", exact: true }).click();
+          await expect(box).toHaveValue("1. First\n2. Second\nKeep");
           await box.fill("");
           await expect(box).toHaveValue("");
         }

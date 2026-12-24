@@ -23,8 +23,39 @@ export function SaveMessage({ message }: { message: Saved }) {
 export function same(a: Saved, b: Saved) {
   return a.time === b.time && a.body === b.body && a.from === b.from;
 }
+function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {
+  const { value, selectionStart: start, selectionEnd: end } = el;
+  const first = value.slice(0, start).lastIndexOf("\n") + 1;
+  // A selection ending at the next line's start excludes that line.
+  const trailingBreak = end > start && value[end - 1] === "\n";
+  const newline = value.indexOf("\n", trailingBreak ? end - 1 : end);
+  const last = newline === -1 ? value.length : newline;
+  const lines = value.slice(first, last).split("\n");
+  const ordered = marker === "1. ";
+  const pattern = ordered ? /^\d+\. / : marker === "> " ? /^> / : /^- /;
+  const remove = lines.every((line) => pattern.test(line));
+  const existingPrefix = marker === "> " ? pattern : /^(?:\d+\. |[-*+] )/;
+  let firstShift = 0;
+  const block = lines
+    .map((line, i) => {
+      const old = existingPrefix.exec(line)?.[0] ?? "";
+      const prefix = remove ? "" : ordered ? `${i + 1}. ` : marker;
+      if (i === 0) firstShift = prefix.length - old.length;
+      return prefix + line.slice(old.length);
+    })
+    .join("\n");
+  const next = value.slice(0, first) + block + value.slice(last);
+  if (el.maxLength > 0 && next.length > el.maxLength) return;
+  const from = Math.max(first, start + firstShift);
+  const to = Math.max(from, end + next.length - value.length);
+  flushSync(() => change(next));
+  el.focus();
+  el.setSelectionRange(from, to);
+}
+
 function formatSelection(el: HTMLTextAreaElement, before: string, after: string, change: (s: string) => void) {
   if (el.disabled || el.readOnly) return;
+  if (!after) return formatLines(el, before, change);
   const { value, selectionStart: start, selectionEnd: end } = el;
   const left = value.slice(0, start);
   const right = value.slice(end);
@@ -115,6 +146,7 @@ export function FormatBar({
             <button
               key={label}
               type="button"
+              data-start-group={label === "Link" || label === "Numbered list" || label === "Quote" || undefined}
               title={label}
               aria-label={label}
               onMouseDown={(e) => e.preventDefault()}

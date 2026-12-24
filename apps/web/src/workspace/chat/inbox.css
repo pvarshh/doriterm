@@ -4075,3 +4075,20 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   font-weight: 600;
   line-height: 18px;
 }
+
+@media (min-width: 801px) {
+  :is(.workspace-shell, .team-room) .format-bar button[data-start-group] {
+    position: relative;
+    margin-inline-start: 7px;
+  }
+  :is(.workspace-shell, .team-room) .format-bar button[data-start-group]::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -5px;
+    top: 25%;
+    height: 50%;
+    border-inline-start: 1px solid currentColor;
+    opacity: 0.25;
+    pointer-events: none;
+  }
+}
