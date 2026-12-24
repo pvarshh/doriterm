@@ -1235,6 +1235,14 @@ function OpenChat({
   const [findText, findInChat] = useState<string | null>(null);
   const findInput = useRef<HTMLInputElement>(null);
   const findButton = useRef<HTMLButtonElement>(null);
+  const [lastSavedTarget, setLastSavedTarget] = useState(savedTarget);
+  if (lastSavedTarget !== savedTarget) {
+    setLastSavedTarget(savedTarget);
+    if (savedTarget) {
+      info(false);
+      findInChat(null);
+    }
+  }
   const finding = findText !== null;
   useEffect(() => {
     if (finding) findInput.current?.focus();

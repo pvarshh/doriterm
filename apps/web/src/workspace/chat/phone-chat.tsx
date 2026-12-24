@@ -373,6 +373,7 @@ export default function PhoneChat(props: Props) {
                           <Bubble
                             session={id}
                             face={face}
+                            focusRequest={target?.time === m.time ? target : undefined}
                             inContext={
                               !query &&
                               contextMessage?.time === m.time &&

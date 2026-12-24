@@ -136,6 +136,7 @@ export const Bubble = memo(function Bubble({
   previous,
   preview,
   inContext,
+  focusRequest,
   showContext,
   face,
   path,
@@ -148,6 +149,7 @@ export const Bubble = memo(function Bubble({
   readonly message: Message;
   readonly previous?: Message | undefined;
   readonly inContext?: boolean;
+  readonly focusRequest?: object | undefined;
   readonly showContext?: (() => void) | undefined;
   readonly path: string;
   readonly readImage: ReadImage;
@@ -159,7 +161,7 @@ export const Bubble = memo(function Bubble({
       article.current.focus({ preventScroll: true });
       article.current.scrollIntoView({ block: "center" });
     }
-  }, [inContext]);
+  }, [inContext, focusRequest]);
   const [copied, setCopied] = useState(false);
   const mine = message.role === "user";
   const stamp = Date.parse(message.time);
