@@ -1,11 +1,13 @@
 import { Button, Dialog, Input } from "@doriface/ui";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
+import { recordDraftCommand, trackDraftHistory } from "./draft-history.ts";
 import { flushSync } from "react-dom";
 import {
   createContext,
   useState,
   use,
   useEffect,
+  useEffectEvent,
   type ClipboardEvent,
   type KeyboardEvent,
   type RefObject,
@@ -68,17 +70,11 @@ function replaceDraftRange(
   replacement: string,
   change: (s: string) => void,
 ) {
+  recordDraftCommand(el);
   el.focus();
-  el.setSelectionRange(start, end);
-  // React batches input events nested in toolbar clicks and keyboard shortcuts.
-  // Commit the controlled value before the browser snapshots its redo state.
-  let inserted = false;
-  flushSync(() => {
-    inserted = el.ownerDocument.execCommand?.("insertText", false, replacement) ?? false;
-    if (inserted) change(el.value);
-  });
-  if (inserted) return;
   flushSync(() => change(el.value.slice(0, start) + replacement + el.value.slice(end)));
+  // Programmatic value changes do not emit a native input event.
+  el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {
@@ -242,6 +238,11 @@ export function FormatBar({
   field: RefObject<HTMLTextAreaElement | null>;
   change: (s: string) => void;
 }) {
+  const commitDraft = useEffectEvent(change);
+  useEffect(() => {
+    const node = field.current;
+    return node ? trackDraftHistory(node, commitDraft) : undefined;
+  }, [field]);
   const preference = "factory.composer.formatting";
   const [formatting, setFormatting] = useState(() => {
     const saved = guardedLocalStorage().getItem(preference);
