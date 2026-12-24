@@ -15,6 +15,7 @@ import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
 import { Dialog, Menu, MenuItem } from "@doriface/ui";
 import {
+  Hash,
   House,
   Clock,
   CircleCheck,
@@ -185,16 +186,15 @@ function ChatHome(props: Props) {
     channelNavigation.current?.close();
     if (next === "Search") requestAnimationFrame(() => search.current?.focus());
   }
-  useEffect(() => {
-    function shortcut(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key === "k" && search.current) {
-        event.preventDefault();
-        visit("Search");
-      }
-    }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  });
+  const [jump, setJump] = useState<string | null>(null);
+  const [jumpIndex, setJumpIndex] = useState(0);
+  const jumpList = useRef<HTMLDivElement>(null);
+  const [jumpChannels, setJumpChannels] = useState<[string, string][]>([]);
+  function openJump() {
+    setJumpChannels(channelNavigation.current?.channels() ?? []);
+    setJumpIndex(0);
+    setJump("");
+  }
   const [tabsOpen, showTabs] = useState(false);
   const [tabQuery, searchTabs] = useState("");
   const [tools, setTools] = useState(false);
@@ -253,6 +253,34 @@ function ChatHome(props: Props) {
         (page !== "Activity" || !["Ready"].includes(activity(t))) &&
         [title, face.name, subject(t), activity(t)].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
     );
+  const destinations =
+    jump === null
+      ? []
+      : [
+          ...jumpChannels.map(([id, title]) => ({
+            id,
+            name: "#" + title,
+            search: "#" + title,
+            choose: () => {
+              if (!channelNavigation.current?.reopen(id)) return;
+              if (board || mailbox) navigate("Home");
+              rememberVisit({ section: board || mailbox ? "Home" : page, channel: id, title: "#" + title });
+            },
+          })),
+          ...chats.map((chat) => ({
+            id: chat.t.address,
+            name: chat.title,
+            search: chat.title + " " + chat.face.name,
+            choose: () => enter(chat.t),
+          })),
+        ].filter((item) => item.search.toLowerCase().includes(jump.trim().toLowerCase()));
+  const highlighted = Math.min(jumpIndex, destinations.length - 1);
+  function goToDestination(index: number) {
+    const item = destinations[index];
+    if (!item) return;
+    setJump(null);
+    item.choose();
+  }
   function rememberVisit(entry: HistoryEntry) {
     const current = recent[cursor];
     if (
@@ -300,6 +328,12 @@ function ChatHome(props: Props) {
     if (tools || more || setup) return;
     function shortcut(e: KeyboardEvent) {
       if (e.isComposing || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (narrow) visit("Search");
+        else openJump();
+        return;
+      }
       if (!narrow && e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && (e.key === "[" || e.key === "]")) {
         e.preventDefault();
         const at = e.key === "[" ? previousVisit : nextVisit;
@@ -496,6 +530,18 @@ function ChatHome(props: Props) {
             collapse(false);
           }}
         />
+        {!narrow && !filter && (
+          <button
+            type="button"
+            className="jump-shortcut"
+            title="Jump to a conversation (⌘K)"
+            aria-label="Jump to a conversation"
+            aria-keyshortcuts="Meta+K"
+            onClick={openJump}
+          >
+            <kbd>⌘K</kbd>
+          </button>
+        )}
         {filter && (
           <button type="button" onClick={() => setFilter("")} aria-label="Clear search">
             <X size={15} />
@@ -572,6 +618,71 @@ function ChatHome(props: Props) {
                 .toReversed()}
             </Menu>
           </div>
+        )}
+        {jump !== null && (
+          <Dialog
+            open
+            title="Jump to a conversation"
+            className="profile-dialog tab-browser"
+            onOpenChange={(opened) => {
+              if (!opened) setJump(null);
+            }}
+          >
+            <label>
+              <Search size={17} />
+              <input
+                aria-label="Find a channel or DM"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="true"
+                aria-controls="jump-results"
+                aria-activedescendant={highlighted >= 0 ? "jump-option-" + highlighted : undefined}
+                placeholder="Find a channel or DM"
+                value={jump}
+                onChange={(e) => {
+                  setJump(e.target.value);
+                  setJumpIndex(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    goToDestination(highlighted);
+                    return;
+                  }
+                  if (!destinations.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+                  e.preventDefault();
+                  const next =
+                    (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
+                  setJumpIndex(next);
+                  jumpList.current?.children[next]?.scrollIntoView({ block: "nearest" });
+                }}
+              />
+            </label>
+            <div
+              className="tab-results jump-results"
+              role="listbox"
+              aria-label="Conversations"
+              id="jump-results"
+              ref={jumpList}
+            >
+              {destinations.map((item, i) => (
+                <button
+                  type="button"
+                  role="option"
+                  key={item.id}
+                  id={"jump-option-" + i}
+                  aria-selected={i === highlighted}
+                  tabIndex={-1}
+                  onClick={() => goToDestination(i)}
+                >
+                  {item.name.startsWith("#") ? <Hash size={18} /> : <MessageCircle size={18} />}
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+            {!destinations.length && <p role="status">No matching conversations</p>}
+          </Dialog>
         )}
         <Dialog title="All tabs" className="profile-dialog tab-browser" open={tabsOpen} onOpenChange={showTabs}>
           <button className="profile-close" aria-label="Close tabs list" type="button" onClick={() => showTabs(false)}>
