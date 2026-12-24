@@ -95,22 +95,24 @@ function previewScreenshot(root: HTMLElement, path: string, readImage: ReadImage
     card.setAttribute("aria-label", "Open screenshot " + (file.split("/").pop() ?? file));
     let active = true;
     let release: (() => void) | undefined;
+    async function loadPreview(filename: string) {
+      try {
+        const blob = await readImage(filename);
+        if (!active || !blob) return;
+        const image = document.createElement("img");
+        image.alt = "";
+        image.decoding = "async";
+        release = showImage(image, blob);
+        card.append(image);
+        root.append(card);
+      } catch {
+        /* The original file link still opens the viewer. */
+      }
+    }
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      void readImage(file)
-        .then((blob) => {
-          if (!active || !blob) return;
-          const image = document.createElement("img");
-          image.alt = "";
-          image.decoding = "async";
-          release = showImage(image, blob);
-          card.append(image);
-          root.append(card);
-        })
-        .catch(() => {
-          /* The original file link still opens the viewer. */
-        });
+      void loadPreview(file);
     });
     observer.observe(link);
     return () => {
