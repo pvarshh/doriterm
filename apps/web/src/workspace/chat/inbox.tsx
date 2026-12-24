@@ -2309,6 +2309,7 @@ function OpenChat({
           <Search size={18} />
         </button>
         <Menu
+          modal={false}
           align="end"
           trigger={
             <button type="button" aria-label="More conversation actions" title="More conversation actions">
