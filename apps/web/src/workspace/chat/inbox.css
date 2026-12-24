@@ -3726,8 +3726,20 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   .workspace-shell .compose-fields .compose-tools {
     display: contents;
   }
+  .workspace-shell[data-small="false"] .chat-compose:not([data-recording]) {
+    padding: 4px 8px;
+    margin-block: 4px 8px;
+  }
+  .workspace-shell[data-small="false"] .compose-fields:not([hidden]) {
+    row-gap: 1px;
+  }
+  .workspace-shell[data-small="false"] .compose-fields textarea {
+    min-height: 26px;
+    padding-block: 2px;
+  }
   .workspace-shell .compose-fields .format-bar {
     position: static;
+    margin-bottom: 0;
     order: -4;
     flex: 0 0 100%;
     max-width: 100%;
@@ -3740,7 +3752,7 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   }
   .workspace-shell .compose-fields .format-bar button {
     width: 30px;
-    height: 30px;
+    height: 26px;
   }
 }
 
