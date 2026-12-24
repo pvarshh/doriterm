@@ -94,6 +94,7 @@ interface HistoryEntry {
   section: string;
   session?: string;
   channel?: string;
+  agentsView?: boolean;
   title?: string;
 }
 function ChatHome(props: Props) {
@@ -237,7 +238,12 @@ function ChatHome(props: Props) {
     );
   function rememberVisit(entry: HistoryEntry) {
     const current = recent[cursor];
-    if (current?.section === entry.section && current.session === entry.session && current.channel === entry.channel)
+    if (
+      current?.section === entry.section &&
+      current.session === entry.session &&
+      current.channel === entry.channel &&
+      current.agentsView === entry.agentsView
+    )
       return;
     const history = [...recent.slice(0, cursor + 1), entry].slice(-100);
     record(history);
@@ -253,7 +259,7 @@ function ChatHome(props: Props) {
     visit(entry.section, at);
     const chat = entry.session && historyChats.get(entry.session);
     if (chat) open(chat.t.address);
-    if (entry.channel) channelNavigation.current?.reopen(entry.channel);
+    if (entry.channel) channelNavigation.current?.reopen(entry.channel, entry.agentsView);
   }
   function enter(t: Session) {
     if (board || mailbox) navigate("Home");
@@ -274,18 +280,16 @@ function ChatHome(props: Props) {
     open(t.address);
   }
   useEffect(() => {
-    if (tools || more) return;
+    if (tools || more || setup) return;
     function shortcut(e: KeyboardEvent) {
-      if (
-        !e.altKey ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.shiftKey ||
-        e.isComposing ||
-        e.defaultPrevented ||
-        document.querySelector('[role="dialog"]')
-      )
+      if (e.isComposing || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (!narrow && e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && (e.key === "[" || e.key === "]")) {
+        e.preventDefault();
+        const at = e.key === "[" ? previousVisit : nextVisit;
+        if (at >= 0) restoreVisit(at);
         return;
+      }
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.target instanceof HTMLElement && e.target.closest("textarea,input,[contenteditable=true]")) return;
       if (e.key === "m" || e.code === "KeyM") {
         e.preventDefault();
@@ -485,6 +489,8 @@ function ChatHome(props: Props) {
               type="button"
               disabled={previousVisit < 0}
               aria-label="Previous section"
+              aria-keyshortcuts="Meta+["
+              title="Back (⌘[)"
               onClick={() => restoreVisit(previousVisit)}
             >
               <ArrowLeft size={19} />
@@ -493,6 +499,8 @@ function ChatHome(props: Props) {
               type="button"
               disabled={nextVisit < 0}
               aria-label="Next section"
+              aria-keyshortcuts="Meta+]"
+              title="Forward (⌘])"
               onClick={() => restoreVisit(nextVisit)}
             >
               <ArrowRight size={19} />
@@ -516,6 +524,7 @@ function ChatHome(props: Props) {
                     {(entry.session ? historyChats.get(entry.session)?.title : undefined) ??
                       entry.title ??
                       (entry.section === "Later" ? "Saved" : entry.section === "Board" ? "Task board" : entry.section)}
+                    {entry.channel && (entry.agentsView ? " · Agents" : " · Captain")}
                   </MenuItem>
                 ))
                 .toReversed()}
@@ -794,9 +803,9 @@ function ChatHome(props: Props) {
                 navigation={channelNavigation}
                 visible={teamsVisible}
                 show={showTeams}
-                onVisit={(channel, title) => {
+                onVisit={(channel, title, agentsView) => {
                   if (board || mailbox) navigate("Home");
-                  rememberVisit({ section: board || mailbox ? "Home" : page, channel, title: "#" + title });
+                  rememberVisit({ section: board || mailbox ? "Home" : page, channel, agentsView, title: "#" + title });
                 }}
                 agents={agents.map((c) => ({
                   t: c.t,
@@ -863,7 +872,7 @@ function ChatHome(props: Props) {
               if (item.channel) {
                 if (!channelNavigation.current?.reopen(item.channel, item.agents)) return false;
                 navigate("Home");
-                rememberVisit({ section: "Home", channel: item.channel, title: item.title });
+                rememberVisit({ section: "Home", channel: item.channel, agentsView: !!item.agents, title: item.title });
                 return true;
               }
               const chat = historyChats.get(item.id);

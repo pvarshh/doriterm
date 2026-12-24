@@ -204,6 +204,10 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await expect(rows.first()).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "Next section" }).click();
     await expect(rows.last()).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Meta+BracketLeft");
+    await expect(rows.first()).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Meta+BracketRight");
+    await expect(rows.last()).toHaveAttribute("aria-current", "page");
     await teams.click();
     await page.getByRole("button", { name: "New team" }).click();
     await page.getByLabel("Team name").fill("Launch");
@@ -217,7 +221,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await page.getByRole("button", { name: "Launch", exact: true }).click();
     await page.getByRole("button", { name: "To-dos", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Task board", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Previous section" }).click();
+    await page.keyboard.press("Meta+BracketLeft");
     await expect(page.getByRole("heading", { name: /Manage team Launch/ })).toBeVisible();
     if (socket) {
       const seen = () => socket.sent().filter((f) => f.includes("cp-dt-")).length;
@@ -234,6 +238,9 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
       await expect(captain).toHaveValue("Keep this draft");
     }
     await page.locator(".map-toggle").click();
+    await page.getByRole("button", { name: "To-dos", exact: true }).click();
+    await page.keyboard.press("Meta+BracketLeft");
+    await expect(page.getByRole("button", { name: "Agents", exact: true })).toHaveAttribute("aria-pressed", "true");
     const nodes = page.locator(".participants button");
     await expect(nodes).toHaveCount(2);
     await expect(page.getByLabel("Message team")).toBeEnabled({ timeout: 3000 });

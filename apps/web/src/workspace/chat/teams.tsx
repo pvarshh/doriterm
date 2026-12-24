@@ -108,7 +108,7 @@ export function Teams({
   navigation: Ref<ChannelNavigation>;
   visible: boolean;
   show: (open: boolean) => void;
-  onVisit: (id: string, title: string) => void;
+  onVisit: (id: string, title: string, agentsView: boolean) => void;
   agents: Agent[];
   connection: HcConnection;
   open: (session: Session) => void;
@@ -268,10 +268,11 @@ export function Teams({
   function openChannel(id: string, title: string) {
     if (key !== id) switchTo(id);
     show(true);
-    onVisit(id, title);
+    onVisit(id, title, key === id && map);
   }
   function switchStream(agentsView: boolean) {
     if (map === agentsView) return;
+    if (team) onVisit(team[0], team[1], agentsView);
     setMap(agentsView);
     setView(undefined);
     showRuns(1);
