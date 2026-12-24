@@ -1129,8 +1129,8 @@ function ChatHome(props: Props) {
           title="Opening your chat"
           description={launching ? "Your chat opens when Codex is ready." : "Starting Codex…"}
           open={setup}
-          onOpenChange={(shown) => {
-            if (!shown) trackLaunch("");
+          onOpenChange={(visible) => {
+            if (!visible) trackLaunch("");
           }}
         >
           <button type="button" className="profile-close" aria-label="Close" onClick={() => trackLaunch("")}>
