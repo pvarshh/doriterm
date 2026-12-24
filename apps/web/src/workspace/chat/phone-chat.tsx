@@ -52,7 +52,7 @@ function readHistory(connection: HcConnection, terminal: Session): Promise<Histo
     .then((data) => {
       if (!data) return null;
       if ("unchanged" in data) return previous ?? null;
-      if (!data.messages.length) return null;
+      if (!chatApp && !data.messages.length) return null;
       pages.delete(key);
       pages.set(key, data);
       if (pages.size > 16) {
@@ -69,9 +69,8 @@ function readHistory(connection: HcConnection, terminal: Session): Promise<Histo
 function useHistory({ terminal, connection }: Props, revision: number) {
   const key = historyKey(terminal);
   const [page, setPage] = useState(() => ({ connection, key, data: histories.get(connection)?.get(key) }));
-  const messages =
-    (page.connection === connection && page.key === key ? page.data : histories.get(connection)?.get(key))?.messages ??
-    [];
+  const snapshot = page.connection === connection && page.key === key ? page.data : histories.get(connection)?.get(key);
+  const messages = snapshot?.messages ?? [];
   const latest = useRef(terminal);
   useLayoutEffect(() => {
     latest.current = terminal;
@@ -131,16 +130,20 @@ function useHistory({ terminal, connection }: Props, revision: number) {
       window.clearTimeout(timer);
       void refresh();
     };
+    window.addEventListener("focus", wake);
+    window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     setScreen(null);
     void refresh();
     return () => {
       stopped = true;
       window.clearTimeout(timer);
+      window.removeEventListener("focus", wake);
+      window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
     };
   }, [address, connection, active, turn, created, cwd, pid, shell, revision, key, terminal.offline]);
-  return { messages, screen, error };
+  return { messages, screen, error, resolved: snapshot !== undefined };
 }
 
 interface Pending {
@@ -179,7 +182,7 @@ export default function PhoneChat(props: Props) {
   const [problem, setProblem] = useState("");
   const [away, setAway] = useState(false);
   const [limit, setLimit] = useState(16);
-  const { messages, screen, error } = useHistory(props, revision);
+  const { messages, screen, error, resolved } = useHistory(props, revision);
   const days = useMemo(() => daysOfMessages(messages.slice(-limit)), [messages, limit]);
   const today = new Date();
   const yesterday = new Date(today);
@@ -341,7 +344,7 @@ export default function PhoneChat(props: Props) {
                         ))}
                       </div>
                     ))}
-                    {!messages.length && !pending && !error && chatApp && (terminal.turn ?? 0) === 0 ? (
+                    {!messages.length && !pending && !error && chatApp && (resolved || (terminal.turn ?? 0) === 0) ? (
                       <p className="chat-first-message">Start a conversation with {face.name}.</p>
                     ) : !messages.length && !pending && screen === null && !error ? (
                       <div role="status" aria-label="Opening conversation" className="chat-loading">
