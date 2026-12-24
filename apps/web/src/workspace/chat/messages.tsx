@@ -55,13 +55,26 @@ function Patch({ text }: { readonly text: string }) {
   );
 }
 
+export function previewableImage(file: File) {
+  return /^image\/(png|jpeg|webp|gif)$/i.test(file.type);
+}
+
 export function Thumbnail({ file }: { readonly file: File }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
+    if (!previewableImage(file)) return undefined;
     const src = URL.createObjectURL(file);
     setUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [file]);
+  if (!previewableImage(file)) {
+    return (
+      <span className="chat-file-chip" title={file.name}>
+        <strong>{file.name}</strong>
+        <small>{Math.ceil(file.size / 1024)} KB</small>
+      </span>
+    );
+  }
   return url ? <img src={url} alt={file.name} /> : null;
 }
 
@@ -174,7 +187,7 @@ export const Bubble = memo(function Bubble({
   let caption = teamText(message.text);
   // The terminal prefixes attached files with numbered placeholders. Keep
   // literal references inside the caption and messages without attachments.
-  const count = files?.length || message.images?.length || 0;
+  const count = files?.filter(previewableImage).length ?? message.images?.length ?? 0;
   for (let n = 1; n <= count; n++) {
     const marker = "[Image #" + n + "]";
     if (!caption.startsWith(marker) || (caption.length > marker.length && !/\s/.test(caption[marker.length] ?? "")))

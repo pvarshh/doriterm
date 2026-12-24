@@ -725,7 +725,7 @@
 .inbox .compose-fields .chat-status {
   display: none;
 }
-.inbox .compose-fields [aria-label="Attach images"] {
+.inbox .compose-fields :is([aria-label="Attach images"], [aria-label="Attach files"]) {
   order: -1;
   color: #b9b9c1;
 }
@@ -2052,7 +2052,7 @@ button.save-message[aria-pressed="true"] {
   .workspace-shell .chat-actions .chat-send:disabled {
     display: flex;
   }
-  .workspace-shell .chat-actions [aria-label="Attach images"] {
+  .workspace-shell .chat-actions :is([aria-label="Attach images"], [aria-label="Attach files"]) {
     margin-right: auto;
   }
   .workspace-shell .chat-actions .voice-pill {
@@ -2305,7 +2305,7 @@ button.save-message[aria-pressed="true"] {
   .workspace-shell .compose-fields .chat-actions {
     display: contents;
   }
-  .workspace-shell .compose-fields .chat-actions [aria-label="Attach images"] {
+  .workspace-shell .compose-fields .chat-actions :is([aria-label="Attach images"], [aria-label="Attach files"]) {
     margin: 0;
     background: #ffffff0e;
     min-width: 29px;

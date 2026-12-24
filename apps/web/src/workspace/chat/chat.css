@@ -452,3 +452,24 @@
 .chat-day {
   display: contents;
 }
+
+.chat-file-chip {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 24px 8px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.chat-file-chip strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-file-chip small {
+  color: var(--muted);
+}

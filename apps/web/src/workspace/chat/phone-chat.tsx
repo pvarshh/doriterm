@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ApprovalOverlay } from "../../approval/approval-overlay.tsx";
+import { MAX_PUT_BYTES } from "../../terminal/file-plan.ts";
 import { sendFiles } from "../../terminal/file-send.ts";
 import { quotePaths } from "../../terminal/paste-files.ts";
 import { readContainedFile } from "../../viewer/read-file.ts";
@@ -32,7 +33,7 @@ import type { Voice } from "../../voice/use-dictation.ts";
 import { VoiceDock } from "../../voice/voice-dock.tsx";
 import { machineOf, type Session } from "../model.ts";
 import { attachmentPreview, currentCodex, transcript, type Message } from "./conversation.ts";
-import { Bubble, Thumbnail, teamText } from "./messages.tsx";
+import { Bubble, Thumbnail, previewableImage, teamText } from "./messages.tsx";
 
 interface Props {
   readonly face: Persona;
@@ -307,13 +308,17 @@ export default function PhoneChat(props: Props) {
   const recording = chatApp && voice.state.kind !== "idle";
   const locked = disabled || waiting || sending || recording;
   function attach(selected: readonly File[]) {
-    const images = selected.filter((file) => /^image\/(png|jpeg|webp|gif)$/i.test(file.type) && file.size <= 8388608);
+    const accepted = selected.filter(
+      (file) => (props.openFiles || previewableImage(file)) && file.size <= MAX_PUT_BYTES,
+    );
     setProblem(
-      images.length !== selected.length || files.length + images.length > 4
-        ? "Choose up to four PNG, JPEG, GIF or WebP images, each under 8 MB."
+      accepted.length !== selected.length || files.length + accepted.length > 4
+        ? props.openFiles
+          ? "Choose up to four files, each 8 MB or smaller."
+          : "Choose up to four PNG, JPEG, GIF or WebP images, each 8 MB or smaller."
         : "",
     );
-    setFiles([...files, ...images].slice(0, 4));
+    setFiles([...files, ...accepted].slice(0, 4));
   }
   async function submit() {
     if (locked || (!draft.trim() && !files.length)) return;
@@ -650,7 +655,7 @@ export default function PhoneChat(props: Props) {
                     hidden
                     type="file"
                     multiple
-                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    accept={props.openFiles ? undefined : "image/png,image/jpeg,image/webp,image/gif"}
                     ref={input}
                     onChange={(e) => {
                       attach([...(e.target.files ?? [])]);
@@ -662,13 +667,13 @@ export default function PhoneChat(props: Props) {
                       disabled={locked}
                       modal={false}
                       trigger={
-                        <button type="button" aria-label="Attach images" title="Attach">
+                        <button type="button" aria-label="Attach files" title="Attach">
                           <Plus size={21} />
                         </button>
                       }
                     >
                       <MenuItem icon={<Upload />} keys={["⌘", "O"]} onClick={() => input.current?.click()}>
-                        Upload images from your computer
+                        Upload from your computer
                       </MenuItem>
                       <MenuItem icon={<Files />} onClick={props.openFiles}>
                         Browse files in this conversation
