@@ -696,8 +696,8 @@ export function Teams({
         <Dialog
           open
           title="Create a sidebar section"
-          onOpenChange={(open) => {
-            if (!open) setSectionDraft(null);
+          onOpenChange={(shown) => {
+            if (!shown) setSectionDraft(null);
           }}
         >
           <form
@@ -716,7 +716,7 @@ export function Teams({
                 autoFocus
                 maxLength={80}
                 value={sectionDraft.name}
-                onValueChange={(name) => setSectionDraft({ ...sectionDraft, name })}
+                onValueChange={(value) => setSectionDraft({ ...sectionDraft, name: value })}
               />
             </label>
             {sectionName && !validSection && <p role="alert">A section already uses this name.</p>}
