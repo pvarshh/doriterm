@@ -196,11 +196,11 @@ function WorkspaceScreen({ connection }: WorkspaceProps) {
                             },
                             back: () => phone.leave(null),
                             connect: () => machines.openConnect(),
-                            start: (near: (typeof sessions)[number] | undefined) =>
+                            start: (near: (typeof sessions)[number] | undefined, name: string) =>
                               runs.start({
                                 ...runParamsFor(near),
                                 argv: ["/bin/zsh", "-lic", "codex"],
-                                name: "chat-" + crypto.randomUUID().slice(0, 8),
+                                name,
                               }),
                           }}
                         >

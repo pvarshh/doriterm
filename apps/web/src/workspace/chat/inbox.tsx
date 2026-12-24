@@ -59,7 +59,7 @@ interface Props {
   disabled: boolean;
   open: (address: string) => void;
   back: () => void;
-  start: (near: Session | undefined) => void;
+  start: (near: Session | undefined, name: string) => void;
   connect: () => void;
   children: ReactNode;
 }
@@ -179,6 +179,13 @@ function ChatHome(props: Props) {
   const [tabsOpen, showTabs] = useState(false);
   const [tabQuery, searchTabs] = useState("");
   const [tools, setTools] = useState(false);
+  const [launchName, trackLaunch] = useState("");
+  const launching = launchName ? sessions.find((session) => session.name === launchName) : undefined;
+  const setup =
+    !narrow && launching?.address === active && launching?.state === "live" && agentKind(launching) !== "codex";
+  useEffect(() => {
+    if (launching && (launching.state !== "live" || agentKind(launching) === "codex")) trackLaunch("");
+  }, [launching]);
   const [newChat, setNewChat] = useState(false);
   const [filter, setFilter] = useState("");
   const [overrides, change] = useState<Record<string, Persona>>({});
@@ -304,7 +311,12 @@ function ChatHome(props: Props) {
   for (const { t } of chats) if (!t.offline && !projects.has(t.cwd)) projects.set(t.cwd, t);
   const choose = (near?: Session) => {
     setNewChat(false);
-    props.start(near);
+    const name = "chat-" + crypto.randomUUID().slice(0, 8);
+    if (!narrow) {
+      visit("Home");
+      trackLaunch(name);
+    }
+    props.start(near, name);
   };
   const groupStars = !narrow && (page === "Home" || board || mailbox);
   const pinned = groupStars ? shown.filter(({ t }) => starred.includes(t.address)) : [];
@@ -357,7 +369,7 @@ function ChatHome(props: Props) {
       </RowActions>
     );
   }
-  if (tools)
+  if (tools || setup)
     return (
       <>
         {children}
@@ -365,6 +377,7 @@ function ChatHome(props: Props) {
           type="button"
           className="inbox-return"
           onClick={() => {
+            trackLaunch("");
             if (narrow && !selected) props.back();
             setTools(false);
           }}
