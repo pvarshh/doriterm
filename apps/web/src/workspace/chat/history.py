@@ -20,27 +20,45 @@ for root in roots:
     db = root / 'state_5.sqlite'
     if not db.is_file() or not title:
         continue
-    try:
-        con = sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=0.15)
-        # Only expand truncated machine-generated titles with a complete delivery UUID.
-        # Ambiguous matches still fail closed below.
-        delivery = re.fullmatch(r'\[Team ([0-9a-f-]{36}) [A-Za-z]*\.\.\.', title)
-        prefix = '[Team ' + delivery[1] + ' ' if delivery else None
-        rows = con.execute("""select id,rollout_path from threads
-          where (name=? or instr(name,?)=1) and cwd=?
-          and created_at between ? and ? and archived=0 and source in ('cli','vscode')""",
-          (title, prefix, cwd, started - 2, started + 45))
-        if marker and re.fullmatch(r'\[Team [0-9a-f-]{36} (Working|Review) [01]\]', marker):
-            rows = con.execute("""select id,rollout_path from threads where cwd=? and archived=0
-              and created_at>=? and source in ('cli','vscode') and instr(first_user_message,?)=1""",
-              (cwd, started - 2, marker + ' '))
-        for ident, path in rows:
-            f = Path(path).resolve()
-            if (root.resolve() / 'sessions' in f.parents and f.name.endswith(ident + '.jsonl') and f.is_file()):
-                matches.add(f)
-        con.close()
-    except sqlite3.Error:
-        continue
+    # A checkpointed WAL database can lack the sidecar files SQLite needs to
+    # open a read-only connection. Read its stable main file in that case.
+    sidecars = [Path(str(db) + suffix) for suffix in ('-wal', '-shm', '-journal')]
+    for mode in ('mode=ro', 'mode=ro&immutable=1'):
+        immutable = 'immutable' in mode
+        if immutable and any(file.exists() for file in sidecars):
+            break
+        try:
+            before = db.stat()
+            con = sqlite3.connect(db.as_uri() + '?' + mode, uri=True, timeout=0.15)
+            try:
+                # Only expand truncated machine-generated titles with a complete delivery UUID.
+                # Ambiguous matches still fail closed below.
+                delivery = re.fullmatch(r'\[Team ([0-9a-f-]{36}) [A-Za-z]*\.\.\.', title)
+                prefix = '[Team ' + delivery[1] + ' ' if delivery else None
+                rows = con.execute("""select id,rollout_path from threads
+                  where (name=? or instr(name,?)=1) and cwd=?
+                  and created_at between ? and ? and archived=0 and source in ('cli','vscode')""",
+                  (title, prefix, cwd, started - 2, started + 45))
+                if marker and re.fullmatch(r'\[Team [0-9a-f-]{36} (Working|Review) [01]\]', marker):
+                    rows = con.execute("""select id,rollout_path from threads where cwd=? and archived=0
+                      and created_at>=? and source in ('cli','vscode') and instr(first_user_message,?)=1""",
+                      (cwd, started - 2, marker + ' '))
+                rows = list(rows)
+            finally:
+                con.close()
+            if immutable:
+                after = db.stat()
+                if (before.st_ino, before.st_mtime_ns) != (after.st_ino, after.st_mtime_ns):
+                    break
+                if any(file.exists() for file in sidecars):
+                    break
+            for ident, path in rows:
+                f = Path(path).resolve()
+                if (root.resolve() / 'sessions' in f.parents and f.name.endswith(ident + '.jsonl') and f.is_file()):
+                    matches.add(f)
+            break
+        except (sqlite3.Error, OSError):
+            continue
 
 # Independent CLI homes can have no usable index. Accept only the root rollout
 # held open by the foreground process or its direct launcher chain.
