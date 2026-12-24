@@ -32,7 +32,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
 import { teamRPC, runnerHost } from "./runner.ts";
 import { Avatar, type Persona } from "./persona.tsx";
@@ -91,7 +91,7 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
 export interface ChannelNavigation {
   channels(): { id: string; title: string; visible: boolean }[];
   close(): void;
-  reopen(id: string, agentsView?: boolean, message?: Saved): boolean;
+  reopen(id: string, agentsView?: boolean, destination?: Saved | "draft"): boolean;
 }
 export function Teams({
   target,
@@ -191,10 +191,20 @@ export function Teams({
   const [handoff, setHandoff] = useState<{ request: string; answer?: Thread["entries"][number] | undefined }>();
   const [more, older] = useState(false);
   const [map, setMap] = useState(false);
+  const [focusDraft, setFocusDraft] = useState(false);
   const stream = selected + (map ? "/agents" : "/captain");
   const destination = { id: stream, title: "#" + (team?.[1] ?? ""), channel: selected ?? "", agents: map };
   const draft = mailbox.drafts.find((item) => item.id === stream)?.text ?? "";
   const setDraft = (text: string) => writeMail(core, destination, text, "draft");
+  useLayoutEffect(() => {
+    if (!focusDraft) return;
+    const composer = field.current;
+    if (visible && composer && !composer.disabled) {
+      composer.focus({ preventScroll: true });
+      composer.setSelectionRange(composer.value.length, composer.value.length);
+    }
+    setFocusDraft(false);
+  }, [focusDraft, visible]);
   const roster = useRef(members);
   useEffect(() => {
     roster.current = members;
@@ -292,10 +302,11 @@ export function Teams({
     channels: () =>
       groups.map(([id, title]) => ({ id, title, visible: sidebarIds.has(id) || (visible && key === id) })),
     close: () => show(false),
-    reopen(id, agentsView = false, message) {
+    reopen(id, agentsView = false, targetMessage) {
       if (!groups.some(([group]) => group === id)) return false;
       switchTo(id);
-      seekSaved(message);
+      if (targetMessage === "draft") setFocusDraft(true);
+      else seekSaved(targetMessage);
       setMap(agentsView);
       edit(false);
       show(true);

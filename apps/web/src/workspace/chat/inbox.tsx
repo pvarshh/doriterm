@@ -1080,7 +1080,8 @@ function ChatHome(props: Props) {
             core={props.connection.hello.core.id}
             open={(item, draft) => {
               if (item.channel) {
-                if (!channelNavigation.current?.reopen(item.channel, item.agents)) return false;
+                if (!channelNavigation.current?.reopen(item.channel, item.agents, draft ? "draft" : undefined))
+                  return false;
                 navigate("Home");
                 rememberVisit({ section: "Home", channel: item.channel, agentsView: !!item.agents, title: item.title });
                 return true;
