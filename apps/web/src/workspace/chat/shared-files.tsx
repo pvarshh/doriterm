@@ -66,6 +66,15 @@ export default function SharedFiles({
   const open = useContext(LinkedFile);
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState("");
+  const [focused, setFocused] = useState(false);
+  const suggestion = focused && !!draft.trim() && draft.trim() !== query;
+  function applySearch(value: string) {
+    const next = value.trim();
+    setDraft(next);
+    setQuery(next);
+    setSort(next ? "Most relevant" : "Newest");
+  }
   const [sort, setSort] = useState("Newest");
   const resources = useMemo(() => {
     const { files, links } = sharedResources(messages, cwd, true);
@@ -104,20 +113,56 @@ export default function SharedFiles({
       (filter === "All" || item.kind === filter) &&
       [item.title, item.detail, item.path].some((value) => value.toLowerCase().includes(term)),
   );
-  if (sort === "Oldest") matches.reverse();
+  function relevance(item: (typeof matches)[number]) {
+    const title = item.title.toLowerCase();
+    if (title === term) return 4;
+    if (title.startsWith(term)) return 3;
+    if (title.includes(term)) return 2;
+    return item.detail.toLowerCase().includes(term) ? 1 : 0;
+  }
+  const ordered =
+    sort === "Most relevant"
+      ? matches.toSorted((a, b) => relevance(b) - relevance(a))
+      : sort === "Oldest"
+        ? matches.toReversed()
+        : matches;
   return (
     <section aria-label="Files and links" className="dm-shared-files">
       <div className="dm-resource-tools">
-        <label>
-          <Search size={16} aria-hidden />
-          <input
-            type="search"
-            aria-label="Search files"
-            placeholder="Search files"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            applySearch(draft);
+          }}
+        >
+          <label>
+            <Search size={16} aria-hidden />
+            <input
+              type="search"
+              aria-label="Search files"
+              placeholder="Search files"
+              value={draft}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && suggestion) {
+                  e.preventDefault();
+                  setDraft(query);
+                }
+              }}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (!e.target.value) applySearch("");
+              }}
+            />
+          </label>
+          {suggestion && (
+            <button className="dm-resource-suggestion" type="submit" onMouseDown={(e) => e.preventDefault()}>
+              <Search size={15} aria-hidden /> Search for: {draft.trim()}
+            </button>
+          )}
+        </form>
         <div className="dm-resource-options">
           <div role="group" aria-label="Resource type">
             {["All", "Files", "Media", "Links"].map((type) => (
@@ -127,6 +172,7 @@ export default function SharedFiles({
             ))}
           </div>
           <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+            {query && <option>Most relevant</option>}
             <option>Newest</option>
             <option>Oldest</option>
           </select>
@@ -146,7 +192,7 @@ export default function SharedFiles({
               : "No files or links in recent messages."}
         </p>
       )}
-      {matches.map(({ kind, title, detail, path, time, part }, i) => {
+      {ordered.map(({ kind, title, detail, path, time, part }, i) => {
         if (part !== null)
           return <SavedImage key={time + "-" + part} number={i + 1} small={false} load={() => preview(time, part)} />;
         const Icon = kind === "Links" ? Link2 : kind === "Media" ? ImageIcon : FileText;

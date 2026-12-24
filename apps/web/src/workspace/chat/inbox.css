@@ -5421,3 +5421,28 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   background: color-mix(in srgb, currentColor 13%, transparent);
   font-weight: 600;
 }
+.dm-resource-tools form {
+  position: relative;
+}
+.dm-resource-suggestion {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--foreground);
+  background: var(--background);
+  box-shadow: 0 4px 12px #0002;
+}
+.dm-resource-tools label:focus-within {
+  outline: 2px solid #468db3;
+}
+.dm-resource-options button[aria-pressed="true"] {
+  background: #126485;
+  color: white;
+}
