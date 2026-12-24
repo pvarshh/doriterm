@@ -5932,3 +5932,10 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   margin-top: auto;
   padding-bottom: 0;
 }
+
+.workspace-shell[data-small="true"] .dm-more-actions {
+  display: none;
+}
+.workspace-shell[data-small="false"] .dm-message-actions:has([aria-expanded="true"]) {
+  opacity: 1;
+}

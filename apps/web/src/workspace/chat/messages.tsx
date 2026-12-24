@@ -257,7 +257,6 @@ export const Bubble = memo(function Bubble({
         <Menu
           modal={false}
           align="end"
-          label="Message actions"
           trigger={
             <button className="dm-more-actions" type="button" title="More actions" aria-label="More message actions">
               <EllipsisVertical size={15} />
