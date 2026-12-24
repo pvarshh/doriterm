@@ -6138,6 +6138,13 @@ body:has(.workspace-shell[data-scheme="dark"]) .channel-section-picker[role="men
   gap: 10px;
   padding: 7px 2px;
 }
+.factory-members .bot-face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  font-weight: 700;
+}
 .factory-members strong {
   overflow-wrap: anywhere;
 }

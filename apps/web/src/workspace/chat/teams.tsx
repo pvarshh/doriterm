@@ -413,6 +413,8 @@ export function Teams({
     ? groups.filter(([, title]) => title.toLowerCase().includes(directoryTerm))
     : [];
   const team = groups.find(([id]) => id === key);
+  const available = agents.filter(({ t }) => !t.offline && !t.labels["factory.role"]);
+  const editable = agents.filter(({ t }) => t.labels[key] || (!t.offline && !t.labels["factory.role"]));
   const members = agents
     .filter(({ t }) => !team || t.labels[key])
     .toSorted(
@@ -751,7 +753,7 @@ export function Teams({
     }
   }
   function createChannel() {
-    if (busy || posting || !agents.length) return;
+    if (busy || posting || !available.length) return;
     begin(true);
     show(true);
   }
@@ -1045,7 +1047,7 @@ export function Teams({
             title="Create channel"
             type="button"
             aria-label="Create channel"
-            disabled={busy || posting || !agents.length}
+            disabled={busy || posting || !available.length}
             onClick={createChannel}
           >
             <Plus size={16} />
@@ -1068,7 +1070,7 @@ export function Teams({
               <ChannelDetails
                 name={team[1]}
                 members={members}
-                candidates={agents.filter(({ t }) => !t.offline && !t.labels[team[0]])}
+                candidates={available.filter(({ t }) => !t.labels[team[0]])}
                 addMember={(address) =>
                   connection.call("terminal.label", { terminal: address, labels: { [team[0]]: team[1] } })
                 }
@@ -1124,7 +1126,7 @@ export function Teams({
           <button
             type="button"
             className="directory-create"
-            disabled={!agents.length || posting}
+            disabled={!available.length || posting}
             onClick={() => begin(true)}
           >
             <Plus size={15} strokeWidth={2.2} />
@@ -1174,7 +1176,7 @@ export function Teams({
               </label>
               {!past && (
                 <div className="team-list">
-                  {agents.map(({ t, face, title, status }) => (
+                  {editable.map(({ t, face, title, status }) => (
                     <label key={t.address}>
                       <Avatar face={face} />
                       <span>
@@ -1327,7 +1329,7 @@ export function Teams({
               </div>
             )}
             {!team && !groups.length && (
-              <p>{agents.length ? "Create a team to start a channel." : "Start a chat to add your first agent."}</p>
+              <p>{available.length ? "Create a team to start a channel." : "Start a chat to add your first agent."}</p>
             )}
             <div className="channel-reading" data-handoffs={Boolean(team && map && count)}>
               {team && map && (
