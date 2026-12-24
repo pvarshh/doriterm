@@ -730,7 +730,7 @@ export function Teams({
                   <Network size={16} />
                   Agents
                 </button>
-                <small className="team-core">{phase || members.length + " members"}</small>
+                <small className="team-core">{posting ? "Sending…" : phase || members.length + " members"}</small>
               </div>
             )}
             {!team && (
@@ -980,10 +980,10 @@ export function Teams({
                       }}
                       aria-label={map ? "Message team" : "Message captain"}
                       placeholder={
-                        offline
-                          ? "Write a draft…"
-                          : active
-                            ? phase || "Starting…"
+                        posting
+                          ? "Sending…"
+                          : offline || active
+                            ? "Write a draft…"
                             : map
                               ? "Message #" + team[1]
                               : "Message captain…"
