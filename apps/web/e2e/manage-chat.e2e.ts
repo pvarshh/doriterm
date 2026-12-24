@@ -29,6 +29,18 @@ for (const phone of [false, true])
           await page.getByRole("button", { name: "Star conversation" }).click();
           await expect(row.locator(".pinned-agent")).toBeVisible();
           expect((await row.locator("strong").boundingBox())?.x).toBe(before?.x);
+          const starred = page.getByRole("region", { name: "Starred conversations" });
+          const conversations = page.getByRole("navigation", { name: "Conversations" });
+          await expect(starred.locator(".thread-link")).toHaveText(/Atlas/);
+          await expect(conversations.locator(".thread-link")).toHaveCount(0);
+          await starred.getByRole("button", { name: "Starred", exact: true }).click();
+          await expect(starred.locator(".thread-link")).toHaveCount(0);
+          await starred.getByRole("button", { name: "Starred", exact: true }).click();
+          await page.getByRole("button", { name: "Star conversation" }).click();
+          await conversations.locator(".thread-link").dragTo(starred);
+          await expect(starred.locator(".thread-link")).toHaveText(/Atlas/);
+          await page.reload();
+          await expect(starred.locator(".thread-link")).toHaveText(/Atlas/);
         }
         if (phone) await page.getByRole("button", { name: "Back to chats" }).click();
         await page.getByRole("button", { name: "Teams", exact: true }).click();

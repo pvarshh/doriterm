@@ -137,6 +137,7 @@ function ChatHome(props: Props) {
       /* Keep the current session usable when storage is full. */
     }
   }, [bookmarks, bookmarkKey]);
+  const [starsExpanded, expandStars] = useState(true);
   const [collapsed, collapse] = useState(false);
   const [page, navigate] = useState("Home");
   const board = page === "Board";
@@ -302,6 +303,57 @@ function ChatHome(props: Props) {
     setNewChat(false);
     props.start(near);
   };
+  const groupStars = !narrow && (page === "Home" || board);
+  const pinned = groupStars ? shown.filter(({ t }) => starred.includes(t.address)) : [];
+  const mainChats = groupStars ? shown.filter(({ t }) => !starred.includes(t.address)) : shown;
+  function renderChat({ t, face, title, time }: (typeof shown)[number]) {
+    return (
+      <RowActions
+        key={t.address}
+        title={title}
+        kind="agent"
+        disabled={t.offline}
+        rename={() => ask({ kind: "rename", address: t.address })}
+        remove={() => ask({ kind: "end", address: t.address })}
+      >
+        <button
+          type="button"
+          className="thread-link"
+          draggable={groupStars}
+          onDragStart={(event) => {
+            event.dataTransfer.setData("application/x-factory-conversation", t.address);
+            event.dataTransfer.effectAllowed = "move";
+          }}
+          title={title + " · " + activity(t)}
+          aria-current={!board && selected?.t.address === t.address ? "page" : undefined}
+          onClick={() => {
+            enter(t);
+          }}
+        >
+          <span className="portrait">
+            <Avatar face={face} size={page === "DMs" ? 30 : narrow ? 24 : 17} />
+            <i data-tone={activity(t)} />
+          </span>
+          <span className="thread-detail">
+            <span>
+              <strong>{title}</strong>
+              <small>{formatAge(time, now)}</small>
+            </span>
+            <span>
+              {page === "DMs" && (
+                <span>{t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}</span>
+              )}
+              {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
+              <span className="thread-state" data-tone={activity(t)}>
+                {activity(t)}
+              </span>
+            </span>
+          </span>
+          {starred.includes(t.address) && <Star aria-label="Starred" className="pinned-agent" size={12} />}
+        </button>
+      </RowActions>
+    );
+  }
   if (tools)
     return (
       <>
@@ -628,6 +680,35 @@ function ChatHome(props: Props) {
                 </button>
               </div>
             )}
+            {groupStars && (
+              <section
+                className="starred-section"
+                aria-label="Starred conversations"
+                onDragOver={(event) => {
+                  if (event.dataTransfer.types.includes("application/x-factory-conversation")) event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  const address = event.dataTransfer.getData("application/x-factory-conversation");
+                  if (!chats.some(({ t }) => t.address === address)) return;
+                  event.preventDefault();
+                  star((list) => (list.includes(address) ? list : [...list, address]));
+                  expandStars(true);
+                }}
+              >
+                <button
+                  className="starred-heading"
+                  type="button"
+                  aria-expanded={starsExpanded}
+                  onClick={() => expandStars(!starsExpanded)}
+                >
+                  <Star size={15} /> Starred
+                </button>
+                {starsExpanded &&
+                  (pinned.length
+                    ? pinned.map(renderChat)
+                    : !filter && <p>Drag and drop important conversations here</p>)}
+              </section>
+            )}
             <div className="inbox-count">
               <Teams
                 target={narrow ? null : target}
@@ -675,49 +756,7 @@ function ChatHome(props: Props) {
               </div>
             )}
             <nav aria-label="Conversations" hidden={collapsed || page === "Later"}>
-              {shown.map(({ t, face, title, time }) => (
-                <RowActions
-                  key={t.address}
-                  title={title}
-                  kind="agent"
-                  disabled={t.offline}
-                  rename={() => ask({ kind: "rename", address: t.address })}
-                  remove={() => ask({ kind: "end", address: t.address })}
-                >
-                  <button
-                    type="button"
-                    className="thread-link"
-                    title={title + " · " + activity(t)}
-                    aria-current={!board && selected?.t.address === t.address ? "page" : undefined}
-                    onClick={() => {
-                      enter(t);
-                    }}
-                  >
-                    <span className="portrait">
-                      <Avatar face={face} size={page === "DMs" ? 30 : narrow ? 24 : 17} />
-                      <i data-tone={activity(t)} />
-                    </span>
-                    <span className="thread-detail">
-                      <span>
-                        <strong>{title}</strong>
-                        <small>{formatAge(time, now)}</small>
-                      </span>
-                      <span>
-                        {page === "DMs" && (
-                          <span>
-                            {t.title?.split(" | ")[0]?.replace(/^\[Team .*/, "Team conversation") || face.name}
-                          </span>
-                        )}
-                        {page !== "DMs" && face.name !== title && <span>{face.name}</span>}
-                        <span className="thread-state" data-tone={activity(t)}>
-                          {activity(t)}
-                        </span>
-                      </span>
-                    </span>
-                    {starred.includes(t.address) && <Star aria-label="Starred" className="pinned-agent" size={12} />}
-                  </button>
-                </RowActions>
-              ))}
+              {mainChats.map(renderChat)}
               {shown.length === 0 && (
                 <p>
                   {page === "Activity"

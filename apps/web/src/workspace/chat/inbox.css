@@ -3873,3 +3873,51 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
 .workspace-shell[data-small="true"] .jump-list small {
   display: none;
 }
+
+.workspace-shell[data-small="false"] .starred-section {
+  flex: 0 1 auto;
+  max-height: 26%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin: 8px 0 0;
+}
+.starred-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 15px;
+  color: inherit;
+}
+.starred-section > p {
+  margin: 2px 16px 8px 24px;
+  font-size: 13px;
+  line-height: 20px;
+  color: inherit;
+  opacity: 0.8;
+}
+.workspace-shell[data-small="false"]:is([data-section="Home"], [data-section="Board"]) {
+  .factory-action-row {
+    position: relative;
+    border-radius: 5px;
+  }
+  .factory-action-row > button:first-child {
+    width: 100%;
+    padding-right: 30px;
+  }
+  .factory-action-row > .factory-row-more {
+    position: absolute;
+    inset-inline-end: 2px;
+    opacity: 0;
+  }
+  .factory-action-row:is(:hover, :focus-within) > .factory-row-more,
+  .factory-row-more[aria-expanded="true"] {
+    opacity: 1;
+  }
+  .channel-links .factory-action-row > button:first-child {
+    height: 28px;
+    min-height: 28px;
+    font-size: 15px;
+  }
+}
