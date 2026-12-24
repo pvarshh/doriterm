@@ -58,7 +58,7 @@ for (const phone of [false, true]) {
         await expect(page.locator(".inbox")).not.toContainText("studio");
         await page.reload();
         await expect(page.getByRole("heading", { name: "Chats", exact: true })).toBeVisible();
-        if (phone) await page.getByRole("navigation", { name: "Workspace" }).getByText("More").click();
+        await page.getByRole("navigation", { name: "Workspace" }).getByText("More").click();
         await page.getByRole("button", { name: "Advanced workspace" }).click();
         await expect(page.getByText("existing", { exact: true }).first()).toBeVisible({ timeout: 20000 });
         await page.goto("/settings#machines");
@@ -74,12 +74,12 @@ for (const phone of [false, true]) {
       await expect(machines).toContainText(/\d+ ms round trip/);
       await page.screenshot({ path: info.outputPath("joined-machines.png"), fullPage: true });
       await page.goto("/");
-      if (inbox && phone) await page.getByRole("navigation", { name: "Workspace" }).getByText("More").click();
+      if (inbox) await page.getByRole("navigation", { name: "Workspace" }).getByText("More").click();
       if (inbox) await page.getByRole("button", { name: "Advanced workspace" }).click();
       await expect(page.getByText("existing", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText("this machine", { exact: true })).toHaveCount(0);
       await page.reload();
-      if (inbox && phone) await page.getByRole("navigation", { name: "Workspace" }).getByText("More").click();
+      if (inbox) await page.getByRole("navigation", { name: "Workspace" }).getByText("More").click();
       if (inbox) await page.getByRole("button", { name: "Advanced workspace" }).click();
       await expect(page.getByText("existing", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText("this machine", { exact: true })).toHaveCount(0);

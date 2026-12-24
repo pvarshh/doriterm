@@ -33,7 +33,10 @@ for (const phone of [true, false])
           await expect(mark).toHaveCSS("overflow", "hidden");
           await expect(mark).toHaveCSS("background-color", "rgb(16, 17, 20)");
         } else {
-          await expect(mark).toHaveCount(0);
+          await expect(page.getByRole("button", { name: "Workspace menu", exact: true })).toBeVisible();
+          await page.getByRole("button", { name: "Nodus Factory workspace menu" }).click();
+          await expect(page.getByRole("menuitem", { name: "Workspace home" })).toBeVisible();
+          await page.keyboard.press("Escape");
         }
         await expect(page.getByRole("button", { name: "Sidebar options" })).toHaveCount(0);
         await expect(page.getByRole("button", { name: "New chat", exact: true })).toBeVisible();
@@ -135,7 +138,8 @@ for (const phone of [true, false])
         await expect(page.locator(".team-room")).toBeVisible();
         await page.getByLabel("Close teams").click();
         if (phone) await rail.getByText("More").click();
-        await page.getByRole("button", { name: "Add device" }).click();
+        else await page.getByRole("button", { name: "Workspace menu", exact: true }).click();
+        await page.getByRole(phone ? "button" : "menuitem", { name: "Add device" }).click();
         await page.getByText("Get the phone app").click();
         await expect(page.getByRole("button", { name: "Ready to pair" })).toBeVisible();
         await page.getByRole("button", { name: "Ready to pair" }).click();
@@ -183,7 +187,7 @@ test("a team spans hosts, survives reload and opens the chosen member", async ({
     await expect(page.getByRole("button", { name: "Launch", exact: true })).toBeVisible();
     await teams.click();
     await page.getByRole("button", { name: "Launch", exact: true }).click();
-    await page.getByRole("button", { name: "Task board", exact: true }).click();
+    await page.getByRole("button", { name: "To-dos", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Task board", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Previous section" }).click();
     await expect(page.getByRole("heading", { name: /Manage team Launch/ })).toBeVisible();

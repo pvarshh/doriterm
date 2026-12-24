@@ -14,6 +14,7 @@ import { Dialog, Menu, MenuItem } from "@doriface/ui";
 import {
   House,
   Clock,
+  CircleCheck,
   SearchCode,
   SunMoon,
   PanelsTopLeft,
@@ -371,21 +372,47 @@ function ChatHome(props: Props) {
       </>
     );
   const working = chats.filter(({ t }) => t.status?.state === "working").length;
+  const workspaceActions = (
+    <>
+      <MenuItem icon={<House />} onClick={() => visit("Home")}>
+        Workspace home
+      </MenuItem>
+      <MenuItem icon={<Smartphone />} onClick={props.connect}>
+        Add device
+      </MenuItem>
+      <MenuItem icon={<SquareTerminal />} onClick={() => setTools(true)}>
+        Advanced workspace
+      </MenuItem>
+    </>
+  );
   const rail = (
     <div className="workspace-rail" role="navigation" aria-label="Workspace">
+      {!narrow && (
+        <Menu
+          modal={false}
+          trigger={
+            <button type="button" className="workspace-logo" aria-label="Workspace menu" title="Nodus Factory">
+              <img alt="" src="/icon.svg" />
+            </button>
+          }
+        >
+          {workspaceActions}
+        </Menu>
+      )}
       {(
         [
           ["Home", House],
           ["DMs", MessagesSquare],
           ["Activity", Bell],
-          ...(!narrow ? ([["Later", Bookmark]] as const) : []),
+          ...(!narrow ? ([["Board", CircleCheck]] as const) : []),
           ["More", Ellipsis],
           ...(narrow ? ([["Search", Search]] as const) : []),
         ] as const
       ).map(([label, Icon]) => (
         <button
           key={label}
-          aria-label={label === "Later" ? "Saved" : label}
+          aria-label={label === "Board" ? "To-dos" : label}
+          title={label === "Board" ? "Task board" : undefined}
           type="button"
           aria-current={page === label ? "page" : undefined}
           onClick={() => visit(label)}
@@ -394,14 +421,21 @@ function ChatHome(props: Props) {
             <Icon size={21} strokeWidth={1.9} />
             {label === "Activity" && working > 0 && <i />}
           </span>
-          {narrow && label === "Search" ? <span className="sr-only">Search</span> : label === "Later" ? "Saved" : label}
+          {narrow && label === "Search" ? (
+            <span className="sr-only">Search</span>
+          ) : label === "Board" ? (
+            "To-dos"
+          ) : (
+            label
+          )}
         </button>
       ))}
-      {!narrow && split && (
+      {!narrow && (
         <button
           type="button"
           className="rail-new"
-          aria-label="New chat"
+          aria-label="Create new message"
+          title="Create new message"
           onClick={() => setNewChat(true)}
           disabled={props.disabled}
         >
@@ -597,14 +631,25 @@ function ChatHome(props: Props) {
             <div className="inbox-top" data-native={window.location.protocol === "app:" || undefined}>
               <h1 aria-label="Chats">
                 {page === "Home" || board ? (
-                  <>
-                    {narrow && (
+                  narrow ? (
+                    <>
                       <span className="workspace-logo">
                         <img alt="" src="/icon.svg" />
                       </span>
-                    )}
-                    Nodus Factory
-                  </>
+                      Nodus Factory
+                    </>
+                  ) : (
+                    <Menu
+                      modal={false}
+                      trigger={
+                        <button className="workspace-name" type="button" aria-label="Nodus Factory workspace menu">
+                          Nodus Factory <ChevronDown size={14} />
+                        </button>
+                      }
+                    >
+                      {workspaceActions}
+                    </Menu>
+                  )
                 ) : page === "DMs" ? (
                   "Direct messages"
                 ) : page === "Later" ? (
@@ -661,10 +706,17 @@ function ChatHome(props: Props) {
             )}
             {(page === "Home" || board) && (
               <div className="jump-list">
-                <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
-                  <Columns3 size={18} />
-                  <span>Task board</span>
-                </button>
+                {narrow ? (
+                  <button type="button" aria-current={board ? "page" : undefined} onClick={() => visit("Board")}>
+                    <Columns3 size={18} />
+                    <span>Task board</span>
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => visit("Later")}>
+                    <Bookmark size={18} />
+                    <span>Saved</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label="All tabs"
@@ -769,23 +821,6 @@ function ChatHome(props: Props) {
                 </p>
               )}
             </nav>
-            {!narrow && (
-              <footer>
-                <button type="button" onClick={props.connect}>
-                  <Smartphone size={18} />
-                  Add device
-                  <Plus size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTools(true)}
-                  aria-label="Advanced workspace"
-                  title="Advanced workspace"
-                >
-                  <Ellipsis size={20} />
-                </button>
-              </footer>
-            )}
             {narrow && rail}
           </aside>
         )}

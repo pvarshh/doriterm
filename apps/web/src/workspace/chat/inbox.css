@@ -3921,3 +3921,33 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     font-size: 15px;
   }
 }
+
+.workspace-shell[data-small="false"] {
+  .inbox-top .workspace-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    max-width: 100%;
+    padding: 0 4px;
+    margin-left: -4px;
+    border-radius: 5px;
+    font: inherit;
+    color: inherit;
+  }
+  .workspace-name:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: #ffffff16;
+  }
+  .workspace-rail .workspace-logo {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .workspace-rail .rail-new {
+    margin-top: auto;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+  }
+}
