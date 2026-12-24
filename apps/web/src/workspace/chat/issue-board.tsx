@@ -69,10 +69,16 @@ export function IssueBoard({
       saving(false);
     }
   }
+  function ownerLabel(task: BoardTask) {
+    const live = owners.get(task.owner);
+    if (live) return live;
+    const [name, title, ...rest] = task.ownerName.split(" · ");
+    return name && name === title && !rest.length ? name : task.ownerName || "Unassigned";
+  }
   const rows = (data?.tasks ?? []).filter(
     (t) =>
       (!owner || t.owner === owner) &&
-      [t.title, t.description, t.ownerName].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+      [t.title, t.description, ownerLabel(t)].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <>
@@ -158,7 +164,7 @@ export function IssueBoard({
                 onChange={(e) => edit({ ...draft, owner: e.target.value, ownerName: owners.get(e.target.value) || "" })}
               >
                 <option value="">Unassigned</option>
-                {draft.owner && !owners.has(draft.owner) && <option value={draft.owner}>{draft.ownerName}</option>}
+                {draft.owner && !owners.has(draft.owner) && <option value={draft.owner}>{ownerLabel(draft)}</option>}
                 {[...owners].map(([id, label]) => (
                   <option key={id} value={id}>
                     {label}
@@ -235,7 +241,7 @@ export function IssueBoard({
                       }}
                     >
                       <strong>{task.title}</strong>
-                      <span className="board-owner">{owners.get(task.owner) || task.ownerName || "Unassigned"}</span>
+                      <span className="board-owner">{ownerLabel(task)}</span>
                       {task.execution && <small>{task.execution.phase}</small>}
                     </button>
                   </div>

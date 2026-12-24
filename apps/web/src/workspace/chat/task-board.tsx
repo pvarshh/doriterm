@@ -59,7 +59,10 @@ export function TaskBoard({
     for (const [id, name] of Object.entries(t.labels)) {
       if (id.startsWith("dori.team.") && name) groups.set(id, name);
     }
-  const owners = new Map(agents.map((a) => [a.t.address, a.face.name + " · " + a.title] as const));
+  const owners = new Map<string, string>();
+  for (const { t, face, title } of agents) {
+    owners.set(t.address, title && title !== face.name ? face.name + " · " + title : face.name);
+  }
   for (const [id, name] of groups) owners.set(id, "#" + name);
   const keys = JSON.stringify([...groups.keys()].toSorted());
   const [teams, setTeams] = useState<Record<string, Thread | null>>({});
