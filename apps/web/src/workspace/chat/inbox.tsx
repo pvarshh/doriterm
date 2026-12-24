@@ -3,7 +3,7 @@ import { RowActions } from "./row-actions.tsx";
 import { useAskSession } from "../session-context.ts";
 import { TITLE_LABEL } from "../session-actions.ts";
 import { z } from "zod";
-import { TaskBoard } from "./task-board.tsx";
+import { TaskBoard, useBoardView } from "./task-board.tsx";
 import { beginOpen, recentOpens } from "./open-timing.ts";
 import { SidebarEdge } from "../sidebar-edge.tsx";
 import { MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH } from "../layout.ts";
@@ -129,6 +129,7 @@ function ChatHome(props: Props) {
   }, [savedWidth]);
   const [recent, record] = useState<HistoryEntry[]>([{ section: "Home" }]);
   const [cursor, move] = useState(0);
+  const boardView = useBoardView();
   const [dmQuery, findDM] = useState("");
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
   const [bookmarks, setBookmarks] = useState(() => {
@@ -1068,6 +1069,7 @@ function ChatHome(props: Props) {
           />
         ) : board ? (
           <TaskBoard
+            view={boardView}
             openHandoffs={(key) => {
               const channel = channelNavigation.current?.channels().find((item) => item.id === key);
               if (!channel || !channelNavigation.current?.reopen(key, true)) return false;

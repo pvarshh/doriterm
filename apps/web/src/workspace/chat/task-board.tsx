@@ -28,24 +28,31 @@ type Lane = (typeof lanes)[number][0];
 type Agent = { t: Session; title: string; face: Persona; task: string; status: string };
 type Card = { key: string; lane: Lane; body: ReactNode };
 
+export function useBoardView() {
+  const [activity, showActivity] = useState(false);
+  const [scope, filter] = useState("All");
+  const [layout, setLayout] = useState<"board" | "list">("board");
+  const [query, setQuery] = useState("");
+  const [owner, setOwner] = useState("");
+  return { activity, showActivity, scope, filter, layout, setLayout, query, setQuery, owner, setOwner };
+}
+
 export function TaskBoard({
+  view,
   agents,
   connection,
   back,
   openHandoffs,
   open,
 }: {
+  view: ReturnType<typeof useBoardView>;
   agents: Agent[];
   connection: HcConnection;
   back: (() => void) | undefined;
   openHandoffs: (key: string) => boolean;
   open: (session: Session) => void;
 }) {
-  const [activity, showActivity] = useState(false);
-  const [scope, filter] = useState("All");
-  const [layout, setLayout] = useState<"board" | "list">("board");
-  const [query, setQuery] = useState("");
-  const [owner, setOwner] = useState("");
+  const { activity, showActivity, scope, filter, layout, setLayout, query, setQuery, owner, setOwner } = view;
   const matches = (...parts: string[]) => parts.join(" ").toLowerCase().includes(query.trim().toLowerCase());
   const groups = new Map<string, string>();
   for (const { t } of agents)
