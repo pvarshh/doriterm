@@ -14,7 +14,16 @@ import { Teams, type ChannelNavigation } from "./teams.tsx";
 import { ConnectionLine } from "../reconnect-status.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import type { HcConnection } from "@doriface/client";
-import { Dialog, Menu, MenuItem, MenuCaption, MenuSeparator } from "@doriface/ui";
+import {
+  Dialog,
+  Menu,
+  MenuItem,
+  MenuCaption,
+  MenuSubmenu,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+} from "@doriface/ui";
 import {
   Files,
   Hash,
@@ -141,6 +150,7 @@ function ChatHome(props: Props) {
   const [restoredTask, setRestoredTask] = useState<string>();
   const [draftToFocus, focusDraft] = useState<string>();
   const [dmQuery, findDM] = useState("");
+  const [dmScope, setDMScope] = useState("All conversations");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [savedTarget, revealSaved] = useState<ChatTarget>();
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
@@ -148,6 +158,7 @@ function ChatHome(props: Props) {
     try {
       return z
         .object({
+          vip: z.array(z.string()).default([]),
           starred: z.array(z.string()),
           unread: z
             .array(z.object({ session: z.string(), time: z.string(), role: z.enum(["assistant", "user"]) }))
@@ -165,7 +176,7 @@ function ChatHome(props: Props) {
         })
         .parse(JSON.parse(browserStorage("localStorage").getItem(bookmarkKey) ?? "{}"));
     } catch {
-      return { starred: [] as string[], saved: [] as Saved[], unread: [] as UnreadMark[] };
+      return { vip: [] as string[], starred: [] as string[], saved: [] as Saved[], unread: [] as UnreadMark[] };
     }
   });
   const { starred, saved } = bookmarks;
@@ -329,7 +340,14 @@ function ChatHome(props: Props) {
   const unreadCount = chats.filter(({ t }) => isUnread(t)).length;
   const shown = chats
     .filter(({ t }) => page !== "DMs" || narrow || !unreadOnly || isUnread(t))
-    .filter((c) => !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()))
+    .filter(
+      ({ t }) =>
+        page !== "DMs" || narrow || dmScope !== "VIP" || bookmarks.vip.includes(t.address + "#" + t.created_ms),
+    )
+    .filter(
+      (c) =>
+        page !== "DMs" || !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()),
+    )
     .toSorted((a, b) => Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address)))
     .filter(
       ({ title, face, t }) =>
@@ -1035,7 +1053,51 @@ function ChatHome(props: Props) {
                     </Menu>
                   )
                 ) : page === "DMs" ? (
-                  "Direct messages"
+                  narrow ? (
+                    "Direct messages"
+                  ) : (
+                    <Menu
+                      modal={false}
+                      trigger={
+                        <button className="workspace-name" type="button">
+                          Direct messages <ChevronDown size={14} />
+                        </button>
+                      }
+                    >
+                      <MenuSubmenu label="Manage VIP">
+                        {chats.map(({ t, title }) => {
+                          const id = t.address + "#" + t.created_ms;
+                          const included = bookmarks.vip.includes(id);
+                          return (
+                            <MenuItem
+                              key={id}
+                              role="menuitemcheckbox"
+                              aria-checked={included}
+                              closeOnClick={false}
+                              icon={<Star fill={included ? "currentColor" : "none"} />}
+                              onClick={() =>
+                                setBookmarks((old) => ({
+                                  ...old,
+                                  vip: old.vip.includes(id)
+                                    ? old.vip.filter((value) => value !== id)
+                                    : [...old.vip, id],
+                                }))
+                              }
+                            >
+                              {title}
+                            </MenuItem>
+                          );
+                        })}
+                        {!chats.length && <MenuCaption>No direct messages</MenuCaption>}
+                      </MenuSubmenu>
+                      <MenuSubmenu label="Filter conversations">
+                        <MenuRadioGroup label="Show" value={dmScope} onValueChange={setDMScope}>
+                          <MenuRadioItem value="All conversations">All conversations</MenuRadioItem>
+                          <MenuRadioItem value="VIP">VIP only</MenuRadioItem>
+                        </MenuRadioGroup>
+                      </MenuSubmenu>
+                    </Menu>
+                  )
                 ) : page === "Later" ? (
                   "Saved"
                 ) : (
@@ -1276,7 +1338,7 @@ function ChatHome(props: Props) {
                 <p>
                   {page === "Activity"
                     ? "You’re all caught up"
-                    : filter || dmQuery
+                    : filter || dmQuery || (page === "DMs" && !narrow && dmScope === "VIP")
                       ? "No matching chats"
                       : page === "DMs" && unreadOnly && props.loaded
                         ? "No unread direct messages"

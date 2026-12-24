@@ -4552,8 +4552,8 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
     border-block-end: 1px solid var(--edge);
   }
   .thread-link {
-    min-height: 68px;
-    padding: 9px 16px;
+    min-height: 73px;
+    padding: 10px 16px;
     border-radius: 0;
     gap: 12px;
   }
@@ -4570,5 +4570,16 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   }
   &[data-scheme="dark"] .thread-link[aria-current="page"] {
     background: #312438;
+  }
+}
+
+.workspace-shell.inbox[data-small="false"][data-section="DMs"] {
+  .thread-detail strong,
+  .thread-detail > span + span {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .thread-detail small {
+    font-size: 13px;
   }
 }
