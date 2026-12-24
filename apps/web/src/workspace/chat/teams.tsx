@@ -109,7 +109,30 @@ export function Teams({
   open: (session: Session) => void;
 }) {
   const display = useMessageDisplay();
-  const droppedRow = useRef<string | null>(null);
+  const pressedChannel = useRef<{ id: string; pointerId: number } | null>(null);
+  useEffect(() => {
+    function clear() {
+      pressedChannel.current = null;
+    }
+    function release(event: PointerEvent) {
+      const pressed = pressedChannel.current;
+      if (!pressed || pressed.pointerId !== event.pointerId) return;
+      clear();
+      if (
+        starredSlot?.closest(".starred-section")?.contains(document.elementFromPoint(event.clientX, event.clientY)) &&
+        !starred.includes(pressed.id)
+      )
+        moveChannel(pressed.id, true);
+    }
+    document.addEventListener("pointerup", release, true);
+    document.addEventListener("pointercancel", clear, true);
+    window.addEventListener("blur", clear);
+    return () => {
+      document.removeEventListener("pointerup", release, true);
+      document.removeEventListener("pointercancel", clear, true);
+      window.removeEventListener("blur", clear);
+    };
+  }, [starredSlot, starred, moveChannel]);
   const [key, select] = useState("");
   const [editing, edit] = useState(false);
   const [name, rename] = useState("");
@@ -588,24 +611,12 @@ export function Teams({
       >
         <button
           onPointerDown={(event) => {
-            droppedRow.current = null;
             if (starredSlot && event.pointerType === "mouse" && event.button === 0)
-              event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerUp={(event) => {
-            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-            const section = starredSlot?.closest(".starred-section");
-            if (section?.contains(document.elementFromPoint(event.clientX, event.clientY)) && !starred.includes(id)) {
-              droppedRow.current = id;
-              moveChannel(id, true);
-            }
+              pressedChannel.current = { id, pointerId: event.pointerId };
           }}
           aria-current={visible && key === id ? "page" : undefined}
           type="button"
-          onClick={() => {
-            if (droppedRow.current !== id) openChannel(id, title);
-            droppedRow.current = null;
-          }}
+          onClick={() => openChannel(id, title)}
         >
           <Hash size={17} />
           {title}
