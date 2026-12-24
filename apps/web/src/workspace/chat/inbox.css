@@ -4899,16 +4899,18 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 }
 
 .workspace-shell .dm-closed-pane {
+  margin: 0;
+  align-self: stretch;
   display: grid;
   place-items: center;
 }
 .dm-closed-bubble {
   position: relative;
-  width: 112px;
-  height: 66px;
+  width: 184px;
+  height: 102px;
   border-radius: 50%;
   background: #d5afd9;
-  box-shadow: 0 16px 0 #75467e;
+  box-shadow: 0 26px 0 #75467e;
 }
 .dm-closed-bubble::before {
   content: "";
@@ -4918,7 +4920,7 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   border-top: 17px solid #d5afd9;
   border-right: 24px solid transparent;
   transform: skewY(-15deg);
-  filter: drop-shadow(0 15px #75467e);
+  filter: drop-shadow(0 25px #75467e);
 }
 .dm-closed-bubble i {
   position: absolute;
