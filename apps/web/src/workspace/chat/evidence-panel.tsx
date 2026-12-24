@@ -3,7 +3,7 @@ import type {HcConnection} from "@doriface/client";
 import {teamEvidence,type Evidence} from "./runner.ts";
 import "./evidence-panel.css";
 
-export function EvidencePanel({connection,team}:{connection:HcConnection;team:string}) {
+export function EvidencePanel({connection,team,hosts}:{connection:HcConnection;team:string;hosts:string}) {
   const [open,setOpen]=useState(false);
   const [selected,select]=useState("");
   const [refresh,retry]=useState(0);
@@ -13,12 +13,12 @@ export function EvidencePanel({connection,team}:{connection:HcConnection;team:st
     let current=true;
     if (open) {
       setError(false);
-      void teamEvidence(connection,team,selected || undefined).then(result=>{
+      void teamEvidence(connection,team,selected || undefined,hosts.split(",").filter(Boolean)).then(result=>{
         if(current)setData(result);
       },()=>{if(current)setError(true);});
     }
     return ()=>{current=false;};
-  },[connection,team,selected,open,refresh]);
+  },[connection,team,selected,open,refresh,hosts]);
   const graph=data?.graph;
   return <section className="factory-evidence">
     <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>Run evidence</button>
@@ -32,7 +32,7 @@ export function EvidencePanel({connection,team}:{connection:HcConnection;team:st
         <details><summary>Brief</summary><p>{graph.request}</p></details>
         {graph.agents.map((agent,i)=><details key={i}><summary>{agent.name} · {agent.work.join(", ")}</summary>
           <p>{agent.reason}</p><p>{agent.finding || "Awaiting finding"}</p>
-          {agent.sources.filter(s=>/^https?:\/\//i.test(s)).map((s,j)=><a key={s} href={s} target="_blank" rel="noreferrer">Source {j+1} · {new URL(s).hostname}</a>)}
+          {agent.sources.filter(s=>/^https?:\/\//i.test(s)).map((s,j)=><a key={s} href={s} target="_blank" rel="noreferrer">Source {j+1} · {s.split("/")[2]}</a>)}
           {agent.receipts.map((r,j)=><p key={j} className="evidence-receipt">{r}</p>)}</details>)}
         <details open><summary>Team decision</summary><p>{graph.answer || "Awaiting decision"}</p></details>
        </div> : <p>Loading run…</p>}</>}

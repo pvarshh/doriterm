@@ -1087,7 +1087,7 @@ export function Teams({
             <div className="channel-reading" data-handoffs={Boolean(team && map && count)}>
               {team && map && (
                 <div className="handoff-scroll" role="region" aria-label="Handoff graph">
-                  <EvidencePanel key={key} connection={connection} team={key} />
+                  <EvidencePanel key={key} connection={connection} team={key} hosts={members.map(m=>machineOf(m.t.address)).filter(Boolean).join(",")} />
                   {requests.length > 1 && (
                     <label className="handoff-request">
                       Request

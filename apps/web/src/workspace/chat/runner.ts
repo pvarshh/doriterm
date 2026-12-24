@@ -53,8 +53,17 @@ const evidence = z.object({
   }))}).nullable(),
 });
 export type Evidence = z.infer<typeof evidence>;
-export async function teamEvidence(c:HcConnection,key:string,id?:string) {
-  const host=String(import.meta.env["VITE_EVIDENCE_HOST"] || runnerHost);
-  if(!host) throw Error("Team runner is unavailable");
-  return evidence.parse(await queueCall(c,host,{key,op:"evidence",members:[],id}));
+export async function teamEvidence(c:HcConnection,key:string,id:string | undefined, memberHosts:string[]) {
+  const configured=String(import.meta.env["VITE_EVIDENCE_HOST"] || runnerHost);
+  const hosts=configured ? [configured] : [...new Set([...memberHosts,"@local"])];
+  let empty:Evidence | undefined;
+  for(const host of hosts) {
+    try {
+      const result=evidence.parse(await queueCall(c,host,{key,op:"evidence",members:[],id}));
+      if(result.runs.length) return result;
+      empty=result;
+    } catch { /* Another paired team member may host the journal. */ }
+  }
+  if(empty) return empty;
+  throw Error("Team runner is unavailable");
 }
