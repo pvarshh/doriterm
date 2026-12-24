@@ -39,6 +39,7 @@ for (const phone of [false, true])
           await starred.getByRole("button", { name: "Starred", exact: true }).click();
           await page.getByRole("button", { name: "Move conversation" }).click();
           await page.getByRole("menuitemcheckbox", { name: "Starred" }).click();
+          await expect(page.getByRole("menu")).toHaveCount(0);
           const picker = page.getByRole("button", { name: "Move conversation" });
           await picker.click();
           await page.getByRole("menuitem", { name: "Create your first section" }).click();
@@ -74,7 +75,7 @@ for (const phone of [false, true])
         await page.getByRole("button", { name: "Delete team", exact: true }).click();
         await page.getByRole("button", { name: "Actions for agent Atlas" }).click();
         await page.getByRole("menuitem", { name: /Delete agent/ }).click();
-        await page.getByRole("button", { name: "End session" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Delete agent", exact: true }).click();
         await expect(page.getByRole("button", { name: "Actions for agent Atlas" })).toHaveCount(0);
         ended = true;
       } finally {

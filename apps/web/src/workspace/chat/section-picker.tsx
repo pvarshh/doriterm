@@ -41,11 +41,12 @@ export function SectionPicker({
         }
       >
         <div className="section-picker-caption">Move to…</div>
-        <MenuCheckboxItem checked={favorite} onCheckedChange={(checked) => moveChannel(id, checked)}>
+        <MenuCheckboxItem closeOnClick checked={favorite} onCheckedChange={(checked) => moveChannel(id, checked)}>
           <Star size={16} aria-hidden /> Starred
         </MenuCheckboxItem>
         {sections.map((section) => (
           <MenuCheckboxItem
+            closeOnClick
             key={section.name}
             checked={section.channels.includes(id)}
             onCheckedChange={(checked) => moveChannel(id, checked ? section.name : false)}

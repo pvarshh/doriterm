@@ -347,10 +347,12 @@ export function MenuRadioGroup({ value, onValueChange, label, children }: MenuRa
 
 export function MenuCheckboxItem({
   checked,
+  closeOnClick = false,
   onCheckedChange,
   children,
 }: {
   readonly checked: boolean;
+  readonly closeOnClick?: boolean;
   readonly onCheckedChange: (checked: boolean) => void;
   readonly children: ReactNode;
 }) {
@@ -358,7 +360,7 @@ export function MenuCheckboxItem({
     <BaseMenu.CheckboxItem
       checked={checked}
       onCheckedChange={onCheckedChange}
-      closeOnClick={false}
+      closeOnClick={closeOnClick}
       className={cn(ITEM, DISABLED)}
     >
       <span className="inline-flex w-3.5 shrink-0">
