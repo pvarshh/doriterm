@@ -89,7 +89,7 @@ function ChannelSurface({ target, ...props }: ComponentProps<typeof Dialog> & { 
   );
 }
 export interface ChannelNavigation {
-  channels(): [string, string][];
+  channels(): { id: string; title: string; visible: boolean }[];
   close(): void;
   reopen(id: string, agentsView?: boolean): boolean;
 }
@@ -256,7 +256,8 @@ export function Teams({
     setView(undefined);
   }
   useImperativeHandle(navigation, () => ({
-    channels: () => groups,
+    channels: () =>
+      groups.map(([id, title]) => ({ id, title, visible: sidebarIds.has(id) || (visible && key === id) })),
     close: () => show(false),
     reopen(id, agentsView = false) {
       if (!groups.some(([group]) => group === id)) return false;

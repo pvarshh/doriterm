@@ -189,7 +189,7 @@ function ChatHome(props: Props) {
   const [jump, setJump] = useState<string | null>(null);
   const [jumpIndex, setJumpIndex] = useState(0);
   const jumpList = useRef<HTMLDivElement>(null);
-  const [jumpChannels, setJumpChannels] = useState<[string, string][]>([]);
+  const [jumpChannels, setJumpChannels] = useState<ReturnType<ChannelNavigation["channels"]>>([]);
   function openJump() {
     setJumpChannels(channelNavigation.current?.channels() ?? []);
     setJumpIndex(0);
@@ -257,16 +257,18 @@ function ChatHome(props: Props) {
     jump === null
       ? []
       : [
-          ...jumpChannels.map(([id, title]) => ({
-            id,
-            name: "#" + title,
-            search: "#" + title,
-            choose: () => {
-              if (!channelNavigation.current?.reopen(id)) return;
-              if (board || mailbox) navigate("Home");
-              rememberVisit({ section: board || mailbox ? "Home" : page, channel: id, title: "#" + title });
-            },
-          })),
+          ...jumpChannels
+            .filter((channel) => channel.visible || jump.trim())
+            .map(({ id, title }) => ({
+              id,
+              name: "#" + title,
+              search: "#" + title,
+              choose: () => {
+                if (!channelNavigation.current?.reopen(id)) return;
+                if (board || mailbox) navigate("Home");
+                rememberVisit({ section: board || mailbox ? "Home" : page, channel: id, title: "#" + title });
+              },
+            })),
           ...chats.map((chat) => ({
             id: chat.t.address,
             name: chat.title,
