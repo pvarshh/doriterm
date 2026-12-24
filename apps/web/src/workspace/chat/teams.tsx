@@ -187,6 +187,8 @@ export function Teams({
   const [savedTarget, seekSaved] = useState<Saved>();
   const [limit, showRuns] = useState(1);
   const [graphOffset, selectGraph] = useState(0);
+  const positions = useRef({ captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } });
+  const [handoff, setHandoff] = useState<{ request: string; answer?: Thread["entries"][number] | undefined }>();
   const [more, older] = useState(false);
   const [map, setMap] = useState(false);
   const stream = selected + (map ? "/agents" : "/captain");
@@ -273,6 +275,8 @@ export function Teams({
     seekSaved(undefined);
   }, [visible, run, savedTarget, selected, map, more]);
   function switchTo(id: string) {
+    positions.current = { captain: { limit: 1, offset: 0 }, agents: { limit: 1, offset: 0 } };
+    setHandoff(undefined);
     seekSaved(undefined);
     select(id);
     selectGraph(0);
@@ -306,10 +310,19 @@ export function Teams({
   function switchStream(agentsView: boolean) {
     if (map === agentsView) return;
     if (team) onVisit(team[0], team[1], agentsView);
+    positions.current[map ? "agents" : "captain"] = { limit, offset: graphOffset };
+    if (map && run) {
+      const request = run.entries[graphStart];
+      const answer = run.entries.slice(graphStart + 1, graphEnd).findLast((e) => e.kind === "answer" && e.to === "You");
+      setHandoff(request?.kind === "request" ? { request: request.body, answer } : undefined);
+    }
+    const position = positions.current[agentsView ? "agents" : "captain"];
     setMap(agentsView);
     setView(undefined);
-    selectGraph(0);
-    showRuns(1);
+    highlight(-1);
+    expand(false);
+    selectGraph(position.offset);
+    showRuns(position.limit);
     older(false);
     warn("");
   }
@@ -792,6 +805,17 @@ export function Teams({
             )}
             {team && (
               <>
+                {!map && handoff && (
+                  <details className="captain-handoff">
+                    <summary>Team request · {handoff.request}</summary>
+                    <p>{handoff.request}</p>
+                    {handoff.answer && (
+                      <p>
+                        <strong>{handoff.answer.from}</strong> {handoff.answer.body}
+                      </p>
+                    )}
+                  </details>
+                )}
                 {!map && !count && run && (
                   <p className="captain-empty">
                     {past

@@ -4223,3 +4223,25 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+.team-room .captain-handoff {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+  min-width: 0;
+}
+.team-room .captain-handoff summary {
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-room .captain-handoff[open] {
+  max-height: 25vh;
+  overflow-y: auto;
+}
+.team-room .captain-handoff p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
