@@ -3078,11 +3078,11 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
   background: #1d1e22;
 }
 .inbox.workspace-shell[data-small="false"][data-scheme="dark"] {
-  background: linear-gradient(147deg, #0b2860 8%, #021021 56%, #0b2454);
+  background: linear-gradient(147deg, #36133f 8%, #1c041e 60%, #2c1833);
 }
 .workspace-shell[data-small="false"][data-scheme="dark"] aside {
-  background: #101a2bd9;
-  color: #b9c0d1;
+  background: linear-gradient(155deg, #291a30, #1c1121 48%, #140d19);
+  color: #cbc4cd;
 }
 .workspace-shell[data-small="false"] .workspace-rail {
   width: 70px;
@@ -3443,12 +3443,12 @@ body:has(.workspace-shell[data-scheme="light"]) :is(.team-room .handoff-scroll, 
       border: 1px solid #ffffff26;
     }
     aside :is(.jump-list button, .channel-links button, .thread-link, .dm-title, .team-launch) {
-      color: #b9c0d1;
+      color: #cbc4cd;
     }
     .jump-list button[aria-current="page"],
     .channel-links button[aria-current="page"],
     &:not(:has(.channel-slot:not(:empty))) .thread-link[aria-current="page"] {
-      background: #304962;
+      background: #743d82;
       color: #fff;
       font-weight: 500;
     }
