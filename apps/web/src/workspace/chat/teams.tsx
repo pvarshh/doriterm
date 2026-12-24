@@ -1,3 +1,4 @@
+import { SectionPicker } from "./section-picker.tsx";
 import { messageTime as formatMessageTime, useMessageDisplay } from "./message-display.tsx";
 import { activeTeamSize, assignmentStreams } from "./workstreams.ts";
 import { messagePreview } from "./message-preview.ts";
@@ -13,7 +14,7 @@ import { pasteLink, formatShortcut, FormatBar, SaveMessage, type Saved } from ".
 import { createPortal } from "react-dom";
 import type { ComponentProps } from "react";
 import type { HcConnection } from "@doriface/client";
-import { Button, Dialog, Input, Menu, MenuCheckboxItem, MenuItem, MenuSeparator } from "@doriface/ui";
+import { Button, Dialog, Input, Menu, MenuItem } from "@doriface/ui";
 import {
   EllipsisVertical,
   Trash2,
@@ -22,7 +23,6 @@ import {
   ChevronLeft,
   Search,
   Hash,
-  Star,
   MessageSquare,
   SendHorizontal,
   Square,
@@ -34,7 +34,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { collaborate, readThread, stopTeam, type Thread } from "./collaboration.ts";
 import { teamRPC, runnerHost } from "./runner.ts";
 import { Avatar, type Persona } from "./persona.tsx";
@@ -85,6 +85,7 @@ export interface ChannelNavigation {
 export function Teams({
   starredSlot,
   sectionSlot,
+  sectionChats,
   sections,
   removeSection,
   starred,
@@ -101,6 +102,7 @@ export function Teams({
 }: {
   starredSlot: HTMLElement | null;
   sectionSlot: HTMLElement | null;
+  sectionChats: (ids: string[]) => ReactNode;
   sections: { name: string; channels: string[] }[];
   removeSection: (name: string) => void;
   starred: string[];
@@ -116,13 +118,6 @@ export function Teams({
   open: (session: Session) => void;
 }) {
   const display = useMessageDisplay();
-  const [sectionDraft, setSectionDraft] = useState<{ channel: string; name: string } | null>(null);
-  const sectionName = sectionDraft?.name.trim() ?? "";
-  const validSection =
-    !!sectionName &&
-    !["Starred", "Channels", "Direct messages", ...sections.map((s) => s.name)].some(
-      (n) => n.toLowerCase() === sectionName.toLowerCase(),
-    );
   const customSection = (id: string) => sections.find((section) => section.channels.includes(id));
   const pressedChannel = useRef<{ id: string; pointerId: number } | null>(null);
   useEffect(() => {
@@ -704,6 +699,7 @@ export function Teams({
                   </MenuItem>
                 </Menu>
               </div>
+              {sectionChats(section.channels)}
               <div className="channel-links">
                 {sidebarChannels.filter(([id]) => section.channels.includes(id)).map(channelRow)}
               </div>
@@ -711,45 +707,6 @@ export function Teams({
           )),
           sectionSlot,
         )}
-      {sectionDraft && (
-        <Dialog
-          open
-          title="Create a sidebar section"
-          onOpenChange={(shown) => {
-            if (!shown) setSectionDraft(null);
-          }}
-        >
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (validSection) {
-                moveChannel(sectionDraft.channel, sectionName);
-                setSectionDraft(null);
-              }
-            }}
-          >
-            <label>
-              Section name
-              <Input
-                autoFocus
-                maxLength={80}
-                value={sectionDraft.name}
-                onValueChange={(value) => setSectionDraft({ ...sectionDraft, name: value })}
-              />
-            </label>
-            {sectionName && !validSection && <p role="alert">A section already uses this name.</p>}
-            <div className="flex justify-end gap-2">
-              <Button type="button" onClick={() => setSectionDraft(null)}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit" disabled={!validSection}>
-                Create
-              </Button>
-            </div>
-          </form>
-        </Dialog>
-      )}
       {quick && (
         <Dialog
           open
@@ -800,39 +757,14 @@ export function Teams({
         title={
           <span className={"directory-heading" + (team && !editing ? " room-name" : "")}>
             {target && team && !editing && (
-              <Menu
+              <SectionPicker
                 key={team[0]}
-                className="channel-section-picker"
-                alignOffset={-64}
-                modal={false}
-                align="start"
-                trigger={
-                  <button type="button" className="move-channel" aria-label="Move channel" title="Move channel">
-                    <Star size={18} fill={starred.includes(team[0]) ? "currentColor" : "none"} />
-                  </button>
-                }
-              >
-                <div className="section-picker-caption">Move to…</div>
-                <MenuCheckboxItem
-                  checked={starred.includes(team[0])}
-                  onCheckedChange={(checked) => moveChannel(team[0], checked)}
-                >
-                  <Star size={16} aria-hidden /> Starred
-                </MenuCheckboxItem>
-                {sections.map((section) => (
-                  <MenuCheckboxItem
-                    key={section.name}
-                    checked={section.channels.includes(team[0])}
-                    onCheckedChange={(checked) => moveChannel(team[0], checked ? section.name : false)}
-                  >
-                    {section.name}
-                  </MenuCheckboxItem>
-                ))}
-                <MenuSeparator />
-                <MenuItem icon={<Plus />} onClick={() => setSectionDraft({ channel: team[0], name: "" })}>
-                  {sections.length ? "Create section" : "Create your first section"}
-                </MenuItem>
-              </Menu>
+                id={team[0]}
+                label="Move channel"
+                favorite={starred.includes(team[0])}
+                sections={sections}
+                moveChannel={moveChannel}
+              />
             )}
             {team && !editing && <Hash aria-hidden size={20} />}
             {!editing && team ? (

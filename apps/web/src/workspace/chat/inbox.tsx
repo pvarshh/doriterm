@@ -1,3 +1,4 @@
+import { SectionPicker, type SidebarSection } from "./section-picker.tsx";
 import { suggestedPrompts } from "./suggested-prompts.ts";
 import { DisplaySettings, MessageDisplay, inboxDate, useDisplaySettings } from "./message-display.tsx";
 import { WorkspaceAppearance, useWorkspaceAppearance } from "./workspace-appearance.tsx";
@@ -234,8 +235,22 @@ function ChatHome(props: Props) {
   const unsentField = useRef<HTMLTextAreaElement>(null);
   const savedList = useRef<HTMLDivElement>(null);
   const undoBookmark = useRef<HTMLButtonElement>(null);
-  function star(update: (list: string[]) => string[]) {
-    setBookmarks((old) => ({ ...old, starred: update(old.starred) }));
+  function moveConversation(id: string, destination: boolean | string) {
+    setBookmarks((old) => {
+      const sections = old.sections.map((section) => ({
+        ...section,
+        channels: section.channels.filter((channel) => channel !== id),
+      }));
+      const nextStars = old.starred.filter((channel) => channel !== id);
+      if (destination === true) nextStars.push(id);
+      if (typeof destination === "string") {
+        const section = sections.find((item) => item.name === destination);
+        if (section) section.channels.push(id);
+        else sections.push({ name: destination, channels: [id] });
+      }
+      return { ...old, sections, starred: nextStars };
+    });
+    if (destination === true) expandStars(true);
   }
   function save(update: (list: Saved[]) => Saved[]) {
     setBookmarks((old) => ({ ...old, saved: update(old.saved) }));
@@ -667,7 +682,12 @@ function ChatHome(props: Props) {
     page === "Home" && !narrow && bookmarks.vipUnreads ? shown.filter(({ t }) => isVIP(t) && isUnread(t)) : [];
   const remaining = vipUnread.length ? shown.filter((chat) => !vipUnread.includes(chat)) : shown;
   const pinned = groupStars ? remaining.filter(({ t }) => starred.includes(t.address)) : [];
-  const mainChats = groupStars ? remaining.filter(({ t }) => !starred.includes(t.address)) : shown;
+  const mainChats = groupStars
+    ? remaining.filter(
+        ({ t }) =>
+          !starred.includes(t.address) && !bookmarks.sections.some((section) => section.channels.includes(t.address)),
+      )
+    : shown;
   // Fetch only sidebar snippets, one at a time, after giving the selected DM priority.
   const previewRows = page === "DMs" && !narrow ? shown.slice(0, 16).filter(({ t }) => !t.offline) : [];
   const roster = JSON.stringify(previewRows.map(({ t }) => previewVersion(t)).toSorted());
@@ -1515,8 +1535,7 @@ function ChatHome(props: Props) {
                     channelNavigation.current?.channels().some(({ id }) => id === address);
                   if (!known) return;
                   event.preventDefault();
-                  star((list) => (list.includes(address) ? list : [...list, address]));
-                  expandStars(true);
+                  moveConversation(address, true);
                 }}
               >
                 {pinned.length || starred.some((id) => id.startsWith("dori.team.")) ? (
@@ -1552,23 +1571,8 @@ function ChatHome(props: Props) {
                 removeSection={(name) =>
                   setBookmarks((old) => ({ ...old, sections: old.sections.filter((section) => section.name !== name) }))
                 }
-                moveChannel={(id, destination) => {
-                  setBookmarks((old) => {
-                    const sections = old.sections.map((section) => ({
-                      ...section,
-                      channels: section.channels.filter((channel) => channel !== id),
-                    }));
-                    const nextStars = old.starred.filter((channel) => channel !== id);
-                    if (destination === true) nextStars.push(id);
-                    if (typeof destination === "string") {
-                      const section = sections.find((item) => item.name === destination);
-                      if (section) section.channels.push(id);
-                      else sections.push({ name: destination, channels: [id] });
-                    }
-                    return { ...old, sections, starred: nextStars };
-                  });
-                  if (destination === true) expandStars(true);
-                }}
+                moveChannel={moveConversation}
+                sectionChats={(ids) => remaining.filter(({ t }) => ids.includes(t.address)).map(renderChat)}
                 target={narrow ? null : target}
                 filter={filter}
                 navigation={channelNavigation}
@@ -2037,13 +2041,8 @@ function ChatHome(props: Props) {
               savedTarget?.session === selected.t.address + "#" + selected.t.created_ms ? savedTarget : undefined
             }
             favorite={starred.includes(selected.t.address)}
-            toggleStar={() =>
-              star((list) =>
-                list.includes(selected.t.address)
-                  ? list.filter((a) => a !== selected.t.address)
-                  : [...list, selected.t.address],
-              )
-            }
+            moveConversation={moveConversation}
+            sections={bookmarks.sections}
             connection={props.connection}
             closeDM={!narrow && isDMList ? closeDM : undefined}
             back={narrow ? props.back : undefined}
@@ -2232,7 +2231,8 @@ function OpenChat({
   onDraftOpen,
   savedTarget,
   favorite,
-  toggleStar,
+  moveConversation,
+  sections,
   t,
   face,
   title,
@@ -2245,7 +2245,8 @@ function OpenChat({
   onDraftOpen: (() => void) | undefined;
   savedTarget: ChatTarget | undefined;
   favorite: boolean;
-  toggleStar: () => void;
+  moveConversation: (id: string, destination: boolean | string) => void;
+  sections: SidebarSection[];
   t: Session;
   face: Persona;
   title: string;
@@ -2316,9 +2317,13 @@ function OpenChat({
           </button>
         )}
         {!back && (
-          <button type="button" onClick={toggleStar} aria-label="Star conversation" aria-pressed={favorite}>
-            <Star size={19} fill={favorite ? "currentColor" : "none"} />
-          </button>
+          <SectionPicker
+            id={t.address}
+            label="Move conversation"
+            favorite={favorite}
+            sections={sections}
+            moveChannel={moveConversation}
+          />
         )}
         <PersonaPicker address={t.address} face={face} select={select} />
         <div>
@@ -2364,7 +2369,7 @@ function OpenChat({
           <MenuItem icon={<Info />} onClick={() => setManage(true)}>
             Conversation details
           </MenuItem>
-          <MenuItem icon={<Star />} onClick={toggleStar}>
+          <MenuItem icon={<Star />} onClick={() => moveConversation(t.address, !favorite)}>
             {favorite ? "Remove from Starred" : "Add to Starred"}
           </MenuItem>
           <MenuItem icon={<SquareTerminal />} onClick={terminal}>
