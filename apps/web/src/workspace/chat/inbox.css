@@ -5458,3 +5458,9 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   background: #126485;
   color: white;
 }
+
+:is(.workspace-shell .compose-fields, .team-room .team-compose) .format-bar button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: var(--foreground);
+  border-radius: 4px;
+}

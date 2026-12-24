@@ -89,7 +89,7 @@ function replaceDraftRange(
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {
+function selectedLines(el: HTMLTextAreaElement) {
   const { value, selectionStart: start, selectionEnd: end } = el;
   const first = value.slice(0, start).lastIndexOf("\n") + 1;
   // A selection ending at the next line's start excludes that line.
@@ -97,8 +97,18 @@ function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string
   const newline = value.indexOf("\n", trailingBreak ? end - 1 : end);
   const last = newline === -1 ? value.length : newline;
   const lines = value.slice(first, last).split("\n");
+  return { first, last, lines };
+}
+
+function lineMarker(marker: string) {
+  return marker === "1. " ? /^\d+\. / : marker === "> " ? /^> / : /^- /;
+}
+
+function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {
+  const { value, selectionStart: start, selectionEnd: end } = el;
+  const { first, last, lines } = selectedLines(el);
   const ordered = marker === "1. ";
-  const pattern = ordered ? /^\d+\. / : marker === "> " ? /^> / : /^- /;
+  const pattern = lineMarker(marker);
   const remove = lines.every((line) => pattern.test(line));
   const existingPrefix = marker === "> " ? pattern : /^(?:\d+\. |[-*+] )/;
   let firstShift = 0;
@@ -138,6 +148,18 @@ export function formatParagraph(el: HTMLTextAreaElement, level: number, change: 
   el.setSelectionRange(start, start + block.length);
 }
 
+function surroundingMark(el: HTMLTextAreaElement, marker: string) {
+  return el.value.slice(0, el.selectionStart).endsWith(marker) && el.value.startsWith(marker, el.selectionEnd);
+}
+
+function activeMarks(el: HTMLTextAreaElement) {
+  const { lines } = selectedLines(el);
+  return ["**", "_", "~~", "`"]
+    .filter((mark) => surroundingMark(el, mark))
+    .concat(["1. ", "- ", "> "].filter((marker) => lines.every((line) => lineMarker(marker).test(line))))
+    .join("|");
+}
+
 function formatCodeBlock(el: HTMLTextAreaElement, change: (s: string) => void) {
   const { value, selectionStart: start, selectionEnd: end } = el;
   const first = value.slice(0, start).lastIndexOf("\n") + 1;
@@ -174,7 +196,7 @@ export function formatSelection(el: HTMLTextAreaElement, before: string, after: 
   const left = value.slice(0, start);
   const right = value.slice(end);
   const selected = value.slice(start, end);
-  const unwrap = before === after && left.endsWith(before) && right.startsWith(after);
+  const unwrap = before === after && surroundingMark(el, before);
   const head = unwrap ? left.slice(0, -before.length) : left + before;
   const next = head + selected + (unwrap ? right.slice(after.length) : after + right);
   if (el.maxLength > 0 && next.length > el.maxLength) return;
@@ -257,6 +279,21 @@ export function FormatBar({
   }, [field]);
   const preference = "factory.composer.formatting";
   const [formatting, setFormatting] = useState(() => guardedLocalStorage().getItem(preference) === "on");
+  const [marks, setMarks] = useState("");
+  useEffect(() => {
+    const node = field.current;
+    if (!formatting || !node) return;
+    const sync = () => setMarks(activeMarks(node));
+    sync();
+    node.addEventListener("input", sync);
+    node.addEventListener("select", sync);
+    node.addEventListener("selectionchange", sync);
+    return () => {
+      node.removeEventListener("input", sync);
+      node.removeEventListener("select", sync);
+      node.removeEventListener("selectionchange", sync);
+    };
+  }, [field, formatting]);
   const [mentions, setMentions] = useState(false);
   const [link, editLink] = useState<LinkDraft | null>(null);
   function toggleFormatting() {
@@ -385,6 +422,7 @@ export function FormatBar({
                 title={label === "Link" ? "Insert link (⌘⇧U / Ctrl+Shift+U)" : label}
                 aria-keyshortcuts={label === "Link" ? "Meta+Shift+U Control+Shift+U" : undefined}
                 aria-label={label}
+                aria-pressed={before ? marks.split("|").includes(before) : undefined}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   const el = field.current;
