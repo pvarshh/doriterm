@@ -496,10 +496,8 @@ function ChatHome(props: Props) {
     e.preventDefault();
     const next = (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
     setJumpIndex(next);
-    e.currentTarget.ownerDocument
-      .getElementById(e.currentTarget.getAttribute("aria-controls") ?? "")
-      ?.querySelectorAll('[role="option"]')
-      [next]?.scrollIntoView({ block: "nearest" });
+    const list = e.currentTarget.ownerDocument.getElementById(e.currentTarget.getAttribute("aria-controls") ?? "");
+    list?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
   }
   function rememberVisit(entry: HistoryEntry, departingTask?: string) {
     const current = recent[cursor];
