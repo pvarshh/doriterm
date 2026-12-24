@@ -200,6 +200,7 @@ function ChatHome(props: Props) {
           vipUnreads: z.boolean().default(true),
           vip: z.array(z.string()).default([]),
           starred: z.array(z.string()),
+          sections: z.array(z.object({ name: z.string(), channels: z.array(z.string()) })).default([]),
           unread: z
             .array(z.object({ session: z.string(), time: z.string(), role: z.enum(["assistant", "user"]) }))
             .default([]),
@@ -220,6 +221,7 @@ function ChatHome(props: Props) {
         vipUnreads: true,
         vip: [] as string[],
         starred: [] as string[],
+        sections: [] as { name: string; channels: string[] }[],
         saved: [] as Saved[],
         unread: [] as UnreadMark[],
       };
@@ -291,6 +293,7 @@ function ChatHome(props: Props) {
   const mailbox = !narrow && page === "Drafts & sent";
   const [teamsVisible, showTeams] = useState(false);
   const channelNavigation = useRef<ChannelNavigation>(null);
+  const [sectionSlot, setSectionSlot] = useState<HTMLDivElement | null>(null);
   const [starredSlot, setStarredSlot] = useState<HTMLDivElement | null>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -1531,13 +1534,32 @@ function ChatHome(props: Props) {
                 <div ref={setStarredSlot} hidden={!starsExpanded} />
               </section>
             )}
+            {groupStars && <div className="custom-section-slot" ref={setSectionSlot} />}
             <div className="inbox-count">
               <Teams
                 starredSlot={starredSlot}
                 starred={starred}
-                moveChannel={(id, toStarred) => {
-                  star((list) => (toStarred ? [...new Set([...list, id])] : list.filter((item) => item !== id)));
-                  if (toStarred) expandStars(true);
+                sectionSlot={sectionSlot}
+                sections={bookmarks.sections}
+                removeSection={(name) =>
+                  setBookmarks((old) => ({ ...old, sections: old.sections.filter((section) => section.name !== name) }))
+                }
+                moveChannel={(id, destination) => {
+                  setBookmarks((old) => {
+                    const sections = old.sections.map((section) => ({
+                      ...section,
+                      channels: section.channels.filter((channel) => channel !== id),
+                    }));
+                    const nextStars = old.starred.filter((channel) => channel !== id);
+                    if (destination === true) nextStars.push(id);
+                    if (typeof destination === "string") {
+                      const section = sections.find((item) => item.name === destination);
+                      if (section) section.channels.push(id);
+                      else sections.push({ name: destination, channels: [id] });
+                    }
+                    return { ...old, sections, starred: nextStars };
+                  });
+                  if (destination === true) expandStars(true);
                 }}
                 target={narrow ? null : target}
                 filter={filter}

@@ -6005,3 +6005,32 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .team-room .move-channel[aria-expanded="true"] {
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
+
+.custom-section-slot:empty {
+  display: none;
+}
+.custom-section-slot {
+  overflow-y: auto;
+  flex: 0 1 auto;
+}
+.custom-channel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding-inline: 8px;
+}
+.custom-channel-heading strong {
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.custom-channel-heading button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+}

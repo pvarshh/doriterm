@@ -83,6 +83,9 @@ export interface ChannelNavigation {
 }
 export function Teams({
   starredSlot,
+  sectionSlot,
+  sections,
+  removeSection,
   starred,
   moveChannel,
   target,
@@ -96,8 +99,11 @@ export function Teams({
   open,
 }: {
   starredSlot: HTMLElement | null;
+  sectionSlot: HTMLElement | null;
+  sections: { name: string; channels: string[] }[];
+  removeSection: (name: string) => void;
   starred: string[];
-  moveChannel: (id: string, toStarred: boolean) => void;
+  moveChannel: (id: string, destination: boolean | string) => void;
   target: HTMLElement | null;
   filter: string;
   navigation: Ref<ChannelNavigation>;
@@ -109,6 +115,14 @@ export function Teams({
   open: (session: Session) => void;
 }) {
   const display = useMessageDisplay();
+  const [sectionDraft, setSectionDraft] = useState<{ channel: string; name: string } | null>(null);
+  const sectionName = sectionDraft?.name.trim() ?? "";
+  const validSection =
+    !!sectionName &&
+    !["Starred", "Channels", "Direct messages", ...sections.map((s) => s.name)].some(
+      (n) => n.toLowerCase() === sectionName.toLowerCase(),
+    );
+  const customSection = (id: string) => sections.find((section) => section.channels.includes(id));
   const pressedChannel = useRef<{ id: string; pointerId: number } | null>(null);
   useEffect(() => {
     function clear() {
@@ -564,7 +578,7 @@ export function Teams({
       return;
     }
     saving(false);
-    if (remove && starred.includes(targetKey)) moveChannel(targetKey, false);
+    if (remove && (starred.includes(targetKey) || customSection(targetKey))) moveChannel(targetKey, false);
     if (quick) {
       setQuick(null);
       if (remove && key === targetKey) {
@@ -598,7 +612,10 @@ export function Teams({
     );
   }
   const sidebarChannels = groups
-    .filter(([id]) => sidebarIds.has(id) || starred.includes(id) || !!filter.trim() || (visible && key === id))
+    .filter(
+      ([id]) =>
+        sidebarIds.has(id) || starred.includes(id) || customSection(id) || !!filter.trim() || (visible && key === id),
+    )
     .filter(([, title]) => title.toLowerCase().includes(filter.toLowerCase().trim().replace(/^#/, "")));
   function channelRow([id, title]: [string, string]) {
     return (
@@ -639,13 +656,81 @@ export function Teams({
   return (
     <>
       <div className="channel-links">
-        {sidebarChannels.filter(([id]) => !starredSlot || !starred.includes(id)).map(channelRow)}
+        {sidebarChannels
+          .filter(([id]) => !starredSlot || (!starred.includes(id) && !customSection(id)))
+          .map(channelRow)}
       </div>
       {starredSlot &&
         createPortal(
           <div className="channel-links">{sidebarChannels.filter(([id]) => starred.includes(id)).map(channelRow)}</div>,
           starredSlot,
         )}
+      {sectionSlot &&
+        createPortal(
+          sections.map((section) => (
+            <section key={section.name} aria-label={section.name} className="custom-channel-section">
+              <div className="custom-channel-heading">
+                <strong>{section.name}</strong>
+                <Menu
+                  align="end"
+                  modal={false}
+                  trigger={
+                    <button type="button" aria-label={"Actions for section " + section.name}>
+                      <EllipsisVertical size={15} />
+                    </button>
+                  }
+                >
+                  <MenuItem icon={<Trash2 />} onClick={() => removeSection(section.name)}>
+                    Remove section
+                  </MenuItem>
+                </Menu>
+              </div>
+              <div className="channel-links">
+                {sidebarChannels.filter(([id]) => section.channels.includes(id)).map(channelRow)}
+              </div>
+            </section>
+          )),
+          sectionSlot,
+        )}
+      {sectionDraft && (
+        <Dialog
+          open
+          title="Create a sidebar section"
+          onOpenChange={(open) => {
+            if (!open) setSectionDraft(null);
+          }}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (validSection) {
+                moveChannel(sectionDraft.channel, sectionName);
+                setSectionDraft(null);
+              }
+            }}
+          >
+            <label>
+              Section name
+              <Input
+                autoFocus
+                maxLength={80}
+                value={sectionDraft.name}
+                onValueChange={(name) => setSectionDraft({ ...sectionDraft, name })}
+              />
+            </label>
+            {sectionName && !validSection && <p role="alert">A section already uses this name.</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" onClick={() => setSectionDraft(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit" disabled={!validSection}>
+                Create
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
       {quick && (
         <Dialog
           open
@@ -712,6 +797,18 @@ export function Teams({
                 >
                   Starred
                 </MenuCheckboxItem>
+                {sections.map((section) => (
+                  <MenuCheckboxItem
+                    key={section.name}
+                    checked={section.channels.includes(team[0])}
+                    onCheckedChange={(checked) => moveChannel(team[0], checked ? section.name : false)}
+                  >
+                    {section.name}
+                  </MenuCheckboxItem>
+                ))}
+                <MenuItem icon={<Plus />} onClick={() => setSectionDraft({ channel: team[0], name: "" })}>
+                  {sections.length ? "Create section" : "Create your first section"}
+                </MenuItem>
               </Menu>
             )}
             {team && !editing && <Hash aria-hidden size={20} />}
