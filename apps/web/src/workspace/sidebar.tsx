@@ -2,6 +2,7 @@ import type { Terminal } from "@doriface/protocol";
 import { IconButton, MOTION, SidebarFooter, SidebarFooterItem, cn } from "@doriface/ui";
 import { Link } from "@tanstack/react-router";
 import { reachableMachines } from "../devices/devices-model.ts";
+import { useCutOff } from "../roster/line-wait.ts";
 import { MonitorSmartphone, PanelLeftOpen, Plus, Search, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { chatApp } from "../appearance/chat-mode.ts";
@@ -229,6 +230,7 @@ function useRailMotion(aside: RefObject<HTMLElement | null>, rail: boolean, enab
 
 function WorkspaceFooter({ rail, onExpand }: { readonly rail: boolean; readonly onExpand: () => void }) {
   const machines = useMachinesContext();
+  const cutOff = useCutOff();
   const update = usePendingUpdate();
   return (
     <SidebarFooter rail={rail}>
@@ -239,7 +241,7 @@ function WorkspaceFooter({ rail, onExpand }: { readonly rail: boolean; readonly 
         rail={rail}
         icon={<MonitorSmartphone aria-hidden />}
         label="Devices"
-        {...(machines.machinesListed ? { count: reachableMachines(machines.entries) } : {})}
+        {...(machines.machinesListed ? { count: reachableMachines(machines.entries, cutOff) } : {})}
         {...(machines.openDevices === undefined ? { disabled: true } : { onClick: machines.openDevices })}
       />
       <SidebarFooterItem

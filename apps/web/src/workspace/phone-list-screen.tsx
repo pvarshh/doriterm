@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PhoneLiveTabs } from "./phone-live-tabs.tsx";
 import { useMachineName } from "../connection/attached-name.ts";
 import type { HcConnection } from "@doriface/client";
-import { Button, IconButton, ScrollArea, StatusBar, StatusBarItem } from "@doriface/ui";
+import { Button, IconButton, ScrollArea, StatusBar, StatusBarItem, type Waiting } from "@doriface/ui";
 import { History, Monitor, Plus } from "lucide-react";
 import { connectionStore } from "../connection/store.ts";
 import { NEW_TAB } from "../keys/actions.ts";
@@ -36,7 +36,7 @@ export interface PhoneListScreenProps {
   readonly onSection: (section: PhoneSection) => void;
   readonly onOpen: (address: string) => void;
   readonly onNew: () => void;
-  readonly newDisabled: boolean;
+  readonly newWaiting: Waiting | null;
   readonly onPalette: () => void;
   /** The list's search: it narrows the list in place and survives opening a terminal and coming Back. */
   readonly query: string;
@@ -92,7 +92,7 @@ export function PhoneListScreen(props: PhoneListScreenProps) {
           icon={<Plus />}
           size="md"
           className="rounded-full bg-selected"
-          disabled={props.newDisabled}
+          waiting={props.newWaiting}
           onClick={onNew}
         />
         <PhoneSettingsButton />
@@ -102,7 +102,7 @@ export function PhoneListScreen(props: PhoneListScreenProps) {
       {/* The page's one main landmark: the list, under the header (#1378). */}
       <main className="flex min-h-0 flex-1 flex-col">
         <ScrollArea slot="agents-list" className="flex-1" viewportRef={listViewport}>
-          <FirstRunGuideCard listVisible live={live} ids={ids} onNew={onNew} />
+          <FirstRunGuideCard listVisible live={live} ids={ids} onNew={onNew} waiting={props.newWaiting} />
           {section === "spaces" ? (
             <RovingLists>
               <PhoneSpaceLists onOpen={onOpen} />
@@ -113,6 +113,7 @@ export function PhoneListScreen(props: PhoneListScreenProps) {
               host={attachedName}
               empty={empty}
               onNew={onNew}
+              newWaiting={props.newWaiting}
               onOpen={onOpen}
               query={query}
               onQuery={onQuery}
@@ -143,13 +144,23 @@ export function PhoneListScreen(props: PhoneListScreenProps) {
 
 type PhoneAgentsProps = Pick<
   PhoneListScreenProps,
-  "terminals" | "onNew" | "onOpen" | "query" | "onQuery" | "onPalette"
+  "terminals" | "onNew" | "newWaiting" | "onOpen" | "query" | "onQuery" | "onPalette"
 > & {
   readonly host: string;
   readonly empty: boolean;
 };
 
-function PhoneAgents({ terminals, host, empty, onNew, onOpen, query, onQuery, onPalette }: PhoneAgentsProps) {
+function PhoneAgents({
+  terminals,
+  host,
+  empty,
+  onNew,
+  newWaiting,
+  onOpen,
+  query,
+  onQuery,
+  onPalette,
+}: PhoneAgentsProps) {
   const machines = useMachinesContext();
   const [allTabs, setAllTabs] = useState(false);
   if (!machines.terminalsLoaded) {
@@ -172,7 +183,9 @@ function PhoneAgents({ terminals, host, empty, onNew, onOpen, query, onQuery, on
           </button>
         </div>
       ) : null}
-      {empty ? <PhoneEmpty host={host} onNew={onNew} onConnect={() => machines.openConnect()} /> : null}
+      {empty ? (
+        <PhoneEmpty waiting={newWaiting} host={host} onNew={onNew} onConnect={() => machines.openConnect()} />
+      ) : null}
       {allTabs && !empty ? (
         <PhoneLiveTabs terminals={terminals} host={host} query={query} onOpen={onOpen} />
       ) : empty && onlyThisMachine(machines.entries) ? null : (

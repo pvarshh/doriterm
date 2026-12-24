@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { cn } from "../lib/cn.ts";
+import { type Waiting, waitingProps } from "../lib/waiting.ts";
 import { skipMenuHandler } from "./menu-events.ts";
 import { Kbd } from "./kbd.tsx";
 import { fitsViewportWidth, modalLayer, overlaySurface } from "./overlay.ts";
@@ -42,6 +43,8 @@ export interface MenuProps {
   readonly modal?: boolean;
   /** The trigger cannot open the menu now: Base UI's trigger owns the button's disabled state, so it is set here. */
   readonly disabled?: boolean;
+  /** Given while what the menu offers waits (its trigger's `waiting`): a press runs this, which says why, and opens nothing. */
+  readonly refuse?: (() => void) | undefined;
 }
 
 /**
@@ -72,6 +75,7 @@ export function Menu(props: MenuProps) {
     popupRef,
     modal,
     disabled = false,
+    refuse,
   } = props;
   const popup = useRef<HTMLDivElement | null>(null);
   const actions = useRef<BaseMenu.Root.Actions | null>(null);
@@ -84,7 +88,11 @@ export function Menu(props: MenuProps) {
       {...(props.open === undefined ? {} : { open: props.open })}
       {...(defaultOpen === undefined ? {} : { defaultOpen })}
       {...(modal === undefined ? {} : { modal })}
-      {...(onOpenChange === undefined ? {} : { onOpenChange: (open: boolean) => onOpenChange(open) })}
+      onOpenChange={(open, details) => {
+        if (!open || refuse === undefined) return onOpenChange?.(open);
+        details.cancel();
+        refuse();
+      }}
       onOpenChangeComplete={(open) => open && revealCurrent(popup.current)}
     >
       <BaseMenu.Trigger ref={anchor} render={trigger} disabled={disabled} />
@@ -246,13 +254,16 @@ export interface MenuItemProps extends Omit<ComponentProps<typeof BaseMenu.Item>
   readonly icon?: ReactNode;
   readonly keys?: readonly string[];
   readonly destructive?: boolean;
+  /** Cannot run now and says why; a press still reaches `onClick`, which tells the person instead of acting. */
+  readonly waiting?: Waiting | null | undefined;
   readonly children: ReactNode;
 }
 
-export function MenuItem({ icon, keys, destructive = false, children, ...props }: MenuItemProps) {
+export function MenuItem({ icon, keys, destructive = false, waiting, children, ...props }: MenuItemProps) {
   return (
     <BaseMenu.Item
       {...props}
+      {...waitingProps(waiting)}
       className={cn(ITEM, destructive && "text-destructive [&_svg]:text-destructive", DISABLED)}
     >
       {icon}
