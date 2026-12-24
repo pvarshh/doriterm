@@ -6,6 +6,7 @@ import {
   Mail,
   FileType,
   Files,
+  Plus,
   Image,
   Search,
   Film,
@@ -82,6 +83,9 @@ export default function WorkspaceFiles({
   chats: readonly Chat[];
   onOpen: (id: string, target: UnreadMark) => void;
 }) {
+  const [section, setSection] = useState<"All files" | "Canvases">("All files");
+  const canvasView = section === "Canvases";
+  const searchLabel = canvasView ? "Search canvases" : "Search files";
   const [types, setTypes] = useState(categories);
   const [collapsed, setCollapsed] = useState({ "Recently viewed": false, Starred: false });
   const prefix = "factory.files." + connection.hello.core.id;
@@ -191,7 +195,7 @@ export default function WorkspaceFiles({
     .filter(
       (i) =>
         location(i) &&
-        types.includes(i.category) &&
+        (canvasView ? "canvas" in i.target : types.includes(i.category)) &&
         (sender === "all" || i.target.role === sender) &&
         (i.name + " " + location(i)).toLowerCase().includes(query.trim().toLowerCase()),
     )
@@ -211,17 +215,21 @@ export default function WorkspaceFiles({
     <>
       <aside className="workspace-file-nav" aria-label="File navigation">
         <h1>Files</h1>
-        <button
-          type="button"
-          aria-pressed="true"
-          onClick={() => {
-            setTypes(categories);
-            setSender("all");
-            setQuery("");
-          }}
-        >
-          <Files size={17} /> All files
-        </button>
+        {(["All files", "Canvases"] as const).map((name) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={section === name}
+            onClick={() => {
+              setSection(name);
+              setTypes(categories);
+              setSender("all");
+              setQuery("");
+            }}
+          >
+            {name === "Canvases" ? <FileText size={17} /> : <Files size={17} />} {name}
+          </button>
+        ))}
         <hr />
         {(["Recently viewed", "Starred"] as const).map((name) => {
           const keys = name === "Starred" ? stars : recent;
@@ -257,25 +265,34 @@ export default function WorkspaceFiles({
       </aside>
       <main className="workspace-file-view">
         <header>
-          <h2>All files</h2>
+          <h2>{section}</h2>
+          <button
+            className="new-canvas"
+            type="button"
+            aria-label="New canvas"
+            onClick={() => setEdit({ id: crypto.randomUUID(), title: "", body: "", time: new Date().toISOString() })}
+          >
+            <Plus size={15} />
+            New canvas
+          </button>
         </header>
         <div className="workspace-file-list">
           <label>
             <Search size={17} />
             <input
-              aria-label="Search files"
-              placeholder="Search files"
+              aria-label={searchLabel}
+              placeholder={searchLabel}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <FileTemplates edit={edit} onEdit={setEdit} onSave={saveCanvas} />
+          <FileTemplates canvasView={canvasView} edit={edit} onEdit={setEdit} onSave={saveCanvas} />
           <div className="file-controls">
             <div role="group" aria-label="Shared by">
               {(
                 [
-                  ["all", "All"],
-                  ["user", "Shared by you"],
+                  ["all", canvasView ? "All Canvases" : "All"],
+                  ["user", "Created by you"],
                   ["assistant", "Shared with you"],
                 ] as const
               ).map(([role, label]) => (
@@ -284,57 +301,59 @@ export default function WorkspaceFiles({
                 </button>
               ))}
             </div>
-            <Menu
-              align="end"
-              className="file-type-popover"
-              trigger={
-                <button
-                  type="button"
-                  className="file-type-filter"
-                  aria-label={`Filter by file type: ${types.length} selected`}
-                >
-                  <ListFilter size={15} />
-                  {types.length} {types.length === 1 ? "Type" : "Types"}
-                  <ChevronDown size={14} />
-                </button>
-              }
-            >
-              {categories.map((type) => {
-                const Icon = icons[type];
-                return (
-                  <MenuCheckboxItem
-                    key={type}
-                    checked={types.includes(type)}
-                    onCheckedChange={(checked) =>
-                      setTypes((current) => (checked ? [...current, type] : current.filter((item) => item !== type)))
-                    }
+            {!canvasView && (
+              <Menu
+                align="end"
+                className="file-type-popover"
+                trigger={
+                  <button
+                    type="button"
+                    className="file-type-filter"
+                    aria-label={`Filter by file type: ${types.length} selected`}
                   >
-                    <Icon aria-hidden size={15} />
-                    {type}
-                  </MenuCheckboxItem>
-                );
-              })}
-              <MenuSeparator />
-              <MenuItem
-                closeOnClick={false}
-                disabled={types.length === categories.length}
-                onClick={() => setTypes(categories)}
+                    <ListFilter size={15} />
+                    {types.length} {types.length === 1 ? "Type" : "Types"}
+                    <ChevronDown size={14} />
+                  </button>
+                }
               >
-                Select all
-              </MenuItem>
-              <MenuItem closeOnClick={false} disabled={!types.length} onClick={() => setTypes([])}>
-                Clear all
-              </MenuItem>
-              <MenuItem
-                disabled={types.length === categories.length && sender === "all"}
-                onClick={() => {
-                  setTypes(categories);
-                  setSender("all");
-                }}
-              >
-                Reset Filters
-              </MenuItem>
-            </Menu>
+                {categories.map((type) => {
+                  const Icon = icons[type];
+                  return (
+                    <MenuCheckboxItem
+                      key={type}
+                      checked={types.includes(type)}
+                      onCheckedChange={(checked) =>
+                        setTypes((current) => (checked ? [...current, type] : current.filter((item) => item !== type)))
+                      }
+                    >
+                      <Icon aria-hidden size={15} />
+                      {type}
+                    </MenuCheckboxItem>
+                  );
+                })}
+                <MenuSeparator />
+                <MenuItem
+                  closeOnClick={false}
+                  disabled={types.length === categories.length}
+                  onClick={() => setTypes(categories)}
+                >
+                  Select all
+                </MenuItem>
+                <MenuItem closeOnClick={false} disabled={!types.length} onClick={() => setTypes([])}>
+                  Clear all
+                </MenuItem>
+                <MenuItem
+                  disabled={types.length === categories.length && sender === "all"}
+                  onClick={() => {
+                    setTypes(categories);
+                    setSender("all");
+                  }}
+                >
+                  Reset Filters
+                </MenuItem>
+              </Menu>
+            )}
             <Menu
               align="end"
               trigger={
@@ -383,9 +402,11 @@ export default function WorkspaceFiles({
               </div>
             );
           })}
-          {loading && <p role="status">Looking for files…</p>}
-          {!loading && !visible.length && <p>No matching files in recent messages.</p>}
-          {failures > 0 && (
+          {!canvasView && loading && <p role="status">Looking for files…</p>}
+          {(canvasView || !loading) && !visible.length && (
+            <p>{canvasView ? "No matching canvases." : "No matching files in recent messages."}</p>
+          )}
+          {!canvasView && failures > 0 && (
             <button onClick={() => refresh((n) => n + 1)}>Retry unavailable conversations ({failures})</button>
           )}
         </div>

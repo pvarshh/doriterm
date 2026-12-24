@@ -5248,3 +5248,26 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   min-height: 180px;
   resize: vertical;
 }
+
+.workspace-file-view > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workspace-file-view > header h2 {
+  margin-bottom: 0;
+}
+.workspace-file-view .new-canvas {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #007a5a;
+  color: white;
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 5px 10px;
+}
+.file-controls > [role="group"] {
+  margin-inline-end: auto;
+}

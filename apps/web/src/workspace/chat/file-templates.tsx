@@ -13,6 +13,7 @@ const templates = [
   {
     title: "Project tracker",
     description: "Manage and monitor tasks as a team.",
+    tracker: true,
     color: "mint",
     lines: ["Task  ·  Assignee  ·  Status", "Define the scope", "Assign the first milestone", "Review progress"],
   },
@@ -25,8 +26,15 @@ const templates = [
   {
     title: "Feedback tracker",
     description: "Collect feedback and track follow-ups.",
+    tracker: true,
     color: "amber",
     lines: ["Feedback  ·  Owner  ·  Status", "What we heard", "Next action", "Follow-up date"],
+  },
+  {
+    title: "Out of Office Coverage Plan",
+    description: "Share how your work will be covered.",
+    color: "mint",
+    lines: ["Dates away", "Who is covering", "Work to hand off", "Escalation contacts"],
   },
 ];
 export type CanvasFile = { id: string; title: string; body: string; time: string };
@@ -58,10 +66,12 @@ export function readCanvases(prefix: string): CanvasFile[] {
 }
 
 export function FileTemplates({
+  canvasView,
   edit,
   onEdit,
   onSave,
 }: {
+  canvasView: boolean;
   edit: CanvasFile | null;
   onEdit: (value: CanvasFile | null) => void;
   onSave: (value: CanvasFile) => void;
@@ -76,22 +86,24 @@ export function FileTemplates({
       </button>
       {expanded && (
         <div className="template-gallery">
-          {templates.map((t) => (
-            <button key={t.title} type="button" onClick={() => setPreview(t)}>
-              <div className="template-cover" data-color={t.color} aria-hidden>
-                <div>
-                  {t.lines.map((line, i) => (
-                    <span key={line}>
-                      {i === 0 ? <FileText size={14} /> : null}
-                      {line}
-                    </span>
-                  ))}
+          {templates
+            .filter((t) => !canvasView || !t.tracker)
+            .map((t) => (
+              <button key={t.title} type="button" onClick={() => setPreview(t)}>
+                <div className="template-cover" data-color={t.color} aria-hidden>
+                  <div>
+                    {t.lines.map((line, i) => (
+                      <span key={line}>
+                        {i === 0 ? <FileText size={14} /> : null}
+                        {line}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <strong>{t.title}</strong>
-              <small>{t.description}</small>
-            </button>
-          ))}
+                <strong>{t.title}</strong>
+                <small>{t.description}</small>
+              </button>
+            ))}
         </div>
       )}
       {preview && (
@@ -169,6 +181,7 @@ export function FileTemplates({
         >
           <div className="file-template-editor">
             <input
+              placeholder="Untitled canvas"
               aria-label="Canvas title"
               value={edit.title}
               onChange={(e) => onEdit({ ...edit, title: e.target.value })}
