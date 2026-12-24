@@ -4966,6 +4966,7 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 }
 .workspace-file-nav button,
 .workspace-file-list > button,
+.workspace-file-row .file-source,
 .workspace-file-list label {
   display: flex;
   align-items: center;
@@ -5022,7 +5023,8 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 .workspace-file-list > button:hover {
   background: color-mix(in srgb, currentColor 6%, transparent);
 }
-.workspace-file-list > button span {
+.workspace-file-list > button span,
+.workspace-file-row .file-source span {
   min-width: 0;
 }
 .workspace-file-list strong,
@@ -5084,4 +5086,35 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
 }
 .file-kind-icon[data-kind="Documents"] {
   background: #285c99;
+}
+
+.workspace-file-nav hr {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  margin: 10px 4px;
+}
+.workspace-file-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--edge);
+}
+.workspace-file-row:hover,
+.workspace-file-row:focus-within {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.workspace-file-row .file-source {
+  flex: 1;
+  min-width: 0;
+  padding-block: 10px;
+}
+.workspace-file-row .file-star {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--muted);
+  border-radius: 4px;
+  margin-right: 4px;
+}
+.workspace-file-row .file-star[aria-pressed="true"] {
+  color: #d39a3c;
 }

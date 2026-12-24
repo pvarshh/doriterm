@@ -1,7 +1,8 @@
 import { Menu, MenuRadioGroup, MenuRadioItem } from "@doriface/ui";
 import type { HcConnection } from "@doriface/client";
-import { FileText, Files, Image, Search, Film, File, ChevronDown } from "lucide-react";
+import { FileText, Files, Image, Search, Film, File, ChevronDown, Clock, Star } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
+import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { fileName, viewerKind } from "../../viewer/viewer-kind.ts";
 import type { Session } from "../model.ts";
 import { historyKey } from "./dm-preview.ts";
@@ -21,6 +22,15 @@ function category(path: string): Category {
   return "Other";
 }
 
+function readKeys(key: string): string[] {
+  try {
+    const list: unknown = JSON.parse(guardedLocalStorage().getItem(key) ?? "[]");
+    return Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function WorkspaceFiles({
   connection,
   chats,
@@ -30,7 +40,23 @@ export default function WorkspaceFiles({
   chats: readonly Chat[];
   onOpen: (id: string, target: UnreadMark) => void;
 }) {
-  const [filter, setFilter] = useState<keyof typeof icons>("All files");
+  const [filter, setFilter] = useState<keyof typeof icons | "Recently viewed" | "Starred">("All files");
+  const prefix = "factory.files." + connection.hello.core.id;
+  const starKey = prefix + ".stars";
+  const recentKey = prefix + ".recent";
+  const [stars, setStars] = useState(() => readKeys(starKey));
+  const [recent, setRecent] = useState(() => readKeys(recentKey));
+  function toggleStar(key: string) {
+    const next = stars.includes(key) ? stars.filter((item) => item !== key) : [...stars, key];
+    guardedLocalStorage().setItem(starKey, JSON.stringify(next));
+    setStars(next);
+  }
+  function openItem(item: Item) {
+    const next = [item.key, ...recent.filter((key) => key !== item.key)].slice(0, 100);
+    guardedLocalStorage().setItem(recentKey, JSON.stringify(next));
+    setRecent(next);
+    onOpen(item.target.session, item.target);
+  }
   const [sender, setSender] = useState<"all" | "user" | "assistant">("all");
   const [sort, setSort] = useState("Newest first");
   const [query, setQuery] = useState("");
@@ -98,12 +124,20 @@ export default function WorkspaceFiles({
     .filter(
       (i) =>
         titles.has(i.target.session) &&
-        (filter === "All files" || filter === i.category) &&
+        (filter === "All files" ||
+          filter === i.category ||
+          (filter === "Starred" && stars.includes(i.key)) ||
+          (filter === "Recently viewed" && recent.includes(i.key))) &&
         (sender === "all" || i.target.role === sender) &&
         (i.name + " " + titles.get(i.target.session)).toLowerCase().includes(query.trim().toLowerCase()),
     )
     .toSorted((a, b) => b.target.time.localeCompare(a.target.time));
   const visible = [...new Map(matches.toReversed().map((item) => [item.key, item])).values()].toSorted((a, b) => {
+    if (sort === "Recently viewed")
+      return (
+        (recent.includes(a.key) ? recent.indexOf(a.key) : Infinity) -
+          (recent.includes(b.key) ? recent.indexOf(b.key) : Infinity) || b.target.time.localeCompare(a.target.time)
+      );
     if (sort === "Name A–Z") return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
     return sort === "Oldest first"
       ? a.target.time.localeCompare(b.target.time)
@@ -122,6 +156,22 @@ export default function WorkspaceFiles({
             </button>
           );
         })}
+        <hr />
+        {(["Recently viewed", "Starred"] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={filter === name}
+            onClick={() => {
+              setFilter(name);
+              setSender("all");
+              setQuery("");
+              if (name === "Recently viewed") setSort(name);
+            }}
+          >
+            {name === "Starred" ? <Star size={17} /> : <Clock size={17} />} {name}
+          </button>
+        ))}
       </aside>
       <main className="workspace-file-view">
         <header>
@@ -161,7 +211,7 @@ export default function WorkspaceFiles({
               }
             >
               <MenuRadioGroup label="Sort files" value={sort} onValueChange={setSort}>
-                {["Newest first", "Oldest first", "Name A–Z"].map((option) => (
+                {["Recently viewed", "Newest first", "Oldest first", "Name A–Z"].map((option) => (
                   <MenuRadioItem key={option} value={option}>
                     {option}
                   </MenuRadioItem>
@@ -172,15 +222,26 @@ export default function WorkspaceFiles({
           {visible.map((i) => {
             const Icon = icons[i.category];
             return (
-              <button key={i.key} onClick={() => onOpen(i.target.session, i.target)} title="Show in conversation">
-                <span className="file-kind-icon" data-kind={i.category}>
-                  <Icon size={19} />
-                </span>
-                <span>
-                  <strong>{i.name}</strong>
-                  <small>{titles.get(i.target.session)}</small>
-                </span>
-              </button>
+              <div className="workspace-file-row" key={i.key}>
+                <button type="button" className="file-source" onClick={() => openItem(i)} title="Show in conversation">
+                  <span className="file-kind-icon" data-kind={i.category}>
+                    <Icon size={19} />
+                  </span>
+                  <span>
+                    <strong>{i.name}</strong>
+                    <small>{titles.get(i.target.session)}</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="file-star"
+                  aria-label={(stars.includes(i.key) ? "Unstar " : "Star ") + i.name}
+                  aria-pressed={stars.includes(i.key)}
+                  onClick={() => toggleStar(i.key)}
+                >
+                  <Star size={17} fill={stars.includes(i.key) ? "currentColor" : "none"} />
+                </button>
+              </div>
             );
           })}
           {loading && <p role="status">Looking for files…</p>}
