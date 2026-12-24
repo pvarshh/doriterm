@@ -171,7 +171,7 @@ export const Bubble = memo(function Bubble({
   // The terminal prefixes attached files with numbered placeholders. Keep
   // literal references inside the caption and messages without attachments.
   const count = files?.length || message.images?.length || 0;
-  for (let n = 1; mine && n <= count; n++) {
+  for (let n = 1; n <= count; n++) {
     const marker = "[Image #" + n + "]";
     if (!caption.startsWith(marker) || (caption.length > marker.length && !/\s/.test(caption[marker.length] ?? "")))
       break;
