@@ -216,6 +216,10 @@ export function Teams({
     ? [...new Set(run?.entries.flatMap((e) => [e.from, e.to]).filter((n) => n !== "You" && n !== "Team"))]
     : names;
   const active = posting || run?.active;
+  const phase =
+    !map && run?.active && Object.values(run.pending).includes("Captain")
+      ? "Waiting for " + (names[0] ?? "captain") + "’s reply"
+      : run?.phase;
   const count = run?.entries.length;
   const faces = new Map(names.map((n, i) => [n, members[i]?.face]));
   const requests =
@@ -726,7 +730,7 @@ export function Teams({
                   <Network size={16} />
                   Agents
                 </button>
-                <small className="team-core">{run?.phase || members.length + " members"}</small>
+                <small className="team-core">{phase || members.length + " members"}</small>
               </div>
             )}
             {!team && (
@@ -979,7 +983,7 @@ export function Teams({
                         offline
                           ? "Write a draft…"
                           : active
-                            ? "Team · " + (run?.phase || "Starting…")
+                            ? phase || "Starting…"
                             : map
                               ? "Message #" + team[1]
                               : "Message captain…"
