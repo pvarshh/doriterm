@@ -31,16 +31,30 @@ export async function teamRPC(
     title: title.slice(0, 100),
     address: t.address,
   }));
-  const input = new TextEncoder().encode(JSON.stringify({ key, op, members: ids, ...options }));
-  const local = runnerHost === "@local" || c.hello.core.name === runnerHost;
+  return reply.parse(await queueCall(c,runnerHost,{key,op,members:ids,...options}));
+}
+
+async function queueCall(c:HcConnection,host:string,args:unknown):Promise<unknown> {
+  const input = new TextEncoder().encode(JSON.stringify(args));
+  const local = host === "@local" || c.hello.core.name === host;
   const result = await c.call("machine.exec", {
     argv: ["python3", "-I", "-c", bridge],
     input: btoa(Array.from(input, (n) => String.fromCharCode(n)).join("")),
     timeout: 10,
-    ...(local ? {} : { on: runnerHost }),
+    ...(local ? {} : { on: host }),
   });
   if (result.code !== 0 || !result.stdout) throw Error("Team service unavailable");
-  return reply.parse(
-    JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(result.stdout), (char) => char.charCodeAt(0)))),
-  );
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(result.stdout), n=>n.charCodeAt(0))));
+}
+const evidence = z.object({
+  runs:z.array(z.object({id:z.string(),stamp:z.number(),title:z.string()})),
+  graph:z.object({id:z.string(),request:z.string(),answer:z.string(),agents:z.array(z.object({
+    name:z.string().optional(),work:z.array(z.string()),reason:z.string(),finding:z.string(),receipts:z.array(z.string()),sources:z.array(z.string())
+  }))}).nullable(),
+});
+export type Evidence = z.infer<typeof evidence>;
+export async function teamEvidence(c:HcConnection,key:string,id?:string) {
+  const host=String(import.meta.env["VITE_EVIDENCE_HOST"] || runnerHost);
+  if(!host) throw Error("Team runner is unavailable");
+  return evidence.parse(await queueCall(c,host,{key,op:"evidence",members:[],id}));
 }
