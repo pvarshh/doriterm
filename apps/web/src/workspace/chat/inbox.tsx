@@ -158,6 +158,9 @@ function ChatHome(props: Props) {
     }
   });
   const { starred, saved } = bookmarks;
+  const [removedBookmark, setRemovedBookmark] = useState<{ item: Saved; index: number }>();
+  const savedList = useRef<HTMLDivElement>(null);
+  const undoBookmark = useRef<HTMLButtonElement>(null);
   function star(update: (list: string[]) => string[]) {
     setBookmarks((old) => ({ ...old, starred: update(old.starred) }));
   }
@@ -192,6 +195,7 @@ function ChatHome(props: Props) {
     }
     if (at !== undefined) move(at);
     else rememberVisit({ section: next });
+    setRemovedBookmark(undefined);
     setRestoredTask(at === undefined ? undefined : recent[at]?.taskId);
     findDM("");
     setSplit(false);
@@ -1004,17 +1008,42 @@ function ChatHome(props: Props) {
               </button>
             </div>
             {page === "Later" && (
-              <div className="later-list">
+              <div className="later-list" ref={savedList}>
+                {removedBookmark && !saved.some((item) => same(item, removedBookmark.item)) && (
+                  <div className="draft-notice" role="status">
+                    Removed from Saved
+                    <button
+                      type="button"
+                      ref={undoBookmark}
+                      onClick={() => {
+                        const { item, index } = removedBookmark;
+                        save((list) => [...list.slice(0, index), item, ...list.slice(index)]);
+                        setRemovedBookmark(undefined);
+                        requestAnimationFrame(() =>
+                          savedList.current
+                            ?.querySelector<HTMLElement>(`section[data-saved-index="${index}"] button`)
+                            ?.focus(),
+                        );
+                      }}
+                    >
+                      Undo
+                    </button>
+                  </div>
+                )}
                 {saved.length === 0 ? (
                   <p>Messages you save appear here.</p>
                 ) : (
                   saved.map((item, i) => (
-                    <section key={i}>
+                    <section key={i} data-saved-index={i}>
                       <strong>{item.from}</strong>
                       <button
                         type="button"
                         aria-label="Remove from Later"
-                        onClick={() => save((list) => list.filter((x) => x !== item))}
+                        onClick={() => {
+                          setRemovedBookmark({ item, index: i });
+                          save((list) => list.filter((x) => x !== item));
+                          requestAnimationFrame(() => undoBookmark.current?.focus());
+                        }}
                       >
                         <X size={15} />
                       </button>
