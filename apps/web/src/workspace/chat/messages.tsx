@@ -167,6 +167,16 @@ export const Bubble = memo(function Bubble({
     ? new Date(stamp).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
     : "";
   const handoff = mine && message.text.startsWith("[Team ") && teamText(message.text) !== message.text;
+  let caption = teamText(message.text);
+  // The terminal prefixes attached files with numbered placeholders. Keep
+  // literal references inside the caption and messages without attachments.
+  const count = files?.length || message.images?.length || 0;
+  for (let n = 1; mine && n <= count; n++) {
+    const marker = "[Image #" + n + "]";
+    if (!caption.startsWith(marker) || (caption.length > marker.length && !/\s/.test(caption[marker.length] ?? "")))
+      break;
+    caption = caption.slice(marker.length).trimStart();
+  }
   const bookmark = (
     <SaveMessage
       message={{ time: message.time, from: handoff ? "Team" : mine ? "You" : face.name, body: teamText(message.text) }}
@@ -211,6 +221,13 @@ export const Bubble = memo(function Bubble({
       ) : null}
       {mine ? (
         <div className="chat-bubble">
+          {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. )/im.test(caption) ? (
+            <Suspense fallback={caption}>
+              <Markdown text={caption} path={path} readImage={readImage} fullWidth />
+            </Suspense>
+          ) : (
+            caption
+          )}
           {!files?.length &&
             preview &&
             message.images?.map(({ part, small }, index) => (
@@ -219,13 +236,6 @@ export const Bubble = memo(function Bubble({
           {files?.map((file, i) => (
             <Thumbnail key={i} file={file} />
           ))}
-          {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. )/im.test(message.text) ? (
-            <Suspense fallback={teamText(message.text)}>
-              <Markdown text={teamText(message.text)} path={path} readImage={readImage} fullWidth />
-            </Suspense>
-          ) : (
-            teamText(message.text)
-          )}
         </div>
       ) : (
         <Suspense fallback={<div className="whitespace-pre-wrap">{message.text}</div>}>
