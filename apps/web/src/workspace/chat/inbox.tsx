@@ -1034,6 +1034,13 @@ function ChatHome(props: Props) {
           />
         ) : board ? (
           <TaskBoard
+            openHandoffs={(key) => {
+              const channel = channelNavigation.current?.channels().find((item) => item.id === key);
+              if (!channel || !channelNavigation.current?.reopen(key, true)) return false;
+              navigate("Home");
+              rememberVisit({ section: "Home", channel: key, agentsView: true, title: "#" + channel.title });
+              return true;
+            }}
             agents={agents.map((c) => ({
               t: c.t,
               title: c.title,

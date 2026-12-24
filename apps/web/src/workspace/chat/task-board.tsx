@@ -32,11 +32,13 @@ export function TaskBoard({
   agents,
   connection,
   back,
+  openHandoffs,
   open,
 }: {
   agents: Agent[];
   connection: HcConnection;
   back: (() => void) | undefined;
+  openHandoffs: (key: string) => boolean;
   open: (session: Session) => void;
 }) {
   const [activity, showActivity] = useState(false);
@@ -284,6 +286,7 @@ export function TaskBoard({
         </div>
       ) : (
         <IssueBoard
+          openHandoffs={openHandoffs}
           key={connection.hello.core.name}
           connection={connection}
           owners={owners}

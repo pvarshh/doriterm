@@ -7,11 +7,13 @@ const icons = { Backlog: CircleDashed, "To do": Circle, "In progress": CircleDot
 export function IssueBoard({
   connection,
   owners,
+  openHandoffs,
   query,
   owner,
 }: {
   connection: HcConnection;
   owners: Map<string, string>;
+  openHandoffs: (key: string) => boolean;
   query: string;
   owner: string;
 }) {
@@ -119,6 +121,27 @@ export function IssueBoard({
               {draft.execution.detail && " · " + draft.execution.detail}
             </p>
           )}
+          {draft.execution &&
+            data?.tasks.some(
+              (task) =>
+                task === draft ||
+                (task.id === draft.id &&
+                  task.title === draft.title &&
+                  task.description === draft.description &&
+                  task.owner === draft.owner &&
+                  task.stage === draft.stage),
+            ) && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (draft.execution && !openHandoffs("dori.team." + draft.execution.key))
+                    report("The team channel is unavailable. Its latest result is shown here.");
+                }}
+              >
+                View team handoffs
+              </button>
+            )}
           <div className="issue-properties">
             <label>
               Status
