@@ -124,7 +124,8 @@ export default function WorkspaceFiles({
   const byKey = new Map<string, Item>();
   for (const item of items) {
     const previous = byKey.get(item.key);
-    if (titles.has(item.target.session) && (!previous || item.target.time > previous.target.time)) byKey.set(item.key, item);
+    if (titles.has(item.target.session) && (!previous || item.target.time > previous.target.time))
+      byKey.set(item.key, item);
   }
   const matches = items
     .filter(
@@ -165,14 +166,23 @@ export default function WorkspaceFiles({
           const files = keys.map((key) => byKey.get(key)).filter((item): item is Item => !!item);
           return (
             <section className="file-nav-section" key={name}>
-              <button type="button" aria-expanded={!collapsed[name]} onClick={() => setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }))}>
+              <button
+                type="button"
+                aria-expanded={!collapsed[name]}
+                onClick={() => setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }))}
+              >
                 {name === "Starred" ? <Star size={17} /> : <Clock size={17} />} {name}
               </button>
               {!collapsed[name] && (
                 <div className="file-nav-entries">
                   {files.map((item) => {
                     const Icon = icons[item.category];
-                    return <button key={item.key} type="button" title={item.name} onClick={() => openItem(item)}><Icon size={15} /><span>{item.name}</span></button>;
+                    return (
+                      <button key={item.key} type="button" title={item.name} onClick={() => openItem(item)}>
+                        <Icon size={15} />
+                        <span>{item.name}</span>
+                      </button>
+                    );
                   })}
                   {!files.length && !loading && (
                     <p>{name === "Starred" ? "Star a file to keep it here." : "Files you open will show up here."}</p>
