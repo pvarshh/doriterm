@@ -4505,3 +4505,35 @@ body:has(.workspace-shell[data-scheme="light"]) .team-room .team-compose .format
   flex: 1;
   border-top: 1px solid currentColor;
 }
+
+.workspace-shell[data-small="false"] .inbox-top .dm-unreads-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding-inline: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.dm-unreads-switch span {
+  display: flex;
+  align-items: center;
+  width: 27px;
+  height: 16px;
+  padding: 2px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.dm-unreads-switch span::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.dm-unreads-switch[aria-pressed="true"] span {
+  justify-content: flex-end;
+  color: #36133f;
+  border-color: #dfb4e6;
+  background: #dfb4e6;
+}

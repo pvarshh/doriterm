@@ -139,6 +139,7 @@ function ChatHome(props: Props) {
   const [restoredTask, setRestoredTask] = useState<string>();
   const [draftToFocus, focusDraft] = useState<string>();
   const [dmQuery, findDM] = useState("");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [savedTarget, revealSaved] = useState<ChatTarget>();
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
   const [bookmarks, setBookmarks] = useState(() => {
@@ -298,7 +299,11 @@ function ChatHome(props: Props) {
   useEffect(() => {
     if (selectedId && !setup) remember(selectedId);
   }, [selectedId, setup]);
+  const unreadIds = new Set(bookmarks.unread.map((item) => item.session));
+  const isUnread = (t: Session) => unreadIds.has(t.address + "#" + t.created_ms);
+  const unreadCount = chats.filter(({ t }) => isUnread(t)).length;
   const shown = chats
+    .filter(({ t }) => page !== "DMs" || narrow || !unreadOnly || isUnread(t))
     .filter((c) => !dmQuery || [c.title, c.face.name].join(" ").toLowerCase().includes(dmQuery.toLowerCase()))
     .toSorted((a, b) => Number(starred.includes(b.t.address)) - Number(starred.includes(a.t.address)))
     .filter(
@@ -458,7 +463,7 @@ function ChatHome(props: Props) {
   const pinned = groupStars ? shown.filter(({ t }) => starred.includes(t.address)) : [];
   const mainChats = groupStars ? shown.filter(({ t }) => !starred.includes(t.address)) : shown;
   function renderChat({ t, face, title, time }: (typeof shown)[number]) {
-    const unread = bookmarks.unread.some((item) => item.session === t.address + "#" + t.created_ms);
+    const unread = isUnread(t);
     return (
       <RowActions
         key={t.address}
@@ -1008,6 +1013,17 @@ function ChatHome(props: Props) {
                   page
                 )}
               </h1>
+              {page === "DMs" && !narrow && (
+                <button
+                  type="button"
+                  className="dm-unreads-switch"
+                  aria-pressed={unreadOnly}
+                  aria-label={`Filter by unread messages; ${unreadCount} unread`}
+                  onClick={() => setUnreadOnly(!unreadOnly)}
+                >
+                  Unreads <span aria-hidden />
+                </button>
+              )}
               <button type="button" aria-label="New chat" onClick={() => setNewChat(true)} disabled={props.disabled}>
                 {narrow ? <Plus size={22} /> : <SquarePen size={19} />}
               </button>
@@ -1231,11 +1247,13 @@ function ChatHome(props: Props) {
                 <p>
                   {page === "Activity"
                     ? "You’re all caught up"
-                    : filter
+                    : filter || dmQuery
                       ? "No matching chats"
-                      : props.loaded
-                        ? "Start your first conversation"
-                        : "Opening chats…"}
+                      : page === "DMs" && unreadOnly && props.loaded
+                        ? "No unread direct messages"
+                        : props.loaded
+                          ? "Start your first conversation"
+                          : "Opening chats…"}
                 </p>
               )}
             </nav>
