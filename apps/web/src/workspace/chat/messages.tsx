@@ -1,4 +1,4 @@
-import { Dialog, DialogClose } from "@doriface/ui";
+import { Dialog, DialogClose, PointMenu, MenuItem } from "@doriface/ui";
 import { SaveMessage } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { z } from "zod";
@@ -194,20 +194,35 @@ export const Bubble = memo(function Bubble({
       break;
     caption = caption.slice(marker.length).trimStart();
   }
-  const bookmark = (
-    <SaveMessage
-      message={{
-        session,
-        time: message.time,
-        from: handoff ? "Team" : mine ? "You" : face.name,
-        body: teamText(message.text),
-      }}
-    />
-  );
+  const entry = {
+    session,
+    time: message.time,
+    from: handoff ? "Team" : mine ? "You" : face.name,
+    body: teamText(message.text),
+  };
+  const bookmark = <SaveMessage message={entry} />;
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  function copyMessage() {
+    void navigator.clipboard.writeText(mine ? caption : message.text).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  }
   return (
     <article
       className={mine ? "chat-mine" : "chat-other"}
       ref={article}
+      onContextMenu={(event) => {
+        if (
+          !chatApp ||
+          !window.matchMedia("(pointer:fine)").matches ||
+          window.getSelection()?.toString() ||
+          (event.target instanceof Element && event.target.closest("a,button,img,input,summary,[role=menu]"))
+        )
+          return;
+        event.preventDefault();
+        setMenu({ x: event.clientX, y: event.clientY });
+      }}
       tabIndex={inContext ? -1 : undefined}
       aria-current={inContext ? "location" : undefined}
       data-continued={continued || undefined}
@@ -227,23 +242,14 @@ export const Bubble = memo(function Bubble({
         <div className="chat-by">
           <Avatar face={face} size={30} /> <span className="face-name">{face.name}</span> <time>{clock}</time>
           {bookmark}
-          <button
-            type="button"
-            aria-label={copied ? "Copied" : "Copy reply"}
-            onClick={() => {
-              void navigator.clipboard.writeText(message.text).then(
-                () => setCopied(true),
-                () => setCopied(false),
-              );
-            }}
-          >
+          <button type="button" aria-label={copied ? "Copied" : "Copy reply"} onClick={copyMessage}>
             {copied ? <Check size={15} /> : <Copy size={15} />}
           </button>
         </div>
       ) : null}
       {mine ? (
         <div className="chat-bubble">
-          {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. )/im.test(caption) ? (
+          {/https?:\/\/|mailto:|\]\(|\*\*|~~|_|\x60|^\s*(?:>|- |\d+\. |#{1,6} |---\s*$)/im.test(caption) ? (
             <Suspense fallback={caption}>
               <Markdown text={caption} path={path} readImage={readImage} linkedPreview={chatApp} fullWidth />
             </Suspense>
@@ -269,6 +275,16 @@ export const Bubble = memo(function Bubble({
             ),
           )}
         </Suspense>
+      )}
+      {menu && (
+        <PointMenu at={menu} onClose={() => setMenu(null)} label="Message actions">
+          {caption && (
+            <MenuItem icon={<Copy />} onClick={copyMessage}>
+              Copy text
+            </MenuItem>
+          )}
+          <SaveMessage message={entry} menu />
+        </PointMenu>
       )}
       {showContext && (
         <button type="button" className="dm-show-context" onClick={showContext}>

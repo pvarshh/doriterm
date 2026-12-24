@@ -1,4 +1,4 @@
-import { Button, Dialog, Input } from "@doriface/ui";
+import { Button, Dialog, Input, MenuItem } from "@doriface/ui";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { recordDraftCommand, trackDraftHistory } from "./draft-history.ts";
 import { flushSync } from "react-dom";
@@ -37,15 +37,22 @@ export type Saved = {
   agents?: boolean | undefined;
 };
 export const Later = createContext<{ items: Saved[]; toggle: (message: Saved) => void } | null>(null);
-export function SaveMessage({ message }: { message: Saved }) {
+export function SaveMessage({ message, menu = false }: { message: Saved; menu?: boolean }) {
   const later = use(Later);
   if (!later) return null;
   const saved = later.items.some((item) => same(item, message));
+  const label = saved ? "Remove from Saved" : "Save for later";
+  if (menu)
+    return (
+      <MenuItem icon={<Bookmark />} onClick={() => later.toggle(message)}>
+        {label}
+      </MenuItem>
+    );
   return (
     <button
       type="button"
       className="save-message"
-      aria-label={saved ? "Remove from Saved" : "Save for later"}
+      aria-label={label}
       aria-pressed={saved}
       onClick={() => later.toggle(message)}
     >
