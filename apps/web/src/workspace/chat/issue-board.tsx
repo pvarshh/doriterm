@@ -1,3 +1,4 @@
+import { messagePreview } from "./message-preview.ts";
 import type { HcConnection } from "@doriface/client";
 import { Circle, CircleDashed, CircleDot, CircleCheck, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -131,7 +132,9 @@ export function IssueBoard({
           {draft.execution && (
             <p role="status">
               {draft.execution.phase}
-              {draft.execution.detail && " · " + draft.execution.detail}
+              {draft.execution.detail && (
+                <span className="block whitespace-pre-line">{messagePreview(draft.execution.detail)}</span>
+              )}
             </p>
           )}
           {draft.execution &&

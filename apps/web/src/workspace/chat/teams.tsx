@@ -1,3 +1,4 @@
+import { messagePreview } from "./message-preview.ts";
 import { guardedLocalStorage } from "../../storage/guarded.ts";
 import { useMailbox, writeMail } from "./mailbox.ts";
 import { RowActions } from "./row-actions.tsx";
@@ -954,7 +955,7 @@ export function Teams({
                               </details>
                             ) : line.body.length > 250 && line.kind !== "answer" ? (
                               <details>
-                                <summary>{line.body.slice(0, 110)}…</summary>
+                                <summary>{messagePreview(line.body).slice(0, 110)}…</summary>
                                 {body}
                               </details>
                             ) : (
