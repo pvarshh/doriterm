@@ -113,7 +113,11 @@ function ChatHome(props: Props) {
   });
 
   const [more, menu] = useState(false);
-  const [split, setSplit] = useState(false);
+  const [split, setSplit] = useState(() => guardedLocalStorage().getItem("factory.sidebar.collapsed") === "1");
+  function setSidebarCollapsed(collapsed: boolean) {
+    setSplit(collapsed);
+    guardedLocalStorage().setItem("factory.sidebar.collapsed", collapsed ? "1" : "0");
+  }
   const [savedWidth, resizeSidebar] = useState(() => {
     const width = Number(guardedLocalStorage().getItem("factory.sidebar.width"));
     return width >= MIN_SIDEBAR_WIDTH && width <= MAX_SIDEBAR_WIDTH ? width : undefined;
@@ -198,7 +202,7 @@ function ChatHome(props: Props) {
     setRemovedBookmark(undefined);
     setRestoredTask(at === undefined ? undefined : recent[at]?.taskId);
     findDM("");
-    setSplit(false);
+    if (!narrow && split && next !== "Board") setSidebarCollapsed(false);
     navigate(next);
     collapse(false);
     setFilter("");
@@ -622,7 +626,14 @@ function ChatHome(props: Props) {
         {!narrow && searchField}
         {!narrow && (
           <div className="workspace-history">
-            <button onClick={() => setSplit(!split)} type="button" aria-label="Toggle sidebar">
+            <button
+              onClick={() => setSidebarCollapsed(!split)}
+              type="button"
+              aria-label="Toggle sidebar"
+              aria-expanded={!split}
+              aria-controls="factory-chat-sidebar"
+              title={split ? "Show sidebar" : "Hide sidebar"}
+            >
               <PanelLeft size={18} />
             </button>
             <button
@@ -858,6 +869,7 @@ function ChatHome(props: Props) {
         </Dialog>
         {(!narrow || (!board && !selected)) && (
           <aside
+            id="factory-chat-sidebar"
             aria-label="Chats"
             inert={!narrow && split}
             style={narrow ? undefined : { position: "relative", width: sidebarWidth, maxWidth: MAX_SIDEBAR_WIDTH }}
