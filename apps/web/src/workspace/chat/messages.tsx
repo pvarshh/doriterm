@@ -2,7 +2,7 @@ import { Dialog, DialogClose } from "@doriface/ui";
 import { SaveMessage } from "./workspace.tsx";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { z } from "zod";
-function teamText(text: string) {
+export function teamText(text: string) {
   const match = /^\[Team [a-f0-9-]{36} (Planning|Working|Review|Reply|Summarizing) \d+\] (.+)$/.exec(text);
   if (!match?.[2]) return text;
   try {
@@ -132,6 +132,7 @@ function SavedImage({ number, small, load }: { number: number; small: boolean; l
 
 export const Bubble = memo(function Bubble({
   message,
+  session,
   previous,
   preview,
   inContext,
@@ -141,6 +142,7 @@ export const Bubble = memo(function Bubble({
   readImage,
   files,
 }: {
+  readonly session?: string;
   readonly preview?: (part: number) => Promise<string>;
   readonly face: Persona;
   readonly message: Message;
@@ -179,7 +181,12 @@ export const Bubble = memo(function Bubble({
   }
   const bookmark = (
     <SaveMessage
-      message={{ time: message.time, from: handoff ? "Team" : mine ? "You" : face.name, body: teamText(message.text) }}
+      message={{
+        session,
+        time: message.time,
+        from: handoff ? "Team" : mine ? "You" : face.name,
+        body: teamText(message.text),
+      }}
     />
   );
   return (

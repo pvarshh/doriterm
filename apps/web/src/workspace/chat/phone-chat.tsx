@@ -1,7 +1,7 @@
 import { useMailbox, writeMail } from "./mailbox.ts";
 import { ChatLinks } from "./chat-links.tsx";
 import { afterMessages } from "./open-timing.ts";
-import { formatShortcut, FormatBar } from "./workspace.tsx";
+import { formatShortcut, FormatBar, type Saved } from "./workspace.tsx";
 import { useNow } from "../use-now.ts";
 import { chatApp } from "../../appearance/chat-mode.ts";
 import { theme, type Persona } from "./persona.tsx";
@@ -18,7 +18,7 @@ import type { Voice } from "../../voice/use-dictation.ts";
 import { VoiceDock } from "../../voice/voice-dock.tsx";
 import { machineOf, type Session } from "../model.ts";
 import { attachmentPreview, currentCodex, transcript, type Message } from "./conversation.ts";
-import { Bubble, Thumbnail } from "./messages.tsx";
+import { Bubble, Thumbnail, teamText } from "./messages.tsx";
 
 interface Props {
   readonly face: Persona;
@@ -26,6 +26,7 @@ interface Props {
   readonly connection: HcConnection;
   readonly voice: Voice;
   readonly inset: number;
+  readonly savedTarget?: Saved | undefined;
   readonly searchText?: string;
   readonly closeSearch?: () => void;
   readonly title: string;
@@ -205,6 +206,19 @@ export default function PhoneChat(props: Props) {
   const feed = useRef<HTMLDivElement>(null);
   const stack = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const applied = useRef<Saved | undefined>(undefined);
+  const target = props.savedTarget;
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    if (!target || !resolved || applied.current === target) return;
+    applied.current = target;
+    const index = messages.findIndex((m) => m.time === target.time && teamText(m.text) === target.body);
+    setMissing(index < 0);
+    if (index < 0) return;
+    follow.current = false;
+    setLimit((n) => Math.max(n, messages.length - index));
+    setContextMessage(messages[index]);
+  }, [messages, resolved, target]);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -314,6 +328,9 @@ export default function PhoneChat(props: Props) {
                   }}
                 >
                   <div ref={stack} className="chat-stack">
+                    {target && missing && (
+                      <p role="status">This saved message is outside the recent conversation history.</p>
+                    )}
                     {query && resolved && (
                       <p role="status" className="dm-match-count">
                         {visibleMessages.length === 0
@@ -354,6 +371,7 @@ export default function PhoneChat(props: Props) {
                         )}
                         {day.messages.map((m, i) => (
                           <Bubble
+                            session={id}
                             face={face}
                             inContext={
                               !query &&

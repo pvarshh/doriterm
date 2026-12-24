@@ -19,6 +19,7 @@ export type Saved = {
   from: string;
   body: string;
   time: string;
+  session?: string | undefined;
   channel?: string | undefined;
   agents?: boolean | undefined;
 };
@@ -41,7 +42,11 @@ export function SaveMessage({ message }: { message: Saved }) {
 }
 export function same(a: Saved, b: Saved) {
   return (
-    a.time === b.time && a.body === b.body && a.from === b.from && (!a.channel || !b.channel || a.channel === b.channel)
+    (!a.session || !b.session || a.session === b.session) &&
+    a.time === b.time &&
+    a.body === b.body &&
+    a.from === b.from &&
+    (!a.channel || !b.channel || a.channel === b.channel)
   );
 }
 function formatLines(el: HTMLTextAreaElement, marker: string, change: (s: string) => void) {

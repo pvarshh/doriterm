@@ -131,6 +131,7 @@ function ChatHome(props: Props) {
   const [cursor, move] = useState(0);
   const boardView = useBoardView();
   const [dmQuery, findDM] = useState("");
+  const [savedTarget, revealSaved] = useState<Saved>();
   const bookmarkKey = "factory.bookmarks." + props.connection.hello.core.id;
   const [bookmarks, setBookmarks] = useState(() => {
     try {
@@ -142,6 +143,7 @@ function ChatHome(props: Props) {
               from: z.string(),
               body: z.string(),
               time: z.string(),
+              session: z.string().optional(),
               channel: z.string().optional(),
               agents: z.boolean().optional(),
             }),
@@ -319,6 +321,7 @@ function ChatHome(props: Props) {
     if (entry.channel) channelNavigation.current?.reopen(entry.channel, entry.agentsView);
   }
   function enter(t: Session) {
+    revealSaved(undefined);
     if (board || mailbox) navigate("Home");
     if (agentKind(t) === "codex") {
       rememberVisit({
@@ -1009,6 +1012,20 @@ function ChatHome(props: Props) {
                         <X size={15} />
                       </button>
                       <p>{item.body}</p>
+                      {item.session && historyChats.has(item.session) && (
+                        <button
+                          type="button"
+                          className="saved-jump"
+                          onClick={() => {
+                            const chat = item.session && historyChats.get(item.session);
+                            if (!chat) return;
+                            enter(chat.t);
+                            revealSaved({ ...item });
+                          }}
+                        >
+                          Show in conversation
+                        </button>
+                      )}
                       {item.channel && channelNavigation.current?.channels().some((c) => c.id === item.channel) && (
                         <button
                           type="button"
@@ -1099,6 +1116,9 @@ function ChatHome(props: Props) {
           <OpenChat
             key={selected.t.address + ":" + selected.t.created_ms}
             {...selected}
+            savedTarget={
+              savedTarget?.session === selected.t.address + "#" + selected.t.created_ms ? savedTarget : undefined
+            }
             favorite={starred.includes(selected.t.address)}
             toggleStar={() =>
               star((list) =>
@@ -1187,6 +1207,7 @@ function ChatHome(props: Props) {
 }
 
 function OpenChat({
+  savedTarget,
   favorite,
   toggleStar,
   t,
@@ -1197,6 +1218,7 @@ function OpenChat({
   back,
   terminal,
 }: {
+  savedTarget: Saved | undefined;
   favorite: boolean;
   toggleStar: () => void;
   t: Session;
@@ -1375,6 +1397,7 @@ function OpenChat({
           disabled={t.offline === true}
           title={title}
           face={face}
+          savedTarget={savedTarget}
           searchText={findText ?? ""}
           closeSearch={closeFind}
           inset={keyboard.inset}
