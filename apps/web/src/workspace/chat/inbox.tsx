@@ -57,7 +57,17 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { Fragment, lazy, Suspense, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useSoftKeyboard } from "../../terminal/keyboard-inset.ts";
 import { useDictation } from "../../voice/use-dictation.ts";
 import { agentKind } from "../agent-kind.ts";
@@ -283,7 +293,6 @@ function ChatHome(props: Props) {
   }
   const [jump, setJump] = useState<string | null>(null);
   const [jumpIndex, setJumpIndex] = useState(0);
-  const jumpList = useRef<HTMLDivElement>(null);
   const [jumpChannels, setJumpChannels] = useState<ReturnType<ChannelNavigation["channels"]>>([]);
   function openJump() {
     setJumpChannels(channelNavigation.current?.channels() ?? []);
@@ -338,6 +347,7 @@ function ChatHome(props: Props) {
   function newMessage() {
     if (!narrow) visit("DMs");
     setRecipient("");
+    setJumpIndex(0);
     setPickProject(false);
     setJumpChannels(channelNavigation.current?.channels() ?? []);
     setNewChat(true);
@@ -427,6 +437,7 @@ function ChatHome(props: Props) {
             .map(({ id, title }) => ({
               id,
               name: "#" + title,
+              face: null,
               search: "#" + title,
               choose: () => {
                 if (!channelNavigation.current?.reopen(id)) return;
@@ -445,6 +456,7 @@ function ChatHome(props: Props) {
           ...chats.map((chat) => ({
             id: chat.t.address,
             name: chat.title,
+            face: chat.face,
             search: chat.title + " " + chat.face.name,
             choose: () => {
               if (jump === null && newChat && !narrow && unsent) {
@@ -461,7 +473,7 @@ function ChatHome(props: Props) {
     .flatMap((entry) =>
       entry.channel ? [entry.channel] : entry.session ? [entry.session.slice(0, entry.session.lastIndexOf("#"))] : [],
     );
-  const recentDestinations = !jump?.trim()
+  const recentDestinations = !destinationQuery?.trim()
     ? [...new Set(recentIds)].flatMap((id) => candidates.filter((item) => item.id === id)).slice(0, 6)
     : [];
   const destinations = [...recentDestinations, ...candidates.filter((item) => !recentDestinations.includes(item))];
@@ -469,8 +481,25 @@ function ChatHome(props: Props) {
   function goToDestination(index: number) {
     const item = destinations[index];
     if (!item) return;
-    setJump(null);
+    if (jump === null) setNewChat(false);
+    else setJump(null);
     item.choose();
+  }
+  function destinationKeys(e: ReactKeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      goToDestination(highlighted);
+      return;
+    }
+    if (!destinations.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    e.preventDefault();
+    const next = (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
+    setJumpIndex(next);
+    e.currentTarget.ownerDocument
+      .getElementById(e.currentTarget.getAttribute("aria-controls") ?? "")
+      ?.querySelectorAll('[role="option"]')
+      [next]?.scrollIntoView({ block: "nearest" });
   }
   function rememberVisit(entry: HistoryEntry, departingTask?: string) {
     const current = recent[cursor];
@@ -907,23 +936,34 @@ function ChatHome(props: Props) {
             <input
               autoFocus
               type="search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="true"
+              aria-controls="recipient-results"
+              aria-activedescendant={highlighted >= 0 ? "recipient-option-" + highlighted : undefined}
               value={recipient}
               placeholder="Find an agent or channel"
-              onChange={(event) => setRecipient(event.target.value)}
+              onChange={(event) => {
+                setRecipient(event.target.value);
+                setJumpIndex(0);
+              }}
+              onKeyDown={destinationKeys}
             />
           </label>
-          <div className="dm-recipient-results">
-            {destinations.map((item) => (
+          <div className="dm-recipient-results" role="listbox" id="recipient-results" aria-label="Recipients">
+            {destinations.map((item, i) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setNewChat(false);
-                  item.choose();
-                }}
+                role="option"
+                id={"recipient-option-" + i}
+                aria-selected={highlighted === i}
+                tabIndex={-1}
+                onClick={() => goToDestination(i)}
               >
-                {item.name.startsWith("#") ? <Hash size={16} /> : <MessageCircle size={16} />}
-                {item.name.replace(/^#/, "")}
+                {item.face ? <Avatar face={item.face} size={24} /> : <Hash size={20} aria-hidden />}
+                <span>{item.face ? item.name : item.name.slice(1)}</span>
+                {item.face && item.face.name !== item.name && <small>{item.face.name}</small>}
               </button>
             ))}
             {destinations.length === 0 && <p role="status">No matching conversations</p>}
@@ -1071,29 +1111,10 @@ function ChatHome(props: Props) {
                   setJump(e.target.value);
                   setJumpIndex(0);
                 }}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return;
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    goToDestination(highlighted);
-                    return;
-                  }
-                  if (!destinations.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-                  e.preventDefault();
-                  const next =
-                    (highlighted + (e.key === "ArrowDown" ? 1 : -1) + destinations.length) % destinations.length;
-                  setJumpIndex(next);
-                  jumpList.current?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: "nearest" });
-                }}
+                onKeyDown={destinationKeys}
               />
             </label>
-            <div
-              className="tab-results jump-results"
-              role="listbox"
-              aria-label="Conversations"
-              id="jump-results"
-              ref={jumpList}
-            >
+            <div className="tab-results jump-results" role="listbox" aria-label="Conversations" id="jump-results">
               {destinations.map((item, i) => (
                 <Fragment key={item.id}>
                   {i === 0 && recentDestinations.length > 0 && (

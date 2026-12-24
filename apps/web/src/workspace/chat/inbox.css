@@ -5540,3 +5540,14 @@ body:has(.workspace-shell[data-scheme="light"]) .factory-prefs[role="dialog"] {
   color: inherit;
   font: inherit;
 }
+
+.dm-recipient-results button[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.dm-recipient-results button small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dm-recipient-results button > svg {
+  flex: 0 0 24px;
+}
